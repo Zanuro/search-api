@@ -1,0 +1,6 @@
+services:
+  test:
+    build: .
+    image: search-api:dev
+    environment:
+      SEARCH_API_USE_FAKES: "true"

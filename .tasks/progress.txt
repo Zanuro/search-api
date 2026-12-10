@@ -1,0 +1,5 @@
+# Task progress log (append-only; read at the start of each task session)
+
+## 2026-12-10 — Scaffold
+- Repo created with the agentic layer and an empty `src/search_api` package; no PRD yet.
+- Next: `/write-a-prd` for the first feature, then `/prd-to-tasks`.
