@@ -188,7 +188,9 @@ for ((i=1; i<=MAX_ITERATIONS; i++)); do
   echo "==========================================="
   echo "Iteration $i finished."
 
-  result=$(cat "$TMPFILE")
+  # Check the captured output on disk: bash 3.2 (macOS default) is quadratic on
+  # `${var// }` / here-strings over large strings, so loading a long session's
+  # stream-json into a variable can spin at 100% CPU for hours.
 
   ############################################
   # 7. Hard failure detection
@@ -199,7 +201,7 @@ for ((i=1; i<=MAX_ITERATIONS; i++)); do
     exit $exit_code
   fi
 
-  if [[ -z "${result// }" ]]; then
+  if ! grep -q '[^[:space:]]' "$TMPFILE"; then
     echo "Warning: $CLI produced no output. Stopping to avoid silent looping."
     rm -f "$TMPFILE"
     exit 1
@@ -208,7 +210,7 @@ for ((i=1; i<=MAX_ITERATIONS; i++)); do
   ############################################
   # 8. Completion detection
   ############################################
-  if grep -q "<promise>COMPLETE</promise>" <<< "$result"; then
+  if grep -q "<promise>COMPLETE</promise>" "$TMPFILE"; then
     print_completion_message
     rm -f "$TMPFILE"
     exit 0

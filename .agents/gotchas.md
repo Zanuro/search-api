@@ -18,3 +18,8 @@ Writing implementation first, or all tests first, produces tests of imagined beh
 ## Log
 
 <!-- newest first -->
+
+### run-tasks.sh hung after a finished task (2026-12-11)
+On macOS bash 3.2, `${result// }` over an 818 KB stream-json capture ran at 100% CPU for 50+ min after
+TASK-001 had already merged. → Never load large command output into a bash variable for checks; grep the
+file. Fixed in `.agents/scripts/run-tasks.sh`.
