@@ -19,3 +19,7 @@ class InMemoryClientRepository:
 
     async def get(self, client_id: UUID) -> Client | None:
         return self._clients.get(client_id)
+
+    def list_all(self) -> list[Client]:
+        """Every stored client (Fake-only: the in-memory search adapter scans them)."""
+        return list(self._clients.values())

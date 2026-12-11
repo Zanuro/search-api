@@ -20,6 +20,7 @@ EXPECTED_ERRORS = {
     ("get", "/clients/{client_id}/documents"): {"404", "500", "503"},
     ("get", "/documents/{document_id}"): {"404", "500", "503"},
     ("get", "/health"): {"500", "503"},
+    ("get", "/search"): {"422", "500", "503"},
 }
 
 
@@ -47,7 +48,7 @@ async def test_openapi_describes_the_service(spec):
     info = spec["info"]
     assert info["title"] == "Nevis search API"
     assert "problem+json" in info["description"]
-    assert {tag["name"] for tag in spec["tags"]} == {"clients", "documents", "health"}
+    assert {tag["name"] for tag in spec["tags"]} == {"clients", "documents", "health", "search"}
     assert all(tag["description"] for tag in spec["tags"])
 
 
@@ -78,6 +79,20 @@ async def test_each_endpoint_has_a_summary_tag_and_success_example(spec, method,
     assert operation["summary"]
     assert operation["tags"]
     assert "example" in _success(operation)["content"]["application/json"]
+
+
+async def test_search_documents_the_typed_hit_and_its_query_rules(spec):
+    operation = _operation(spec, "get", "/search")
+    item = _success(operation)["content"]["application/json"]["schema"]["items"]
+    hit = spec["components"]["schemas"][item["$ref"].rsplit("/", 1)[-1]]
+    [q] = [param for param in operation["parameters"] if param["name"] == "q"]
+
+    assert set(hit["required"]) >= {"score", "matched_fields", "matched_terms", "client"}
+    assert hit["properties"]["type"]["const"] == "client"
+    assert q["required"] is True
+    assert "200" in q["description"]
+    example = _success(operation)["content"]["application/json"]["example"]
+    assert example[0]["client"]["email"] == "john.doe@neviswealth.com"
 
 
 async def test_framework_validation_error_schema_is_not_advertised(spec):

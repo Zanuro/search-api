@@ -2,6 +2,20 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## 2026-12-12 — TASK-006 Client search tracer: `GET /search` finds NevisWealth
+
+`GET /search?q=` returns a JSON array of typed client hits `{type: "client", score,
+matched_fields, matched_terms, client}`. Matching (D-031): the whole query as a case-insensitive
+literal substring of first/last/full name, email (also its local part and domain as words) and
+description; name/email hits (`0.8`) rank above description-only hits (`0.5`), ties newest first,
+20 max. `q` missing, blank or over 200 characters after trimming → `422` problem+json; symbols-only,
+SQL-ish, `%`/`_`, emoji or NUL input never fails and never matches everything; database down →
+`503`. New: `search/` (normalizer and ranker pure; candidate port with in-memory and Postgres
+adapters held to one contract suite; service), `web/search.py`, OpenAPI `search` tag + hit schema.
+Brief example asserted in the db lane over the seeded golden data.
+Verify: `make up && make seed`, then `curl -G --data-urlencode q=NevisWealth localhost:8000/search`
+→ John Doe, `matched_fields: ["email"]`. Gates: `make check && make test && make test-db && make docker-test`.
+
 ## 2026-12-12 — TASK-005 Regression gate for PRD 001 (core API and storage)
 
 No new features. Full gate green (`make check`, `make test` 101, `make test-db` 26, `make docker-test`;

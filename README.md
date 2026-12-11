@@ -91,7 +91,8 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 | TASK-003 | `POST /clients/{id}/documents` (`201` + `Location`, `404` unknown client, `422` blank/overlong title or content), `GET /documents/{id}`, `GET /clients/{id}/documents` (newest first); cascading FK to clients | `make up`; create a client, then `curl -i --json '{"title":"Utility bill","content":"Electricity bill for 12 Harbour Road."}' localhost:8000/clients/<id>/documents`; `curl localhost:8000/clients/<id>/documents` |
 | TASK-004 | `/docs` + `/openapi.json` (OpenAPI 3.1) with examples and each endpoint's problem+json errors; [`docs/api.md`](docs/api.md) reference; `make seed` loads the golden dataset through the API (idempotent) | Quick start: `make up && make seed`, open `localhost:8000/docs`; run `make seed` again → nothing created |
 | TASK-005 | PRD 001 regression gate: every gate + lane green; compose scenarios (201/409/422, documents 201/404/newest first, `/health` 200 → 503 with the db stopped → 200 again, `make seed` twice = 8 clients, 18 documents) re-checked on a fresh stack; `make migrate` failures no longer log row values | `make check && make test && make test-db && make docker-test`; then the TASK-002–004 rows |
-| TASK-006–011 | _Search: clients, documents, eval, concept map, semantic_ | |
+| TASK-006 | `GET /search?q=` over clients: typed hits with `score`, `matched_fields`, `matched_terms`; name/email/email-domain words/description substring match, name/email above description; `422` for missing/blank/overlong `q`; odd input (`%`, quotes, SQL-ish, emoji) never fails | `make up && make seed`, then `curl -G --data-urlencode q=NevisWealth localhost:8000/search` → John Doe with `matched_fields: ["email"]` |
+| TASK-007–011 | _Search: client ranking, documents, eval, concept map, semantic_ | |
 | TASK-013–015 | _Summaries (extractive, Groq), enrichment tags_ | |
 | TASK-017–020 | _Vercel spike, API key, deploy, submission_ | |
 
@@ -115,3 +116,4 @@ Full reasoning and revisit triggers in [`docs/decision-log.md`](docs/decision-lo
 | Email checked by `email-validator`, stored as submitted, unique on `lower(email)` (D-027) | Contract returns the email as typed; well-tested rules instead of a regex |
 | `make seed` goes through the public API; a `409` skips the client and its documents (D-029) | Exercises real validation; re-runs create nothing; only Docker needed |
 | OpenAPI shows the real problem+json errors, examples from the golden data (D-030) | `/docs` is a deliverable; FastAPI's default 422 shape is never sent |
+| Client search starts as a literal whole-query substring; symbol-only queries match nothing (D-031) | `NevisWealth` works end to end; `%`, quotes or `' OR '1'='1` can never match everything |
