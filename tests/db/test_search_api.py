@@ -19,6 +19,9 @@ from search_api.seed import DEFAULT_DATASET, load_dataset, seed
 
 GOLDEN = json.loads(DEFAULT_DATASET.read_text(encoding="utf-8"))
 EMAIL_BY_KEY = {client["key"]: client["email"] for client in GOLDEN["clients"]}
+TITLE_BY_KEY = {document["key"]: document["title"] for document in GOLDEN["documents"]}
+# Purpose queries the concept map answers (D-005); the paraphrase ones wait for TASK-011.
+CONCEPT_QUERIES = ["doc-proof-of-residence", "doc-identity", "doc-income", "doc-source-of-wealth"]
 CLIENT_QUERIES = [
     "client-typo",
     "client-accent-insensitive",
@@ -118,3 +121,42 @@ async def test_golden_client_query(api, query_id):
     if "expect_any_top3" in golden:
         expected = {EMAIL_BY_KEY[key] for key in golden["expect_any_top3"]}
         assert expected & set(emails[:3]), f"none of {expected} in top 3: {emails[:3]}"
+
+
+async def test_brief_example_address_proof_finds_the_utility_bill_in_the_top_3(api):
+    response = await api.get("/search", params={"q": "address proof"})
+
+    assert response.status_code == 200
+    top3 = response.json()[:3]
+    [bill] = [
+        hit
+        for hit in top3
+        if hit["type"] == "document" and hit["document"]["title"] == TITLE_BY_KEY["jd_utility"]
+    ]
+    assert "utility bill" in bill["matched_terms"]
+    assert "<mark>utility</mark> <mark>bill</mark>" in bill["highlight"].lower()
+
+
+@pytest.mark.parametrize("query_id", CONCEPT_QUERIES)
+async def test_golden_concept_query(api, query_id):
+    golden = next(query for query in GOLDEN["queries"] if query["id"] == query_id)
+
+    response = await api.get("/search", params={"q": golden["q"]})
+
+    assert response.status_code == 200
+    titles = [hit.get("document", {}).get("title") for hit in response.json()]
+    depth, keys = next(
+        (depth, golden[field])
+        for depth, field in ((3, "expect_any_top3"), (5, "expect_any_top5"))
+        if field in golden
+    )
+    expected = {TITLE_BY_KEY[key] for key in keys}
+    assert expected & set(titles[:depth]), f"none of {expected} in top {depth}: {titles[:depth]}"
+
+
+async def test_a_precise_evidence_query_is_not_widened_to_its_purpose(api):
+    # Directional (D-005): `utility bill` finds the bill, not every proof of address.
+    hits = (await api.get("/search", params={"q": "utility bill"})).json()
+
+    assert [hit["document"]["title"] for hit in hits] == [TITLE_BY_KEY["jd_utility"]]
+    assert hits[0]["matched_terms"] == ["utility bill"]

@@ -35,7 +35,7 @@ PRD 002 stories 9, 15, 18, 23, 24: `Embedder` port with fastembed `BAAI/bge-smal
 - Shape modules first with `/python-design-patterns`; follow `.agents/docs/task-verification-playbook.md` for the `Verified:` block.
 
 ## Blocked by
-- [ ] TASK-010
+- [x] TASK-010
 
 ## User stories addressed
 - User stories #9, #15, #17, #18, #22, #23, #24

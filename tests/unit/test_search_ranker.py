@@ -119,7 +119,11 @@ def test_no_candidates_give_no_hits():
 
 
 def document_candidate(
-    *fields: DocumentField, rank: float = 0.5, minutes: int = 0, title: str = "Cap table"
+    *fields: DocumentField,
+    rank: float = 0.5,
+    minutes: int = 0,
+    title: str = "Cap table",
+    terms: tuple[str, ...] = ("cap table",),
 ) -> DocumentCandidate:
     summary = DocumentSummary(
         id=uuid4(),
@@ -131,6 +135,7 @@ def document_candidate(
     return DocumentCandidate(
         document=summary,
         matched_fields=list(fields) or ["title"],
+        matched_terms=list(terms),
         rank=rank,
         highlight="<mark>Cap</mark> <mark>table</mark>",
     )
@@ -139,7 +144,7 @@ def document_candidate(
 def test_a_document_hit_says_it_is_a_document_why_it_matched_and_where():
     match = document_candidate("content", "title")
 
-    [hit] = rank_documents("cap table", [match])
+    [hit] = rank_documents([match])
 
     assert hit.type == "document"
     assert hit.document == match.document
@@ -148,11 +153,20 @@ def test_a_document_hit_says_it_is_a_document_why_it_matched_and_where():
     assert hit.highlight == match.highlight
 
 
+def test_a_document_hit_reports_the_concept_map_expansions_that_matched():
+    # `address proof` matched only through the concept map (D-005).
+    match = document_candidate("content", terms=("utility bill", "electricity bill"))
+
+    [hit] = rank_documents([match])
+
+    assert hit.matched_terms == ["utility bill", "electricity bill"]
+
+
 def test_document_scores_are_normalised_so_the_best_document_scores_one():
     best = document_candidate(rank=0.6)
     half = document_candidate(rank=0.3, minutes=1)
 
-    hits = rank_documents("cap table", [half, best])
+    hits = rank_documents([half, best])
 
     assert [hit.document for hit in hits] == [best.document, half.document]
     assert [hit.score for hit in hits] == [1.0, 0.5]
@@ -161,21 +175,21 @@ def test_document_scores_are_normalised_so_the_best_document_scores_one():
 def test_documents_with_equal_rank_put_the_newest_first():
     older, newer = document_candidate(minutes=0), document_candidate(minutes=1)
 
-    hits = rank_documents("cap table", [older, newer])
+    hits = rank_documents([older, newer])
 
     assert [hit.document for hit in hits] == [newer.document, older.document]
     assert hits[0].score == hits[1].score == 1.0
 
 
 def test_documents_ranked_zero_by_the_channel_still_score_as_matches():
-    [hit] = rank_documents("cap table", [document_candidate(rank=0.0)])
+    [hit] = rank_documents([document_candidate(rank=0.0)])
 
     assert hit.score == 1.0
 
 
 def test_merge_orders_clients_and_documents_by_score():
     description_only = rank_clients("vineyard", [candidate("description", tier="description")])
-    [document] = rank_documents("vineyard", [document_candidate(rank=0.2)])
+    [document] = rank_documents([document_candidate(rank=0.2)])
 
     hits = merge(description_only, [document], limit=LIMIT_DEFAULT)
 
@@ -185,7 +199,7 @@ def test_merge_orders_clients_and_documents_by_score():
 def test_merge_puts_clients_before_documents_on_equal_scores():
     # The document is newer, so recency alone would put it first.
     exact_name = rank_clients("rossi", [candidate("last_name", tier="exact", minutes=0)])
-    [document] = rank_documents("rossi", [document_candidate(minutes=5)])
+    [document] = rank_documents([document_candidate(minutes=5)])
 
     hits = merge(exact_name, [document], limit=LIMIT_DEFAULT)
 
@@ -194,7 +208,7 @@ def test_merge_puts_clients_before_documents_on_equal_scores():
 
 
 def test_merge_puts_the_newest_first_among_equal_scores_of_one_type():
-    documents = rank_documents("x", [document_candidate(minutes=1), document_candidate(minutes=3)])
+    documents = rank_documents([document_candidate(minutes=1), document_candidate(minutes=3)])
     clients = rank_clients("x", [candidate("email", tier="exact", minutes=m) for m in (2, 4)])
 
     hits = merge(clients, documents, limit=LIMIT_DEFAULT)
@@ -206,7 +220,7 @@ def test_merge_puts_the_newest_first_among_equal_scores_of_one_type():
 
 def test_merge_caps_the_combined_list_at_the_limit():
     clients = rank_clients("x", [candidate("email", tier="exact", minutes=m) for m in range(3)])
-    documents = rank_documents("x", [document_candidate(minutes=m) for m in range(3)])
+    documents = rank_documents([document_candidate(minutes=m) for m in range(3)])
 
     hits = merge(clients, documents, limit=4)
 

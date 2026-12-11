@@ -2,6 +2,24 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## 2026-12-12 — TASK-010 Concept-map query expansion: `address proof` finds the utility bill
+
+Documents can now be found by what they are *for* (D-035). `search/concept_map.py` (pure,
+versioned `2026-12-12.1`) maps purpose phrases of 6 wealth/KYC concepts (proof of address,
+identity, income, source of wealth, risk profile, estate planning) to evidence phrases;
+`expand(q)` is directional, matches whole words in order and keeps the other query words as
+required context. The document port takes `expansions`: Postgres matches evidence with
+`phraseto_tsquery` && `plainto_tsquery(context)`, OR-ed by the new `tsquery_or_agg` aggregate
+(migration `0006`) so the GIN index still serves; rank adds half the summed evidence `ts_rank`.
+Hits report the evidence that matched in `matched_terms` (`["utility bill", "electricity
+bill"]`) and mark it in the snippet. `fold()` moved to the pure normalizer (refactor commit).
+Eval [`docs/evals/2026-12-12-search-concept-map.md`](evals/2026-12-12-search-concept-map.md):
+recall@5 0.17 → 0.89, MRR 0.56 → 0.91, 17/18 pass (paraphrase left for TASK-011). Verify:
+`make up && make seed`, then `curl -G --data-urlencode "q=address proof" localhost:8000/search`
+→ the electricity bill first; `q=proof of income 2023` → only the 2023 tax return;
+`q=utility bill` → the bill only. Gates: `make check && make test && make test-db && make
+docker-test`; `make eval`.
+
 ## 2026-12-12 — TASK-009 Search eval harness: `make eval`, baseline report
 
 `make eval` recreates a throwaway Postgres (compose `evaldb`, port 55434, tmpfs), then

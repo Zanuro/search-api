@@ -3,10 +3,10 @@ import pytest
 from search_api.clients.in_memory import InMemoryClientRepository
 from search_api.documents.in_memory import InMemoryDocumentRepository
 from search_api.search.in_memory_documents import InMemoryDocumentCandidates
-from tests.contracts.document_candidates import DocumentCandidateRepositoryContract
+from tests.contracts.document_candidates import DocumentExpansionContract
 
 
-class TestInMemoryDocumentCandidates(DocumentCandidateRepositoryContract):
+class TestInMemoryDocumentCandidates(DocumentExpansionContract):
     @pytest.fixture
     def clients(self) -> InMemoryClientRepository:
         return InMemoryClientRepository()

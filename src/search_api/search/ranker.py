@@ -44,15 +44,16 @@ def rank_clients(
     return hits[:limit]
 
 
-def rank_documents(query: str, candidates: Sequence[DocumentCandidate]) -> list[DocumentHit]:
+def rank_documents(candidates: Sequence[DocumentCandidate]) -> list[DocumentHit]:
     """Scores normalised to the best candidate (D-011): the best document scores 1.0, the rest
-    their share of its channel rank. Equal scores → newest document first."""
+    their share of its channel rank. Equal scores → newest document first. Each hit reports the
+    terms its candidate matched, concept-map expansions included (D-005)."""
     best = max((candidate.rank for candidate in candidates), default=0.0)
     hits = [
         DocumentHit(
             score=candidate.rank / best if best > 0 else 1.0,
             matched_fields=[f for f in DOCUMENT_FIELD_ORDER if f in candidate.matched_fields],
-            matched_terms=[query],
+            matched_terms=candidate.matched_terms,
             highlight=candidate.highlight,
             document=candidate.document,
         )

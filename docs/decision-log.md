@@ -498,3 +498,46 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
 - Revisit if: the golden set grows past ~200 queries (run queries concurrently); the deployed API
   needs evaluating (add `--api-url` mode with a pre-seeded key map); graded relevance matters
   (nDCG with grades in the dataset).
+
+### D-035 Concept-map expansion: directional phrase groups, context kept, summed evidence at half weight
+- Date: 2026-12-12 · Status: accepted · Source: rec (TASK-010) · Refines: D-005, D-033
+- Decision: `search/concept_map.py` holds 6 versioned concept groups (`CONCEPT_MAP_VERSION
+  2026-12-12.1`: proof of address, proof of identity, proof of income, source of wealth, risk
+  profile, estate planning). Each lists purpose phrases (triggers) and evidence phrases.
+  `expand(q)` (pure) finds triggers as whole words in order, ignoring case, accents and
+  punctuation; each matched concept yields its evidence phrases (each once, never a matched
+  trigger itself) with the query words outside the triggers as **context**. Expansion is
+  **directional**: evidence (`utility bill`) never expands back to its purpose. The document
+  channel takes `expansions` on its port; a document matches an expansion when it holds the
+  phrase as adjacent words (`phraseto_tsquery`) **and** every context word (`plainto_tsquery`).
+  Rank = `ts_rank(query)` (when the query matches) + `EXPANSION_WEIGHT` (0.5) × Σ `ts_rank` of
+  each matched expansion. Candidates report `matched_terms` = the query (only when its own words
+  matched) followed by the evidence phrases that matched; fields and the `<mark>` snippet cover
+  both. Migration `0006` adds `tsquery_or_agg` (an aggregate over `tsquery_or`, the `||`
+  operator) so the expansions are one OR-ed tsquery and the pool filter stays
+  `search_tsv @@ query OR search_tsv @@ evidence` — a BitmapOr of two GIN scans (0.15 ms on 20k
+  documents); `@@ ANY(array)` cannot use a GIN index.
+- Why: brief example and the compliance queries need domain knowledge no general model has
+  (D-005). Context keeps a narrowed query narrow (`proof of income 2023` → only the 2023 tax
+  return; `Rossi address proof` → nothing instead of everyone's bills), with the same
+  every-word rule as the keyword channel. Summing per-phrase ranks makes more evidence rank
+  higher; `ts_rank` of the single OR-ed query does not (it averages over all 11 address phrases,
+  so `Water and gas invoice` beat the electricity bill matching two phrases) — a contract test
+  pins it. Half weight keeps a document matching the query's own words above one matching only
+  the expansion in the same field. Reporting the query only when it matched keeps
+  `matched_terms` honest (`address proof` is not in the utility bill).
+- Evidence: [`docs/evals/2026-12-12-search-concept-map.md`](evals/2026-12-12-search-concept-map.md)
+  vs the baseline: document recall@5 0.17 → 0.89, MRR 0.56 → 0.91, client top-1 0.86 → 0.86,
+  11 → 17 of 18 queries pass. Only the paraphrase `employee shares vesting` still fails (TASK-011).
+- Alternatives: drop the context and search evidence phrases alone (every client's bills for
+  `John address proof`); evidence words as a bag, not a phrase (`bill … utility` matches);
+  bidirectional synonyms (`utility bill` would return every proof of address); expansions OR-ed
+  into `plainto_tsquery` text (user text and map text mixed in one string); stemming triggers
+  (plural purposes are listed explicitly instead — the map is small); one `ts_rank` over the OR-ed
+  evidence (see above); the report under the default name (would overwrite the committed
+  same-day baseline, so it is saved as `2026-12-12-search-concept-map.*`).
+- Revisit if: filler words next to a purpose (`address proof documents`) are common in real
+  queries → drop or stop-list context words when the semantic channel (TASK-011) already covers
+  them; the map outgrows a code review → generate candidates offline with an LLM and review them
+  in (D-005); RRF (TASK-011) replaces max-normalised scores → re-check `EXPANSION_WEIGHT` on the
+  eval.
