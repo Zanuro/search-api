@@ -32,7 +32,7 @@ First `/search` slice (PRD 002 § Task Planning Notes 1): `q` validation (requir
 - Shape modules first with `/python-design-patterns`; follow `.agents/docs/task-verification-playbook.md` for the `Verified:` block.
 
 ## Blocked by
-- [ ] TASK-005
+- [x] TASK-005
 
 ## User stories addressed
 - User stories #1, #2, #10, #12, #16, #21

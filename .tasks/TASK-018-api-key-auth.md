@@ -30,7 +30,7 @@ PRD 004 § Implementation Contract for auth: router-level dependency checking `X
 - Shape modules first with `/python-design-patterns`; follow `.agents/docs/task-verification-playbook.md` for the `Verified:` block.
 
 ## Blocked by
-- [ ] TASK-005
+- [x] TASK-005
 
 ## User stories addressed
 - User stories #2, #3, #5, #6, #14

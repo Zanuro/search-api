@@ -113,3 +113,20 @@ def test_cli_reports_a_failing_migration_and_exits_nonzero(empty_database, tmp_p
 
     assert exit_code == 1
     assert "migrate: a migration failed and was rolled back" in caplog.text
+
+
+def test_cli_failure_log_names_the_error_but_not_the_rows_it_hit(empty_database, tmp_path, caplog):
+    # Like 0002 on a dev volume holding duplicate emails: Postgres's DETAIL line quotes the row.
+    (tmp_path / "0001_clients.sql").write_text(
+        "CREATE TABLE people (email text);"
+        "INSERT INTO people VALUES ('Ada@example.com'), ('ada@example.com');"
+    )
+    (tmp_path / "0002_unique.sql").write_text(
+        "CREATE UNIQUE INDEX people_email_key ON people (lower(email));"
+    )
+
+    exit_code = main(Settings(database_url=SecretStr(empty_database)), directory=tmp_path)
+
+    assert exit_code == 1
+    assert 'could not create unique index "people_email_key"' in caplog.text
+    assert "ada@example.com" not in caplog.text.lower()

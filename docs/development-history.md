@@ -2,6 +2,20 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## 2026-12-12 — TASK-005 Regression gate for PRD 001 (core API and storage)
+
+No new features. Full gate green (`make check`, `make test` 101, `make test-db` 26, `make docker-test`;
+ruff/ty clean at the PRD base commit and now). On a fresh compose project: client `201` (names
+trimmed, email kept as submitted), duplicate in other case `409`, bad body `422` with three field
+errors; document `201` + `Location`, unknown and malformed client `404`, list newest first;
+`/health` `200`, `503` problem+json with the db stopped (after the 5 s pool timeout, no stack trace,
+log names only the cause class), `200` again once it restarts; `make seed` twice → 8 clients and
+18 documents, second run creates nothing; `schema_migrations` = 0001–0003. Review walk over
+`7978f8a..HEAD` found one material item, fixed test-first: `make migrate` logged Postgres's DETAIL
+line, which quotes row values (the duplicated email when a unique index fails) — it now logs the
+primary message and SQLSTATE only. Deferrals in the TASK-005 commit body.
+Verify: the gate commands above; `make up && make seed` twice.
+
 ## 2026-12-11 — TASK-004 API docs, seed data, README Quick start
 
 `/docs` (Swagger UI) and `/openapi.json` (valid OpenAPI 3.1) now show the service title and

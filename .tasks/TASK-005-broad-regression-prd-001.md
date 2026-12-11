@@ -6,26 +6,26 @@
 ## Status
 - [ ] Todo
 - [ ] In Progress
-- [ ] Done
+- [x] Done
 
 ## What to build
 Final regression gate for PRD 001. No new code. Run the full gate plus runtime and storage verification for every behaviour the PRD touched, end to end through `docker compose up`.
 
 ## Acceptance criteria
-- [ ] `make check`, `make test`, `make test-db`, `make docker-test` pass clean (zero new ruff/ty warnings vs the PRD's base commit)
-- [ ] Runtime verification (compose + curl), each read as a developer:
-  - [ ] create client → 201; duplicate email (other case) → 409; invalid body → 422 with field errors
-  - [ ] create document → 201; unknown client → 404; list newest first
-  - [ ] `/health` ok; database stopped → 503 problem+json, no stack trace
-  - [ ] `make seed` twice → 8 clients, 18 documents
-- [ ] Storage: rows in `clients`/`documents` hold the submitted values; `schema_migrations` lists every migration
-- [ ] Walk `.agents/docs/review.md` against `git diff <base>..HEAD`; no Blocking items, or deferrals listed in the closing commit
-- [ ] `Verified:` block consolidates gate + scenario evidence; skipped layers use accepted skip reasons
-- [ ] Touched files pass the conformance checklist (`.agents/skills/python-design-patterns/SKILL.md` § Conformance checklist), or deferrals are logged to `.agents/refactor-backlog.md` per the bounded boy-scout rule (`AGENTS.md` § Code Standards)
-- [ ] Error handling for this slice is complete: every failure path it introduces (bad input, vendor/runtime error, I/O or database error, malformed model output) is caught with a specific exception type, returned as an `application/problem+json` error with the right status (or a labelled startup message), logged without client PII, and covered by a failing-first test — no bare `except`, no swallowed errors, no stack traces in responses
-- [ ] Docs updated: README **Progress** row for this task (what now works + how to try it); any decision made or refined is added to `docs/decision-log.md` (new D-NNN entry, never edit history) and summarised in README **Key design decisions**; `docs/development-history.md` entry
-- [ ] `make check && make test` green locally **and** `make docker-test` green; `make test-db` green when SQL or migrations were touched
-- [ ] Diff conforms to `.agents/docs/review.md` (the PR review rubric)
+- [x] `make check`, `make test`, `make test-db`, `make docker-test` pass clean (zero new ruff/ty warnings vs the PRD's base commit)
+- [x] Runtime verification (compose + curl), each read as a developer:
+  - [x] create client → 201; duplicate email (other case) → 409; invalid body → 422 with field errors
+  - [x] create document → 201; unknown client → 404; list newest first
+  - [x] `/health` ok; database stopped → 503 problem+json, no stack trace
+  - [x] `make seed` twice → 8 clients, 18 documents
+- [x] Storage: rows in `clients`/`documents` hold the submitted values; `schema_migrations` lists every migration
+- [x] Walk `.agents/docs/review.md` against `git diff <base>..HEAD`; no Blocking items, or deferrals listed in the closing commit
+- [x] `Verified:` block consolidates gate + scenario evidence; skipped layers use accepted skip reasons
+- [x] Touched files pass the conformance checklist (`.agents/skills/python-design-patterns/SKILL.md` § Conformance checklist), or deferrals are logged to `.agents/refactor-backlog.md` per the bounded boy-scout rule (`AGENTS.md` § Code Standards)
+- [x] Error handling for this slice is complete: every failure path it introduces (bad input, vendor/runtime error, I/O or database error, malformed model output) is caught with a specific exception type, returned as an `application/problem+json` error with the right status (or a labelled startup message), logged without client PII, and covered by a failing-first test — no bare `except`, no swallowed errors, no stack traces in responses
+- [x] Docs updated: README **Progress** row for this task (what now works + how to try it); any decision made or refined is added to `docs/decision-log.md` (new D-NNN entry, never edit history) and summarised in README **Key design decisions**; `docs/development-history.md` entry
+- [x] `make check && make test` green locally **and** `make docker-test` green; `make test-db` green when SQL or migrations were touched
+- [x] Diff conforms to `.agents/docs/review.md` (the PR review rubric)
 
 ## Testing approach
 - Write tests before implementation (red-green-refactor), one acceptance criterion at a time (`/tdd`).

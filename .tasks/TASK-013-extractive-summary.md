@@ -30,7 +30,7 @@ PRD 003 slice 1: `Summarizer` port returning a typed result (`summary`, `tags`, 
 - Shape modules first with `/python-design-patterns`; follow `.agents/docs/task-verification-playbook.md` for the `Verified:` block.
 
 ## Blocked by
-- [ ] TASK-005
+- [x] TASK-005
 
 ## User stories addressed
 - User stories #1, #2, #3, #7, #11
