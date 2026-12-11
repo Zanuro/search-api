@@ -18,7 +18,7 @@ from search_api.domain.search import (
     DocumentSummary,
 )
 from search_api.search.candidates import HIGHLIGHT_MAX_WORDS, HIGHLIGHT_SEPARATOR
-from search_api.search.in_memory import fold
+from search_api.search.normalizer import fold
 
 # Postgres's default `ts_rank` weights for A (title) and C (content).
 TITLE_WEIGHT = 1.0
