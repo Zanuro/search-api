@@ -30,6 +30,7 @@ TAGS: Final = [
     {"name": "clients", "description": "Advisors' clients: name, email, description, links."},
     {"name": "documents", "description": "Documents filed under a client: title and content."},
     {"name": "health", "description": "Readiness: the API and its database."},
+    {"name": "search", "description": "One search box over clients: typed, explained hits."},
 ]
 
 # Golden dataset `john_doe` and `jd_utility` (evals/datasets/search_golden.json).
@@ -72,6 +73,17 @@ INVALID_REQUEST_EXAMPLE: Final = INVALID_REQUEST.model_copy(
             ),
         ]
     }
+)
+
+SEARCH_HIT_EXAMPLE: Final[dict[str, JsonValue]] = {
+    "type": "client",
+    "score": 0.8,
+    "matched_fields": ["email"],
+    "matched_terms": ["NevisWealth"],
+    "client": CLIENT_EXAMPLE,
+}
+INVALID_QUERY_EXAMPLE: Final = INVALID_REQUEST.model_copy(
+    update={"errors": [FieldError(field="q", message="Must not be blank")]}
 )
 
 # FastAPI's default 422 body (`{detail: [...]}`); this API never sends it.

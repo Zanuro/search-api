@@ -29,7 +29,7 @@ PRD 002 stories 2–6: trigram similarity for typos (`Jon Doe`), accent-insensit
 - Shape modules first with `/python-design-patterns`; follow `.agents/docs/task-verification-playbook.md` for the `Verified:` block.
 
 ## Blocked by
-- [ ] TASK-006
+- [x] TASK-006
 
 ## User stories addressed
 - User stories #2, #3, #4, #5, #6

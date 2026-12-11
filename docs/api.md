@@ -6,7 +6,7 @@ once the stack runs. The brief's original sketch is in
 [`assignment/openapi-original.yaml`](assignment/openapi-original.yaml); field names and required
 fields match it.
 
-Search (`GET /search`) arrives with PRD 002 and will be documented here.
+Search (`GET /search`) covers clients today; documents join it later in PRD 002.
 
 ## Conventions
 
@@ -28,6 +28,7 @@ Search (`GET /search`) arrives with PRD 002 and will be documented here.
 | `GET` | `/clients/{client_id}/documents` | `200` Document[] (newest first) | `404`, `503`, `500` |
 | `GET` | `/documents/{document_id}` | `200` Document | `404`, `503`, `500` |
 | `GET` | `/health` | `200` `{"status":"ok","database":"ok"}` | `503`, `500` |
+| `GET` | `/search?q=` | `200` Hit[] (best first, `[]` when none) | `422`, `503`, `500` |
 
 An unknown path is a `404` problem; a wrong method a `405` problem with an `Allow` header.
 
@@ -124,6 +125,34 @@ Compose's `api` healthcheck uses it.
 
 ```bash
 curl -i localhost:8000/health
+```
+
+### `GET /search` — search clients
+
+`q` (required) is trimmed and its whitespace collapsed, then must be 1–200 characters (else `422`
+with `field: "q"`). A client matches when its first name, last name, full name, email (also the
+email's local part and domain as words: `tanaka family office` finds
+`a.tanaka@tanaka-family-office.jp`) or description contains `q`, ignoring letter case. The query is
+matched literally: `%`, `_` and quotes are just characters, and a query with no letter or digit
+returns `[]`. Name and email matches score `0.8`, description-only matches `0.5`; equal scores list
+the newest client first; at most 20 hits.
+
+```bash
+curl -G --data-urlencode q=NevisWealth localhost:8000/search
+```
+
+```json
+[
+  {
+    "type": "client",
+    "score": 0.8,
+    "matched_fields": ["email"],
+    "matched_terms": ["NevisWealth"],
+    "client": {"id": "…", "first_name": "John", "last_name": "Doe",
+               "email": "john.doe@neviswealth.com", "description": "…", "social_links": ["…"],
+               "created_at": "…"}
+  }
+]
 ```
 
 ## Errors

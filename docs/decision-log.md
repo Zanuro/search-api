@@ -362,3 +362,28 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   subclassing `FastAPI` to override `openapi()` (same effect, more surface).
 - Revisit if: FastAPI gains per-response media types for `model` responses or a switch for the
   default 422, making the post-processing unnecessary.
+
+### D-031 Client search tracer: whole-query literal substring, symbol-only queries match nothing
+- Date: 2026-12-12 · Status: accepted · Source: rec (TASK-006) · Refines: D-006, D-010, D-011,
+  D-014
+- Decision: the first `/search` slice matches the **whole normalised query** as a literal,
+  case-insensitive substring (`ILIKE` with `%`, `_` and `\` escaped, bound as a parameter) of
+  first name, last name, full name, email, the email's local part and domain as words
+  (`tanaka-family-office.jp` → `tanaka family office jp`) and description. Normalisation: NFKC,
+  control characters → spaces, whitespace trimmed and collapsed, then 1–200 characters (else
+  `422`). A query with no letter or digit (`@`, `.`, `%`, emoji) returns `[]` without a database
+  call. Scores are D-006 tiers in pure Python: name or email `0.8`, description only `0.5` (exact
+  matches `1.0` and fuzzy tiers come with TASK-007); ties → newest client; 20 hits max from a
+  50-candidate pool. A full-name match counts for both name fields only when neither name alone
+  contains the query.
+- Why: the tracer must make `NevisWealth` work end to end without overreaching into ranking
+  (TASK-007). Whole-query matching never matches "everything" on SQL-ish input (`' OR '1'='1`
+  matches nothing), unlike per-word matching where `or` hits most descriptions. Every email
+  contains `@` and `.`, so symbol-only queries would match every client. Postgres rejects NUL in
+  text, so control characters must go before the query reaches SQL.
+- Alternatives: per-word OR matching (noisy on short words, deferred to TASK-007 with tiers);
+  `strpos()` instead of escaped `ILIKE` (no escaping needed, but cannot use the trigram GIN
+  indexes TASK-007 adds); `422` for symbol-only queries (they are valid text, just unmatchable).
+- Revisit if: TASK-007 term-level matching (full name in any order, typos) replaces the
+  whole-query rule; or the deploy database's collation folds non-ASCII case differently from
+  Python `str.lower()` (local db is `en_US.utf8`; the in-memory Fake lowercases in Python).

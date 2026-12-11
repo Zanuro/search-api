@@ -100,3 +100,23 @@
 - Deferred (non-blocking, in commit body): no request-body size cap beyond field limits (Vercel
   caps 4.5 MB; revisit in TASK-019); concurrent `migrate` from 2+ api replicas has no advisory
   lock (compose runs one); seed partial-run gap already covered by D-029 revisit-if.
+
+## 2026-12-12 — TASK-006 client search tracer: GET /search (done)
+- New `search/` slice: `normalizer.py` (pure: NFKC, control chars → space, collapse; `is_searchable`
+  = has a letter/digit), `ranker.py` (pure `rank_clients`: tiers name/email 0.8 > description 0.5,
+  ties newest, limit 20), `candidates.py` (port `ClientCandidateRepository.find(query, limit)`),
+  `in_memory.py` (Fake over `InMemoryClientRepository.list_all()`), `postgres.py` (escaped ILIKE,
+  no migration), `service.py` (`SearchService`, pool 50; symbol-only query → [] without a DB call).
+- `domain/search.py`: `SearchText` (AfterValidator → 422 `field: q`, "Must not be blank" / "Must be
+  at most 200 characters after trimming"), `ClientCandidate`, `ClientHit`. Route `web/search.py`,
+  response_model `list[ClientHit]` → TASK-008 turns it into a discriminated union with document hits.
+- `create_app(client_service, document_service, search_service, database_probe, lifespan)`;
+  `tests/unit/wiring.make_app(client_candidates=...)`.
+- Matching = whole normalised query as literal substring of first/last/full name, email + local/domain
+  words, description (D-031). TASK-007 replaces this with term-level + trigram + unaccent + tiers
+  (exact 1.0) and adds normalised columns/GIN indexes; keep the contract suite
+  `tests/contracts/client_candidates.py` (literal %/_/\, SQL-ish) passing.
+- db lane: `tests/db/test_search_api.py` runs the real app (lifespan via `app.router.lifespan_context`)
+  over Postgres, seeds the golden data with `seed()`, hard-asserts NevisWealth → john.doe first.
+- Local db collation en_US.utf8; Neon's may differ → non-ASCII case folding to re-check in TASK-007/019.
+- Counts: unit 169, db 48.

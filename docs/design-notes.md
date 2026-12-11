@@ -97,3 +97,17 @@ architectural weight also get an ADR in [`adr/`](adr/).
   server's `DETAIL` line, which can quote row values (`Key (lower(email))=(…) is duplicated`).
   The runner logs `exc.diag.message_primary` and `exc.sqlstate`, enough to find the failing
   statement without customer data in the log.
+
+## TASK-006 — client search tracer (PRD 002)
+
+- **Validated query type.** `domain/search.py::SearchText` runs the normaliser in a Pydantic
+  `AfterValidator`, so `q` errors come out of the existing `RequestValidationError` handler as
+  `422` problem+json with `field: "q"`; the service only ever sees normalised text.
+- **Matching lives twice, one contract.** The in-memory Fake (`search/in_memory.py`, Python
+  `lower()`) and the SQL (`search/postgres.py`, `ILIKE`) implement the same matching; the shared
+  suite `tests/contracts/client_candidates.py` pins it, including literal `%`/`_`/`\` and SQL-ish
+  text. `InMemoryClientRepository.list_all()` is a Fake-only helper the in-memory search scans.
+- **No migration yet.** The tracer scans `clients` (8 rows in the demo); TASK-007 adds normalised
+  columns with trigram GIN indexes, which the escaped-`ILIKE` form can use.
+- **Response model is `list[ClientHit]`.** TASK-008 turns it into a discriminated union with the
+  document hit; the `type` literal is already in the schema.

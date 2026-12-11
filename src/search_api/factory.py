@@ -18,6 +18,9 @@ from search_api.db.pool import make_pool
 from search_api.documents.in_memory import InMemoryDocumentRepository
 from search_api.documents.postgres import PostgresDocumentRepository
 from search_api.documents.service import DocumentService
+from search_api.search.in_memory import InMemoryClientCandidates
+from search_api.search.postgres import PostgresClientCandidates
+from search_api.search.service import SearchService
 from search_api.web.app import Lifespan, create_app
 
 
@@ -28,6 +31,7 @@ def build_app(settings: Settings) -> FastAPI:
         return create_app(
             client_service,
             DocumentService(InMemoryDocumentRepository(client_repository), client_service),
+            SearchService(InMemoryClientCandidates(client_repository)),
             InMemoryDatabaseProbe(),
         )
     pool = make_pool(settings.database_url.get_secret_value(), settings.database_timeout_s)
@@ -35,6 +39,7 @@ def build_app(settings: Settings) -> FastAPI:
     return create_app(
         client_service,
         DocumentService(PostgresDocumentRepository(pool), client_service),
+        SearchService(PostgresClientCandidates(pool)),
         PostgresDatabaseProbe(pool),
         lifespan=_pool_lifespan(pool),
     )
