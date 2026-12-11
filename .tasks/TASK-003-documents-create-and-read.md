@@ -32,7 +32,7 @@ PRD 001 § Implementation Contract for documents: create a document for an exist
 - Shape modules first with `/python-design-patterns`; follow `.agents/docs/task-verification-playbook.md` for the `Verified:` block.
 
 ## Blocked by
-- [ ] TASK-002
+- [x] TASK-002
 
 ## User stories addressed
 - User stories #8, #9, #10, #11, #12

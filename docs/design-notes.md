@@ -27,3 +27,31 @@ architectural weight also get an ADR in [`adr/`](adr/).
   image); a wheel install would need the directory passed explicitly.
 - **Repository contract suite** (`tests/contracts/client_repository.py`) is subclassed in both
   lanes, so the Fake and the SQL adapter are held to the same behaviour (D-015).
+
+## TASK-002 — client validation, problem+json errors, `GET /clients/{id}`, `/health` (PRD 001)
+
+- **Field rules live on the domain model** (`domain/clients.py`, `Annotated` types): names are
+  trimmed then 1–100 chars, `email` per D-027, `description` ≤ 2,000, `social_links` ≤ 10 http(s)
+  URLs. Links are validated with Pydantic's `HttpUrl` but kept as submitted (it would add a
+  trailing `/`). Custom checks raise `PydanticCustomError`, so `errors[].message` reads
+  "Not a valid email address: …" rather than "Value error, …".
+- **Malformed id = unknown id.** `GET /clients/{id}` takes the id as `str`; `ClientService.get`
+  parses it and raises `ClientNotFound` for both cases, so a typo'd id is a `404`, not a `422`
+  (PRD contract). TASK-003 reuses `ClientService.get` for `/clients/{id}/documents`.
+- **The duplicate check trusts the database.** The Postgres adapter maps `UniqueViolation` to
+  `DuplicateEmail` only when the violated constraint is `clients_email_lower_key`; any other
+  unique violation (e.g. a primary-key bug) stays unexpected → `500`. No check-then-insert race.
+- **One error shape, including the framework's own.** Starlette `HTTPException`s (unknown route
+  `404`, wrong method `405`) are reshaped into problem+json, keeping headers such as `Allow`.
+  Unexpected exceptions get a generic `500` body; the handler logs one labelled line (exception
+  class, method, path) and Starlette re-raises so uvicorn logs the traceback once — never sent to
+  the client.
+- **`/health` goes through a `DatabaseProbe` port** (`db/health.py`): `PostgresDatabaseProbe` runs
+  `SELECT 1` on a pooled connection; `InMemoryDatabaseProbe` (fakes mode) always passes; tests
+  inject a down probe. A failure is the same `DatabaseUnavailable` → `503` problem as everywhere
+  else. The pooled-connection helper moved to `db/pool.py` so the repository and the probe share
+  one `OperationalError` → `DatabaseUnavailable` mapping.
+- **Migration `0002` fails loudly on existing duplicates** (labelled migrate error, API does not
+  start). Only local dev data existed; dedupe by hand before migrating if it ever happens.
+- **Deferred to TASK-004:** OpenAPI still advertises FastAPI's `HTTPValidationError` for `422` and
+  does not list the `404`/`409`/`503` problem responses.

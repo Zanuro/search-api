@@ -3,3 +3,11 @@
 
 class DatabaseUnavailable(Exception):
     """The database could not be reached or timed out (maps to 503)."""
+
+
+class DuplicateEmail(Exception):
+    """Another client already has this email, compared case-insensitively (maps to 409)."""
+
+
+class ClientNotFound(Exception):
+    """No client has this id, or the id is not a UUID (maps to 404)."""

@@ -2,6 +2,19 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## 2026-12-11 — TASK-002 client validation, problem+json errors, `GET /clients/{id}`, `/health`
+
+`POST /clients` enforces the field rules (trimmed non-blank names ≤ 100, valid email ≤ 254,
+description ≤ 2,000, ≤ 10 http(s) links) and reports every bad field in one `422` `errors[]`.
+Emails are unique ignoring case (migration `0002`, `409` problem) and returned as submitted.
+`GET /clients/{id}` → `200` or `404` (unknown or malformed id). `/health` → `200
+{"status":"ok","database":"ok"}` or `503` problem; compose's api healthcheck now uses it.
+Unexpected errors → generic `500` problem; unknown routes/methods → `404`/`405` problem+json.
+Verify: `make up`; `curl --json '{"first_name":"Maria","last_name":"Garcia","email":"Maria.Garcia@Example.com"}' localhost:8000/clients`
+twice (→ `201`, then `409`); `curl localhost:8000/clients/abc` (→ `404`); `curl localhost:8000/health`;
+`docker compose stop db && curl -i localhost:8000/health` (→ `503`). Gates: `make check && make test
+&& make test-db && make docker-test`.
+
 ## 2026-12-11 — TASK-001 tracer: `POST /clients` persists to Postgres
 
 `make up` builds and starts `db` + `api` (runtime image; migrates on start). `POST /clients`

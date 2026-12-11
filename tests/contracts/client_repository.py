@@ -7,8 +7,11 @@ the Postgres adapter in `tests/db`. Keeps the Fake and the SQL from drifting apa
 from datetime import UTC, datetime
 from uuid import uuid4
 
+import pytest
+
 from search_api.clients.repository import ClientRepository
 from search_api.domain.clients import Client
+from search_api.domain.errors import DuplicateEmail
 
 
 def make_client(**overrides: object) -> Client:
@@ -43,3 +46,20 @@ class ClientRepositoryContract:
         await repository.add(make_client())
 
         assert await repository.get(uuid4()) is None
+
+    async def test_same_email_in_any_letter_case_is_a_duplicate(self, repository: ClientRepository):
+        first = make_client(email="john.doe@neviswealth.com")
+        await repository.add(first)
+
+        with pytest.raises(DuplicateEmail):
+            await repository.add(make_client(email="JOHN.DOE@NevisWealth.com"))
+
+        assert await repository.get(first.id) == first
+
+    async def test_different_emails_are_not_duplicates(self, repository: ClientRepository):
+        await repository.add(make_client(email="john.doe@neviswealth.com"))
+        jane = make_client(email="jane.doe@neviswealth.com")
+
+        await repository.add(jane)
+
+        assert await repository.get(jane.id) == jane

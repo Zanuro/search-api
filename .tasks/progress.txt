@@ -38,3 +38,22 @@
 - make up / down / serve / migrate / test-db added; test-db = compose `testdb` (port 55433,
   tmpfs), CI `db` job runs the same target (D-025). Dockerfile has `runtime` and `test` stages.
 - Compose api healthcheck polls /openapi.json; switch it to /health in TASK-002.
+
+## 2026-12-11 — TASK-002 client validation, problem+json, GET /clients/{id}, /health (done)
+- Field rules on `domain/clients.py` (Annotated types): names trimmed 1–100, email via
+  `email-validator` (new dep) kept as submitted (D-027), description ≤ 2,000, ≤ 10 http(s) links kept
+  verbatim. Custom checks raise PydanticCustomError → clean `errors[].message`.
+- Migration 0002: unique index `clients_email_lower_key` on lower(email). Postgres adapter maps
+  UniqueViolation on that index only → DuplicateEmail → 409; in-memory Fake compares lower().
+  Contract suite has the duplicate cases. NOTE: 0002 failed on the local dev volume (6× a@b.com
+  junk rows from TASK-001 smoke tests); 5 duplicates were deleted by hand, then it applied.
+- `ClientService.get(raw: str)`: malformed or unknown id → ClientNotFound → 404. TASK-003 should
+  reuse it for POST/GET `/clients/{id}/documents` (malformed client id → 404).
+- New port `db/health.py` DatabaseProbe (Postgres `SELECT 1` / InMemory always-ok); `create_app`
+  now takes `(client_service, database_probe, lifespan=None)`. `pooled_connection(pool)` moved to
+  `db/pool.py` (shared OperationalError → DatabaseUnavailable mapping) — use it in new adapters.
+- problems.py also reshapes Starlette HTTPException (404 route / 405, keeps Allow) and catches
+  Exception → generic 500 (one labelled log line; uvicorn logs the traceback). Tests hitting the
+  500 path need `httpx.ASGITransport(app, raise_app_exceptions=False)`.
+- tests/unit/conftest.py has an `api` fixture (build_app with use_fakes).
+- Compose api healthcheck → /health. OpenAPI 422/404/409/503 responses still not documented → TASK-004.

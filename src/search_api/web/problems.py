@@ -1,15 +1,17 @@
 """RFC 9457 problem+json error bodies and the handlers that produce them (D-012)."""
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from http import HTTPStatus
 from typing import cast
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from starlette.exceptions import HTTPException
 
-from search_api.domain.errors import DatabaseUnavailable
+from search_api.domain.errors import ClientNotFound, DatabaseUnavailable, DuplicateEmail
 
 PROBLEM_JSON = "application/problem+json"
 
@@ -29,11 +31,12 @@ class Problem(BaseModel):
     errors: list[FieldError] | None = None
 
 
-def problem_response(problem: Problem) -> JSONResponse:
+def problem_response(problem: Problem, headers: Mapping[str, str] | None = None) -> JSONResponse:
     return JSONResponse(
         problem.model_dump(exclude_none=True),
         status_code=problem.status,
         media_type=PROBLEM_JSON,
+        headers=headers,
     )
 
 
@@ -77,6 +80,55 @@ async def _database_unavailable_problem(request: Request, exc: Exception) -> JSO
     )
 
 
+async def _duplicate_email_problem(_: Request, __: Exception) -> JSONResponse:
+    return problem_response(
+        Problem(
+            title="Duplicate email",
+            status=409,
+            detail="A client with this email already exists.",
+        )
+    )
+
+
+async def _client_not_found_problem(_: Request, __: Exception) -> JSONResponse:
+    return problem_response(
+        Problem(title="Client not found", status=404, detail="No client exists with this id.")
+    )
+
+
+async def _http_exception_problem(_: Request, exc: Exception) -> JSONResponse:
+    # The framework's own errors (unknown route, wrong method), reshaped; headers such as
+    # `Allow` on a 405 are kept.
+    http_exc = cast(HTTPException, exc)
+    return problem_response(
+        Problem(
+            title=HTTPStatus(http_exc.status_code).phrase,
+            status=http_exc.status_code,
+            detail=str(http_exc.detail),
+        ),
+        headers=http_exc.headers,
+    )
+
+
+async def _unexpected_error_problem(request: Request, exc: Exception) -> JSONResponse:
+    # The client gets a generic body. The traceback goes to the server log only: Starlette
+    # re-raises after this response and uvicorn logs it, so it is not repeated here.
+    logger.error("unexpected %s during %s %s", type(exc).__name__, request.method, request.url.path)
+    return problem_response(
+        Problem(
+            title="Internal server error",
+            status=500,
+            detail="Something went wrong on our side. Try again later.",
+        )
+    )
+
+
 def install_problem_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(HTTPException, _http_exception_problem)
     app.add_exception_handler(RequestValidationError, _validation_problem)
     app.add_exception_handler(DatabaseUnavailable, _database_unavailable_problem)
+    app.add_exception_handler(DuplicateEmail, _duplicate_email_problem)
+    app.add_exception_handler(ClientNotFound, _client_not_found_problem)
+    # `Exception` is served by Starlette's outermost middleware: it answers with this handler's
+    # response, then re-raises so the server logs it too.
+    app.add_exception_handler(Exception, _unexpected_error_problem)

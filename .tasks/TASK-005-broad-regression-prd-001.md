@@ -35,7 +35,7 @@ Final regression gate for PRD 001. No new code. Run the full gate plus runtime a
 
 ## Blocked by
 - [x] TASK-001
-- [ ] TASK-002
+- [x] TASK-002
 - [ ] TASK-003
 - [ ] TASK-004
 

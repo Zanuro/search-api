@@ -8,6 +8,7 @@ import pytest
 
 from search_api.clients.in_memory import InMemoryClientRepository
 from search_api.clients.service import ClientService
+from search_api.db.health import InMemoryDatabaseProbe
 from search_api.domain.errors import DatabaseUnavailable
 from search_api.web.app import create_app
 
@@ -16,7 +17,7 @@ JOHN = {"first_name": "John", "last_name": "Doe", "email": "john.doe@neviswealth
 
 @pytest.fixture
 async def api() -> AsyncIterator[httpx.AsyncClient]:
-    app = create_app(ClientService(InMemoryClientRepository()))
+    app = create_app(ClientService(InMemoryClientRepository()), InMemoryDatabaseProbe())
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         yield client
@@ -90,7 +91,7 @@ class UnavailableClientRepository:
 
 
 async def test_unreachable_database_is_a_503_problem_without_internals():
-    app = create_app(ClientService(UnavailableClientRepository()))
+    app = create_app(ClientService(UnavailableClientRepository()), InMemoryDatabaseProbe())
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as api:
         response = await api.post("/clients", json=JOHN)

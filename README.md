@@ -39,6 +39,8 @@ Run the API (no `.env` or keys needed):
 make up             # docker compose: db + api on localhost:8000 (api migrates on start)
 curl -i --json '{"first_name":"John","last_name":"Doe","email":"john.doe@neviswealth.com"}' \
   localhost:8000/clients            # → 201, Location: /clients/{id}
+curl -i localhost:8000/clients/<id> # → 200 (404 problem+json for an unknown or malformed id)
+curl localhost:8000/health          # → {"status":"ok","database":"ok"} (503 when the db is down)
 make db-psql        # select * from clients;
 make down
 ```
@@ -68,7 +70,7 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 | Scaffold | Agentic layer + green skeleton | `make check && make test` |
 | Plan | Brief, scope, decision log, spikes, 4 PRDs, 20 tasks, golden dataset | `make next-task` |
 | TASK-001 | `POST /clients` → Postgres via compose; migrations; 422/503 problem+json; unit + db test lanes | `make up`, then the curl in Quick start; `make test-db` |
-| TASK-002 | _Validation, problem+json, GET client, /health_ | |
+| TASK-002 | Client field validation (`422` with every bad field), case-insensitive unique email (`409`), `GET /clients/{id}` (`404` for unknown/malformed ids), `/health` (`503` when the database is down), problem+json for every error incl. `500` | `make up`; post the same email twice in different case; `curl localhost:8000/clients/abc`; `curl localhost:8000/health`, then `docker compose stop db` and again |
 | TASK-003 | _Documents create/read_ | |
 | TASK-004 | _API docs + seed_ | |
 | TASK-006–011 | _Search: clients, documents, eval, concept map, semantic_ | |
@@ -91,3 +93,4 @@ Full reasoning and revisit triggers in [`docs/decision-log.md`](docs/decision-lo
 | Vercel + Neon, `X-API-Key` (D-016, D-017) | Owner's choice; free tiers; simplest credential for reviewers |
 | Same `make test-db` (compose throwaway Postgres) locally and in CI (D-025) | One code path for the SQL lane; never touches dev data |
 | Strict JSON content type kept (D-026) | Don't guess body formats; FastAPI's CSRF-safe default |
+| Email checked by `email-validator`, stored as submitted, unique on `lower(email)` (D-027) | Contract returns the email as typed; well-tested rules instead of a regex |

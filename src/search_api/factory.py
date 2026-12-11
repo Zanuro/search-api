@@ -13,15 +13,20 @@ from search_api.clients.in_memory import InMemoryClientRepository
 from search_api.clients.postgres import PostgresClientRepository
 from search_api.clients.service import ClientService
 from search_api.config import Settings
+from search_api.db.health import InMemoryDatabaseProbe, PostgresDatabaseProbe
 from search_api.db.pool import make_pool
 from search_api.web.app import Lifespan, create_app
 
 
 def build_app(settings: Settings) -> FastAPI:
     if settings.use_fakes:
-        return create_app(ClientService(InMemoryClientRepository()))
+        return create_app(ClientService(InMemoryClientRepository()), InMemoryDatabaseProbe())
     pool = make_pool(settings.database_url.get_secret_value(), settings.database_timeout_s)
-    return create_app(ClientService(PostgresClientRepository(pool)), lifespan=_pool_lifespan(pool))
+    return create_app(
+        ClientService(PostgresClientRepository(pool)),
+        PostgresDatabaseProbe(pool),
+        lifespan=_pool_lifespan(pool),
+    )
 
 
 def create_app_from_env() -> FastAPI:

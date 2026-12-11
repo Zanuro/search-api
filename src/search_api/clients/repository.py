@@ -7,6 +7,8 @@ from search_api.domain.clients import Client
 
 
 class ClientRepository(Protocol):
-    async def add(self, client: Client) -> None: ...
+    async def add(self, client: Client) -> None:
+        """Store a new client. Raises DuplicateEmail if its email is taken (any letter case)."""
+        ...
 
     async def get(self, client_id: UUID) -> Client | None: ...

@@ -35,7 +35,7 @@ src/search_api/
   search/              normalizer, concept_map, ranker (pure); search repositories
   embeddings/          port, fastembed adapter, fake
   summaries/           port, groq adapter, extractive adapter, fake
-  db/                  pool, migration runner
+  db/                  pool, migration runner, database probe (/health)
   web/                 app factory, routers, problem+json handlers, auth
 migrations/            NNNN_*.sql
 evals/                 datasets + harness (make eval)
