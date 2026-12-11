@@ -13,3 +13,12 @@
 - Local port 5432 is taken on the owner's machine → compose db publishes 55432.
 - PRDs 001–004, TASK-001..020. Golden seed/eval data: evals/datasets/search_golden.json.
 - Next: TASK-001 (tracer: POST /clients → Postgres via compose).
+
+## 2026-12-11 — Run notes for task sessions (read before TASK-001)
+- Git/GitHub: the loop runs with GH_TOKEN for the Zanuro account; `git push`, `gh pr create`,
+  `gh pr merge --merge --delete-branch` work as-is. Repo-local git user is set; don't change it.
+- Ports: compose `db` publishes host 55432 (5432 is taken on this machine). `make test-db` must use
+  its own throwaway container on a different host port (e.g. 55433) so it never touches dev data.
+- Deploy tasks (017 spike, 019 deploy, 020 submission) are owner-gated: they need the owner's
+  Vercel/Neon accounts. The automated loop stops before TASK-017; TASK-017 now also waits for 018.
+- No Groq key in this environment: Groq integration tests must skip cleanly (labelled skip).
