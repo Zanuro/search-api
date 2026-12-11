@@ -1,6 +1,13 @@
-"""Async psycopg connection pool (D-013)."""
+"""Async psycopg connection pool (D-013) and the one way adapters borrow a connection from it."""
 
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
+import psycopg
+from psycopg import AsyncConnection
 from psycopg_pool import AsyncConnectionPool
+
+from search_api.domain.errors import DatabaseUnavailable
 
 
 def make_pool(database_url: str, timeout_s: float = 5.0) -> AsyncConnectionPool:
@@ -11,3 +18,13 @@ def make_pool(database_url: str, timeout_s: float = 5.0) -> AsyncConnectionPool:
     connection.
     """
     return AsyncConnectionPool(database_url, open=False, min_size=1, max_size=10, timeout=timeout_s)
+
+
+@asynccontextmanager
+async def pooled_connection(pool: AsyncConnectionPool) -> AsyncGenerator[AsyncConnection]:
+    """A pooled connection (committed on success); connectivity errors → DatabaseUnavailable."""
+    try:
+        async with pool.connection() as conn:
+            yield conn
+    except psycopg.OperationalError as exc:  # includes PoolTimeout
+        raise DatabaseUnavailable from exc

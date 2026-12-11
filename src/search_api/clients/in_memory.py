@@ -3,6 +3,7 @@
 from uuid import UUID
 
 from search_api.domain.clients import Client
+from search_api.domain.errors import DuplicateEmail
 
 
 class InMemoryClientRepository:
@@ -10,6 +11,10 @@ class InMemoryClientRepository:
         self._clients: dict[UUID, Client] = {}
 
     async def add(self, client: Client) -> None:
+        """Raises DuplicateEmail like the Postgres unique index on `lower(email)`."""
+        email = client.email.lower()
+        if any(existing.email.lower() == email for existing in self._clients.values()):
+            raise DuplicateEmail
         self._clients[client.id] = client
 
     async def get(self, client_id: UUID) -> Client | None:

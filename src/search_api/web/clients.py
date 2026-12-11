@@ -15,4 +15,9 @@ def build_clients_router(service: ClientService) -> APIRouter:
         response.headers["Location"] = f"/clients/{client.id}"
         return client
 
+    # `str`, not `UUID`: a malformed id is a 404 (no such client), not a 422.
+    @router.get("/clients/{client_id}", response_model=Client)
+    async def get_client(client_id: str) -> Client:
+        return await service.get(client_id)
+
     return router

@@ -1,6 +1,7 @@
 from collections.abc import AsyncIterator
 
 import pytest
+from psycopg.errors import UniqueViolation
 
 from search_api.clients.postgres import PostgresClientRepository
 from search_api.db.migrations import MIGRATIONS_DIR, discover_migrations, migrate
@@ -23,3 +24,17 @@ async def test_unreachable_database_raises_database_unavailable():
         repository = PostgresClientRepository(pool)
         with pytest.raises(DatabaseUnavailable):
             await repository.add(make_client())
+
+
+async def test_a_unique_violation_other_than_email_is_not_reported_as_duplicate_email(
+    empty_database,
+):
+    await migrate(empty_database, discover_migrations(MIGRATIONS_DIR))
+    async with make_pool(empty_database) as pool:
+        repository = PostgresClientRepository(pool)
+        client = make_client()
+        await repository.add(client)
+
+        # Same primary key, different email: a bug, not a client error → must not become a 409.
+        with pytest.raises(UniqueViolation):
+            await repository.add(make_client(id=client.id, email="other@neviswealth.com"))

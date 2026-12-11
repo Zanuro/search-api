@@ -294,3 +294,17 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
 - Alternatives: `strict_content_type=False` (only covers a *missing* header, so it would not fix
   `curl -d` anyway); sniffing every body as JSON (non-standard, surprises clients).
 - Revisit if: reviewers' tooling cannot set a content type.
+
+### D-027 Email checked with `email-validator`, stored as submitted, unique on `lower(email)`
+- Date: 2026-12-11 · Status: accepted · Source: rec (TASK-002)
+- Decision: `email` is trimmed and syntax-checked with the `email-validator` library (no DNS
+  lookup), but the submitted spelling is what gets stored and returned — not the library's
+  normalised form, which lowercases the domain. Uniqueness is a unique index on `lower(email)`
+  (migration `0002`); the in-memory Fake compares `str.lower()` the same way; a clash → `409`.
+- Why: the contract says "email returned as submitted"; Pydantic's `EmailStr` would return the
+  normalised value. `email-validator` is what Pydantic itself uses, so the rules (one `@`, dotted
+  domain, label lengths, ≤ 254 chars, reserved names such as `localhost`) are well-tested instead
+  of a home-made regex.
+- Alternatives: `EmailStr` (rewrites the address); a regex (misses length/label rules, invites
+  arguments about edge cases); `citext` column (one more extension; a `lower()` index does the job).
+- Revisit if: addresses must be canonicalised (e.g. for matching against another system).

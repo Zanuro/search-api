@@ -1,16 +1,16 @@
 """Postgres client repository: parameterised SQL over the async pool (D-013)."""
 
-from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
 from uuid import UUID
 
 import psycopg
-from psycopg import AsyncConnection
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
+from search_api.db.pool import pooled_connection
 from search_api.domain.clients import Client
-from search_api.domain.errors import DatabaseUnavailable
+from search_api.domain.errors import DuplicateEmail
+
+EMAIL_UNIQUE_INDEX = "clients_email_lower_key"  # migrations/0002_clients_email_unique.sql
 
 _INSERT = """
 INSERT INTO clients (id, first_name, last_name, email, description, social_links, created_at)
@@ -30,20 +30,16 @@ class PostgresClientRepository:
         self._pool = pool
 
     async def add(self, client: Client) -> None:
-        async with self._connection() as conn:
-            await conn.execute(_INSERT, client.model_dump())
+        try:
+            async with pooled_connection(self._pool) as conn:
+                await conn.execute(_INSERT, client.model_dump())
+        except psycopg.errors.UniqueViolation as exc:
+            if exc.diag.constraint_name != EMAIL_UNIQUE_INDEX:
+                raise
+            raise DuplicateEmail from exc
 
     async def get(self, client_id: UUID) -> Client | None:
-        async with self._connection() as conn:
+        async with pooled_connection(self._pool) as conn:
             cursor = conn.cursor(row_factory=dict_row)
             row = await (await cursor.execute(_SELECT_BY_ID, (client_id,))).fetchone()
         return None if row is None else Client.model_validate(row)
-
-    @asynccontextmanager
-    async def _connection(self) -> AsyncGenerator[AsyncConnection]:
-        """A pooled connection (committed on success); connectivity errors → DatabaseUnavailable."""
-        try:
-            async with self._pool.connection() as conn:
-                yield conn
-        except psycopg.OperationalError as exc:  # includes PoolTimeout
-            raise DatabaseUnavailable from exc
