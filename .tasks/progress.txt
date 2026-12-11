@@ -22,3 +22,19 @@
 - Deploy tasks (017 spike, 019 deploy, 020 submission) are owner-gated: they need the owner's
   Vercel/Neon accounts. The automated loop stops before TASK-017; TASK-017 now also waits for 018.
 - No Groq key in this environment: Groq integration tests must skip cleanly (labelled skip).
+
+## 2026-12-11 — TASK-001 tracer: POST /clients → Postgres (done)
+- Layout per docs/architecture.md: config (Settings, SecretStr DB URL), factory (build_app;
+  uvicorn entry `search_api.factory:create_app_from_env --factory`), domain/{clients,errors},
+  clients/{repository (Protocol), in_memory, postgres, service}, db/{pool, migrations}, web/{app,
+  clients, problems}. migrations/0001_init.sql = extensions + clients table (no unique email yet).
+- problem+json already exists (web/problems.py): 422 (errors[] with field/message, `body` for
+  unparseable JSON) and 503 (DatabaseUnavailable). TASK-002 adds 404/409/500 + /health and the
+  field rules; it should add the case-insensitive unique email index in migration 0002.
+- OpenAPI still advertises FastAPI's HTTPValidationError for 422 — fix in TASK-002/004.
+- `curl -d` without a JSON content type → 422 by design (D-026); docs use `curl --json`.
+- Tests: tests/contracts/client_repository.py is subclassed in tests/unit (in-memory) and
+  tests/db (Postgres). tests/db fixture `empty_database` drops/recreates schema public per test.
+- make up / down / serve / migrate / test-db added; test-db = compose `testdb` (port 55433,
+  tmpfs), CI `db` job runs the same target (D-025). Dockerfile has `runtime` and `test` stages.
+- Compose api healthcheck polls /openapi.json; switch it to /health in TASK-002.

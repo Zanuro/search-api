@@ -1,13 +1,27 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup db-up db-down db-psql check format lint typecheck test test-unit test-integration docker-test next-task run-tasks
+.PHONY: help setup up down serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration docker-test next-task run-tasks
 
 PY_PATHS := src tests
+TEST_DB_PORT ?= 55433
+TEST_DATABASE_URL := postgresql://search:search@localhost:$(TEST_DB_PORT)/search_test
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
 
 setup: ## Install deps into .venv (uv)
 	uv sync
+
+up: ## Build and start the stack (db + api on :8000; api migrates on start), wait until healthy
+	docker compose up -d --build --wait db api
+
+down: ## Stop the stack (data kept in the pgdata volume)
+	docker compose down
+
+serve: ## Local uvicorn with reload against SEARCH_API_DATABASE_URL (make db-up && make migrate first)
+	uv run uvicorn search_api.factory:create_app_from_env --factory --reload --port 8000
+
+migrate: ## Apply pending SQL migrations to SEARCH_API_DATABASE_URL
+	uv run python -m search_api.db.migrations
 
 db-up: ## Start only the local Postgres (pgvector + pg_trgm) and wait until healthy
 	docker compose up -d --wait db
@@ -37,6 +51,11 @@ test: test-unit ## Default test lane (hermetic unit tests)
 
 test-unit: ## Hermetic tests: Fake adapters, no network, no keys
 	uv run pytest tests/unit -q
+
+test-db: ## Repository + SQL tests against a throwaway pgvector Postgres (port $(TEST_DB_PORT))
+	SEARCH_API_TEST_DB_PORT=$(TEST_DB_PORT) docker compose --profile testdb up -d --wait testdb
+	SEARCH_API_TEST_DATABASE_URL=$(TEST_DATABASE_URL) uv run pytest tests/db -q; \
+		status=$$?; docker compose --profile testdb rm -sfv testdb >/dev/null; exit $$status
 
 test-integration: ## Real external services (marker `integration`); exit 5 = no tests collected yet
 	uv run pytest tests/integration -q -m integration || [ $$? -eq 5 ]

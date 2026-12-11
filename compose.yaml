@@ -1,5 +1,4 @@
-# Local stack. TASK-001 adds the `api` service (built from a runtime stage of the Dockerfile,
-# migrates on start, depends on a healthy `db`).
+# Local stack: `make up` (or `docker compose up`) starts `db` + `api`; no .env or API keys needed.
 services:
   db:
     image: pgvector/pgvector:pg17
@@ -17,9 +16,52 @@ services:
       timeout: 3s
       retries: 30
 
+  # The API: runtime stage of the Dockerfile; applies migrations, then serves on :8000.
+  api:
+    build:
+      context: .
+      target: runtime
+    image: search-api:runtime
+    environment:
+      SEARCH_API_DATABASE_URL: postgresql://search:search@db:5432/search
+    ports:
+      - "${SEARCH_API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/openapi.json')"
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Throwaway Postgres for `make test-db`: own port, data on tmpfs, removed after the run.
+  testdb:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: search
+      POSTGRES_PASSWORD: search
+      POSTGRES_DB: search_test
+    ports:
+      - "${SEARCH_API_TEST_DB_PORT:-55433}:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U search -d search_test"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+    profiles: ["testdb"]
+
   # Green gate (check + unit tests) in a clean container: `make docker-test`.
   test:
-    build: .
+    build:
+      context: .
+      target: test
     image: search-api:test
     environment:
       SEARCH_API_USE_FAKES: "true"
