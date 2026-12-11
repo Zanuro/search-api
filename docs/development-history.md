@@ -2,6 +2,23 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## 2026-12-12 — TASK-008 Document keyword search: FTS, highlights, mixed results, type and limit
+
+`GET /search` now returns documents too, in one list with clients (D-033). Migration
+`0005_document_search` adds the `search_english` text search configuration (English stemming,
+accents ignored) and a generated, GIN-indexed `documents.search_tsv` (title weight A, content C),
+so a document is searchable as soon as `POST` returns. New: `DocumentCandidateRepository` port
+with a Postgres adapter (`search/postgres_documents.py`: `plainto_tsquery`, `ts_rank`, per-field
+`ts_filter`, `ts_headline` on the 50-pool) and an in-memory Fake, held to one contract suite;
+`rank_documents` (scores normalised to the best document) and `merge` (score, ties → clients,
+newest; `limit`) in the pure ranker; `type` and `limit` query params (`422` problem when invalid);
+the response is a discriminated union `ClientHit | DocumentHit`. Document hits carry `client_id`,
+`content_preview` (≤ 300 chars), `matched_fields` and a `<mark>`ed `highlight`, never the content.
+Verify: `make up && make seed`, then `curl -G --data-urlencode "q=cap table" localhost:8000/search`
+(cap-table document first, `highlight` marks `cap table`), `q=Rossi` (Sofia Rossi `1.0`, then
+"Certificate of inheritance"), `&type=document`, `&limit=1`, `&limit=101` (→ `422`). Gates:
+`make check && make test && make test-db && make docker-test`.
+
 ## 2026-12-12 — TASK-007 Client ranking: typos, accents, tiers, description FTS
 
 `GET /search` ranks clients by their strongest match (D-032): exact email / name / full name in

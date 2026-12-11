@@ -6,7 +6,7 @@ once the stack runs. The brief's original sketch is in
 [`assignment/openapi-original.yaml`](assignment/openapi-original.yaml); field names and required
 fields match it.
 
-Search (`GET /search`) covers clients today; documents join it later in PRD 002.
+Search (`GET /search`) covers clients and documents in one ranked list.
 
 ## Conventions
 
@@ -28,7 +28,7 @@ Search (`GET /search`) covers clients today; documents join it later in PRD 002.
 | `GET` | `/clients/{client_id}/documents` | `200` Document[] (newest first) | `404`, `503`, `500` |
 | `GET` | `/documents/{document_id}` | `200` Document | `404`, `503`, `500` |
 | `GET` | `/health` | `200` `{"status":"ok","database":"ok"}` | `503`, `500` |
-| `GET` | `/search?q=` | `200` Hit[] (best first, `[]` when none) | `422`, `503`, `500` |
+| `GET` | `/search?q=&type=&limit=` | `200` Hit[] (best first, `[]` when none) | `422`, `503`, `500` |
 
 An unknown path is a `404` problem; a wrong method a `405` problem with an `Allow` header.
 
@@ -127,11 +127,19 @@ Compose's `api` healthcheck uses it.
 curl -i localhost:8000/health
 ```
 
-### `GET /search` — search clients
+### `GET /search` — search clients and documents
 
-`q` (required) is trimmed and its whitespace collapsed, then must be 1–200 characters (else `422`
-with `field: "q"`). Letter case and accents never matter (`maria garcia` finds María García). Each
-client gets the score of its strongest match (D-032):
+| Param | Rules |
+|---|---|
+| `q` | **required**; trimmed, whitespace collapsed, then 1–200 characters (else `422`, `field: "q"`) |
+| `type` | optional: `client` or `document` — only that kind of hit (else `422`, `field: "type"`) |
+| `limit` | optional: 1–100, default 20 — most hits returned (else `422`, `field: "limit"`) |
+
+The response is one array, best first. Every hit has `type` (`client` or `document`), `score`
+(0–1), `matched_fields` and `matched_terms`, plus `client`, or `document` and `highlight`.
+Letter case and accents never matter (`maria garcia` finds María García).
+
+**Clients** get the score of their strongest match (D-032):
 
 | Score | Match | Example |
 |---|---|---|
@@ -142,25 +150,42 @@ client gets the score of its strongest match (D-032):
 
 `matched_fields` lists the fields that matched (`description` is added whenever the description
 matched too). The query is matched literally: `%`, `_` and quotes are just characters, and a query
-with no letter or digit returns `[]`. Equal scores list the newest client first; at most 20 hits.
+with no letter or digit returns `[]`.
+
+**Documents** match when every (non-stop) word of `q` is in the title or the content, English
+stemming included (`tables` finds `table`); search operators (`&`, `|`, `!`, quotes) are plain
+text. Title words weigh more than content words; the best document scores `1.0`, the others their
+share of its relevance (D-033). `matched_fields` holds `title` and/or `content` (each field with
+at least one query word). A document hit carries `document` = `{id, client_id, title,
+content_preview, created_at}` — `content_preview` is the first 300 characters, never the whole
+content — and `highlight`: up to two passages of the title and content with the matched words in
+`<mark>…</mark>`. The highlight is plain text, not HTML: escape it before rendering as HTML.
+
+Equal scores list clients first, then the newest. A new document is searchable as soon as its
+`POST` returns.
 
 ```bash
-curl -G --data-urlencode q=NevisWealth localhost:8000/search
+curl -G --data-urlencode "q=cap table" localhost:8000/search
 ```
 
 ```json
 [
   {
-    "type": "client",
-    "score": 0.8,
-    "matched_fields": ["email"],
-    "matched_terms": ["NevisWealth"],
-    "client": {"id": "…", "first_name": "John", "last_name": "Doe",
-               "email": "john.doe@neviswealth.com", "description": "…", "social_links": ["…"],
-               "created_at": "…"}
+    "type": "document",
+    "score": 1.0,
+    "matched_fields": ["title", "content"],
+    "matched_terms": ["cap table"],
+    "highlight": "Angel investment <mark>cap</mark> <mark>table</mark> — Capitalization <mark>table</mark> of a seed-stage fintech startup …",
+    "document": {"id": "…", "client_id": "…", "title": "Angel investment cap table",
+                 "content_preview": "Capitalization table of a seed-stage fintech startup …",
+                 "created_at": "…"}
   }
 ]
 ```
+
+`q=Rossi` → Sofia Rossi (`client`, `1.0`, `matched_fields: ["last_name", "email"]`), then her
+"Certificate of inheritance" (`document`, `1.0`, `content`); `&type=document` keeps only the
+certificate, `&limit=1` only the client.
 
 ## Errors
 

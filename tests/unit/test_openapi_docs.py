@@ -81,18 +81,37 @@ async def test_each_endpoint_has_a_summary_tag_and_success_example(spec, method,
     assert "example" in _success(operation)["content"]["application/json"]
 
 
-async def test_search_documents_the_typed_hit_and_its_query_rules(spec):
+async def test_search_documents_the_typed_hits_and_the_query_rules(spec):
     operation = _operation(spec, "get", "/search")
-    item = _success(operation)["content"]["application/json"]["schema"]["items"]
-    hit = spec["components"]["schemas"][item["$ref"].rsplit("/", 1)[-1]]
-    [q] = [param for param in operation["parameters"] if param["name"] == "q"]
+    items = _success(operation)["content"]["application/json"]["schema"]["items"]
+    hits = {
+        kind: spec["components"]["schemas"][ref.rsplit("/", 1)[-1]]
+        for kind, ref in items["discriminator"]["mapping"].items()
+    }
+    params = {param["name"]: param for param in operation["parameters"]}
 
-    assert set(hit["required"]) >= {"score", "matched_fields", "matched_terms", "client"}
-    assert hit["properties"]["type"]["const"] == "client"
-    assert q["required"] is True
-    assert "200" in q["description"]
+    assert items["discriminator"]["propertyName"] == "type"
+    assert set(hits) == {"client", "document"}
+    assert set(hits["client"]["required"]) >= {"type", "score", "matched_fields", "client"}
+    assert set(hits["document"]["required"]) >= {"type", "score", "highlight", "document"}
+    assert hits["document"]["properties"]["type"]["const"] == "document"
+    assert params["q"]["required"] is True
+    assert "200" in params["q"]["description"]
+    assert (
+        params["limit"]["schema"] | {"minimum": 1, "maximum": 100, "default": 20}
+        == (params["limit"]["schema"])
+    )
     example = _success(operation)["content"]["application/json"]["example"]
+    assert [hit["type"] for hit in example] == ["client", "document"]
     assert example[0]["client"]["email"] == "john.doe@neviswealth.com"
+    assert "content" not in example[1]["document"]
+
+
+def test_document_hit_summary_has_no_full_content(spec):
+    summary = spec["components"]["schemas"]["DocumentSummary"]
+
+    assert "content" not in summary["properties"]
+    assert summary["properties"]["content_preview"]["maxLength"] == 300
 
 
 async def test_framework_validation_error_schema_is_not_advertised(spec):

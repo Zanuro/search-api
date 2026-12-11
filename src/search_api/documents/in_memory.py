@@ -24,3 +24,7 @@ class InMemoryDocumentRepository:
     async def list_for_client(self, client_id: UUID) -> list[Document]:
         owned = [doc for doc in self._documents.values() if doc.client_id == client_id]
         return sorted(owned, key=lambda doc: (doc.created_at, doc.id.bytes), reverse=True)
+
+    def list_all(self) -> list[Document]:
+        """Every stored document (Fake-only: the in-memory search adapter scans them)."""
+        return list(self._documents.values())

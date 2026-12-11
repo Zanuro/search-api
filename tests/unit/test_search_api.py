@@ -1,10 +1,10 @@
-"""GET /search over clients: the brief's NevisWealth example, `q` validation, odd input."""
+"""GET /search: clients and documents in one list, `q`/`type`/`limit` validation, odd input."""
 
 import httpx
 import pytest
 
 from search_api.domain.errors import DatabaseUnavailable
-from search_api.domain.search import ClientCandidate
+from search_api.domain.search import ClientCandidate, DocumentCandidate
 from tests.unit.wiring import make_app
 
 JOHN = {
@@ -135,13 +135,136 @@ async def test_odd_input_never_fails_and_never_matches_everything(api, seeded, q
     assert len(response.json()) < len(seeded)
 
 
+CAP_TABLE = {
+    "title": "Angel investment cap table",
+    "content": "Capitalization table of a seed-stage fintech startup. " + "Filler words. " * 40,
+}
+INHERITANCE = {
+    "title": "Certificate of inheritance",
+    "content": "Notarial certificate confirming that Sofia Rossi inherited the vineyard land.",
+}
+
+
+async def add_document(api, client: dict, document: dict) -> dict:
+    response = await api.post(f"/clients/{client['id']}/documents", json=document)
+    assert response.status_code == 201
+    return response.json()
+
+
+@pytest.fixture
+async def filed(api, seeded) -> dict[str, dict]:
+    return {
+        "cap_table": await add_document(api, seeded["john"], CAP_TABLE),
+        "inheritance": await add_document(api, seeded["sofia"], INHERITANCE),
+    }
+
+
+async def test_document_keywords_find_the_document_first_with_a_highlight(api, filed):
+    response = await api.get("/search", params={"q": "cap table"})
+
+    assert response.status_code == 200
+    top = response.json()[0]
+    assert top["type"] == "document"
+    assert top["document"]["id"] == filed["cap_table"]["id"]
+    assert "<mark>" in top["highlight"]
+    assert top["matched_fields"] == ["title", "content"]
+    assert top["matched_terms"] == ["cap table"]
+
+
+async def test_document_hits_carry_client_id_and_a_preview_not_the_content(api, seeded, filed):
+    [hit] = (await api.get("/search", params={"q": "fintech"})).json()
+
+    assert set(hit) == {"type", "score", "matched_fields", "matched_terms", "highlight", "document"}
+    assert hit["document"] == {
+        "id": filed["cap_table"]["id"],
+        "client_id": seeded["john"]["id"],
+        "title": CAP_TABLE["title"],
+        "content_preview": CAP_TABLE["content"][:300],
+        "created_at": filed["cap_table"]["created_at"],
+    }
+    assert 0 < hit["score"] <= 1
+
+
+async def test_a_name_lists_the_client_before_her_documents(api, seeded, filed):
+    hits = (await api.get("/search", params={"q": "Rossi"})).json()
+
+    assert [(hit["type"], hit.get("client", hit.get("document"))["id"]) for hit in hits] == [
+        ("client", seeded["sofia"]["id"]),
+        ("document", filed["inheritance"]["id"]),
+    ]
+
+
+@pytest.mark.parametrize("kind", ["client", "document"])
+async def test_type_filter_returns_only_that_type(api, filed, kind):
+    hits = (await api.get("/search", params={"q": "Rossi", "type": kind})).json()
+
+    assert [hit["type"] for hit in hits] == [kind]
+
+
+async def test_limit_caps_the_number_of_hits(api, filed):
+    hits = (await api.get("/search", params={"q": "Rossi", "limit": 1})).json()
+
+    assert [hit["type"] for hit in hits] == ["client"]
+
+
+async def test_a_document_is_searchable_in_the_very_next_request(api, seeded):
+    assert (await api.get("/search", params={"q": "passport"})).json() == []
+
+    passport = await add_document(api, seeded["jane"], {"title": "Passport scan", "content": "."})
+    hits = (await api.get("/search", params={"q": "passport"})).json()
+
+    assert [hit["document"]["id"] for hit in hits] == [passport["id"]]
+
+
+@pytest.mark.parametrize(
+    ("params", "field", "message"),
+    [
+        ({"type": "invoice"}, "type", "Input should be 'client' or 'document'"),
+        ({"type": ""}, "type", "Input should be 'client' or 'document'"),
+        ({"limit": 0}, "limit", "Input should be greater than or equal to 1"),
+        ({"limit": 101}, "limit", "Input should be less than or equal to 100"),
+        (
+            {"limit": "ten"},
+            "limit",
+            "Input should be a valid integer, unable to parse string as an integer",
+        ),
+    ],
+    ids=["unknown-type", "empty-type", "limit-zero", "limit-over-max", "limit-not-a-number"],
+)
+async def test_bad_type_or_limit_is_a_422_problem(api, params, field, message):
+    response = await api.get("/search", params={"q": "Rossi", **params})
+
+    assert response.status_code == 422
+    assert response.headers["content-type"] == "application/problem+json"
+    assert response.json() == {**INVALID_REQUEST, "errors": [{"field": field, "message": message}]}
+
+
+async def test_limit_100_is_accepted(api, filed):
+    response = await api.get("/search", params={"q": "Rossi", "limit": 100})
+
+    assert response.status_code == 200
+
+
 class UnavailableClientCandidates:
     async def find(self, query: str, limit: int) -> list[ClientCandidate]:
         raise DatabaseUnavailable
 
 
-async def test_database_outage_is_a_503_problem():
-    app = make_app(client_candidates=UnavailableClientCandidates())
+class UnavailableDocumentCandidates:
+    async def find(self, query: str, limit: int) -> list[DocumentCandidate]:
+        raise DatabaseUnavailable
+
+
+@pytest.mark.parametrize(
+    "fakes",
+    [
+        {"client_candidates": UnavailableClientCandidates()},
+        {"document_candidates": UnavailableDocumentCandidates()},
+    ],
+    ids=["client-channel", "document-channel"],
+)
+async def test_database_outage_is_a_503_problem(fakes):
+    app = make_app(**fakes)
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://test"
     ) as api:

@@ -5,7 +5,13 @@ Adapters: `in_memory` (tests, offline) and `postgres`.
 
 from typing import Protocol
 
-from search_api.domain.search import ClientCandidate
+from search_api.domain.search import ClientCandidate, DocumentCandidate
+
+# Highlight snippets: at most this many fragments of at most this many words (`ts_headline`).
+HIGHLIGHT_MAX_FRAGMENTS = 2
+HIGHLIGHT_MAX_WORDS = 35
+# Between the title and the content in the text a snippet is cut from.
+HIGHLIGHT_SEPARATOR = " — "
 
 
 class ClientCandidateRepository(Protocol):
@@ -16,5 +22,18 @@ class ClientCandidateRepository(Protocol):
 
         `query` is normalised text (`search/normalizer.py`), matched literally, ignoring letter
         case and accents. Rules: `search/matching.py`.
+        """
+        ...
+
+
+class DocumentCandidateRepository(Protocol):
+    async def find(self, query: str, limit: int) -> list[DocumentCandidate]:
+        """Documents holding every word of the query in their title or content (English
+        full-text search, D-033), each with the fields holding a query word, its channel rank
+        (title words weigh more than content words) and a highlight snippet; best rank first,
+        then newest; at most `limit`.
+
+        `query` is normalised text (`search/normalizer.py`), read as plain words: search
+        operators are never interpreted; letter case and accents are ignored.
         """
         ...
