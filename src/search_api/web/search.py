@@ -38,10 +38,11 @@ def build_search_router(service: SearchService) -> APIRouter:
             ),
         ],
     ) -> list[ClientHit]:
-        """Clients whose first, last or full name, email (also its local part and domain as
-        words: `NevisWealth` finds `john.doe@neviswealth.com`) or description contain `q`,
-        ignoring letter case. Name and email matches rank above description-only matches; equal
-        scores list the newest client first. At most 20 hits."""
+        """Clients matching `q`, ignoring letter case and accents, best match first: `1.0` the
+        email, a name or the full name (either order) equals `q`; `0.8` every word of `q` is in
+        a name or the email (`NevisWealth` finds `john.doe@neviswealth.com`); `0.5`-`0.7` a small
+        typo in the full name or email (`Jon Doe`); `0.4` the description has every word of `q`.
+        Equal scores list the newest client first. At most 20 hits."""
         return await service.search(q)
 
     return router

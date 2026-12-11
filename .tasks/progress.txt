@@ -120,3 +120,26 @@
   over Postgres, seeds the golden data with `seed()`, hard-asserts NevisWealth → john.doe first.
 - Local db collation en_US.utf8; Neon's may differ → non-ASCII case folding to re-check in TASK-007/019.
 - Counts: unit 169, db 48.
+
+## 2026-12-12 — TASK-007 client ranking: typos, accents, tiers, description FTS (done)
+- Tiers (D-032): exact 1.0 (q == email / first / last / full name either order) > substring 0.8
+  (every whitespace term in first/last/email) > fuzzy 0.5+0.2*sim (pg_trgm similarity ≥ 0.3 on
+  full name or email words) > description 0.4 (plainto_tsquery 'english'). Non-overlapping bands.
+- `search/matching.py` (pure): `MatchSignals` → `to_candidate()` decides tier + matched_fields;
+  `TIER_ORDER`, `FUZZY_THRESHOLD`. `ClientCandidate` gained `tier` + `similarity`.
+  `search/trigram.py` = pg_trgm `similarity()` in Python for the Fake; tests/db/test_trigram_parity.py
+  checks it against Postgres.
+- Migration 0004: `search_fold(text)` = lower(unaccent(x)) (unaccent FIRST: lower() of non-ASCII
+  depends on collation — C collation leaves `Í`), generated columns search_name, search_identity
+  (name + email), search_email_words, search_description tsvector; 4 GIN indexes.
+- Postgres adapter: 1st statement folds q + `set_config('pg_trgm.similarity_threshold', …, true)`
+  in the same transaction; main query binds folded q, escaped LIKE patterns, longest pattern as
+  index anchor (`LIKE ALL(array)` alone can't use GIN). ORDER BY mirrors TIER_ORDER so the capped
+  pool keeps the strongest. Blank query → [] in both adapters (contract test).
+- Contract changes: `tanaka family office` now also reports last_name; wildcard probe `senior%funds`
+  → `jo%oe` (descriptions are word-level FTS now). Stemming is db-only (Fake: exact words).
+- EXPLAIN: 8 rows → seq scan unless enable_seqscan=off; 20k synthetic rows need VACUUM (GIN pending
+  list) before the planner picks the BitmapOr of all four indexes (~0.1 ms vs ~130 ms).
+- db lane asserts every golden client query (test_golden_client_query). `make eval` not yet built
+  (TASK-009) — its first report is the baseline for this ranking.
+- Counts: unit 189, db 73.

@@ -32,7 +32,7 @@ Final regression gate for PRD 002. No new production code. Full gate, eval, and 
 
 ## Blocked by
 - [x] TASK-006
-- [ ] TASK-007
+- [x] TASK-007
 - [ ] TASK-008
 - [ ] TASK-009
 - [ ] TASK-010

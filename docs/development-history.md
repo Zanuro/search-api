@@ -2,6 +2,20 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## 2026-12-12 — TASK-007 Client ranking: typos, accents, tiers, description FTS
+
+`GET /search` ranks clients by their strongest match (D-032): exact email / name / full name in
+either order `1.0` > every query term in a name or the email `0.8` > trigram typo on the full name
+or email words `0.5–0.7` (`Jon Doe` → John Doe 0.61, Jane Doe 0.58) > description words via English
+FTS `0.4`. Accents and case are folded (`search_fold` = `lower(unaccent())`). Migration
+`0004_client_search` adds generated folded columns and four GIN indexes. New pure modules:
+`search/matching.py` (tier rules from measured signals), `search/trigram.py` (pg_trgm
+`similarity` for the Fake, parity-tested against Postgres). Every golden client query is a hard
+assertion in the db lane. Verify: `make up && make seed`, then
+`curl -G --data-urlencode "q=Jon Doe" localhost:8000/search` (John Doe first, `fuzzy` score
+0.61), `q=maria garcia` (`1.0`), `q=vineyard` (Sofia Rossi, `0.4`). Gates: `make check && make test
+&& make test-db && make docker-test`.
+
 ## 2026-12-12 — TASK-006 Client search tracer: `GET /search` finds NevisWealth
 
 `GET /search?q=` returns a JSON array of typed client hits `{type: "client", score,

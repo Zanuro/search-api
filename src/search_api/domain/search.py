@@ -10,6 +10,11 @@ from search_api.search.normalizer import QUERY_MAX_CHARS, normalize_query
 
 ClientField = Literal["first_name", "last_name", "email", "description"]
 
+# How a client matched, strongest first (D-006): the whole query equals the email, a name or the
+# full name; every query term is in the name or email; a typo-tolerant trigram match on the full
+# name or email words; words of the description only.
+MatchTier = Literal["exact", "substring", "fuzzy", "description"]
+
 
 def _check_query(raw: str) -> str:
     """Normalised (trimmed, whitespace collapsed), then 1-200 characters."""
@@ -29,10 +34,14 @@ SearchText = Annotated[str, AfterValidator(_check_query)]
 
 
 class ClientCandidate(BaseModel):
-    """A client a retrieval channel found, and the fields the query matched in."""
+    """A client a retrieval channel found: how it matched, and in which fields."""
 
     client: Client
     matched_fields: list[ClientField]
+    tier: MatchTier
+    similarity: Annotated[float, Field(ge=0, le=1)] = Field(
+        default=0.0, description="Trigram similarity (0-1); orders fuzzy matches."
+    )
 
 
 class ClientHit(BaseModel):
