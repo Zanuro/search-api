@@ -130,12 +130,19 @@ curl -i localhost:8000/health
 ### `GET /search` — search clients
 
 `q` (required) is trimmed and its whitespace collapsed, then must be 1–200 characters (else `422`
-with `field: "q"`). A client matches when its first name, last name, full name, email (also the
-email's local part and domain as words: `tanaka family office` finds
-`a.tanaka@tanaka-family-office.jp`) or description contains `q`, ignoring letter case. The query is
-matched literally: `%`, `_` and quotes are just characters, and a query with no letter or digit
-returns `[]`. Name and email matches score `0.8`, description-only matches `0.5`; equal scores list
-the newest client first; at most 20 hits.
+with `field: "q"`). Letter case and accents never matter (`maria garcia` finds María García). Each
+client gets the score of its strongest match (D-032):
+
+| Score | Match | Example |
+|---|---|---|
+| `1.0` | `q` equals the email, the first or last name, or the full name in either order | `Rossi Sofia`, `JOHN.DOE@neviswealth.com` |
+| `0.8` | every word of `q` occurs in the first name, last name or email | `NevisWealth`, `tanaka-family-office`, `tanak akir` |
+| `0.5`–`0.7` | small typo: the full name or the email's words look alike (trigrams), closer is higher | `Jon Doe` → John Doe |
+| `0.4` | every (non-stop) word of `q` is a word of the description, plurals included | `vineyard`, `vineyards` |
+
+`matched_fields` lists the fields that matched (`description` is added whenever the description
+matched too). The query is matched literally: `%`, `_` and quotes are just characters, and a query
+with no letter or digit returns `[]`. Equal scores list the newest client first; at most 20 hits.
 
 ```bash
 curl -G --data-urlencode q=NevisWealth localhost:8000/search

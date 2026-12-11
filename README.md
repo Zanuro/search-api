@@ -4,7 +4,8 @@ Search API across **clients** and **clients' documents** for wealth advisors (Ne
 assignment). Find a client by a fragment of name, email or company (`NevisWealth` →
 `john.doe@neviswealth.com`) and documents by what they are for (`address proof` → a utility bill).
 
-**Status: clients, documents, API docs and demo seed work; search is next.** Progress is
+**Status: clients, documents, API docs and demo seed work; client search ranks exact, partial,
+typo and description matches; document search is next.** Progress is
 tracked below.
 
 | Read this | For |
@@ -92,7 +93,8 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 | TASK-004 | `/docs` + `/openapi.json` (OpenAPI 3.1) with examples and each endpoint's problem+json errors; [`docs/api.md`](docs/api.md) reference; `make seed` loads the golden dataset through the API (idempotent) | Quick start: `make up && make seed`, open `localhost:8000/docs`; run `make seed` again → nothing created |
 | TASK-005 | PRD 001 regression gate: every gate + lane green; compose scenarios (201/409/422, documents 201/404/newest first, `/health` 200 → 503 with the db stopped → 200 again, `make seed` twice = 8 clients, 18 documents) re-checked on a fresh stack; `make migrate` failures no longer log row values | `make check && make test && make test-db && make docker-test`; then the TASK-002–004 rows |
 | TASK-006 | `GET /search?q=` over clients: typed hits with `score`, `matched_fields`, `matched_terms`; name/email/email-domain words/description substring match, name/email above description; `422` for missing/blank/overlong `q`; odd input (`%`, quotes, SQL-ish, emoji) never fails | `make up && make seed`, then `curl -G --data-urlencode q=NevisWealth localhost:8000/search` → John Doe with `matched_fields: ["email"]` |
-| TASK-007–011 | _Search: client ranking, documents, eval, concept map, semantic_ | |
+| TASK-007 | Client ranking: exact email/name (`1.0`) > every term in name/email, any order (`0.8`) > trigram typo (`Jon Doe`, 0.5–0.7) > description words via English FTS (`0.4`); accents and letter case ignored; folded columns + GIN indexes (migration `0004`) | `make up && make seed`, then `curl -G --data-urlencode "q=Jon Doe" localhost:8000/search` → John Doe first; try `maria garcia`, `Rossi Sofia`, `vineyard` |
+| TASK-008–011 | _Search: documents, eval, concept map, semantic_ | |
 | TASK-013–015 | _Summaries (extractive, Groq), enrichment tags_ | |
 | TASK-017–020 | _Vercel spike, API key, deploy, submission_ | |
 
@@ -117,3 +119,4 @@ Full reasoning and revisit triggers in [`docs/decision-log.md`](docs/decision-lo
 | `make seed` goes through the public API; a `409` skips the client and its documents (D-029) | Exercises real validation; re-runs create nothing; only Docker needed |
 | OpenAPI shows the real problem+json errors, examples from the golden data (D-030) | `/docs` is a deliverable; FastAPI's default 422 shape is never sent |
 | Client search starts as a literal whole-query substring; symbol-only queries match nothing (D-031) | `NevisWealth` works end to end; `%`, quotes or `' OR '1'='1` can never match everything |
+| Client tiers: exact > every term > trigram typo > description FTS, accent-folded, non-overlapping score bands (D-032) | The obvious answer comes first; typos and accents still find the client; all four checks are GIN-indexed |

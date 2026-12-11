@@ -2,17 +2,21 @@
 
 from datetime import UTC, datetime, timedelta
 
-from search_api.domain.search import ClientCandidate, ClientField
+from search_api.domain.search import ClientCandidate, ClientField, MatchTier
 from search_api.search.ranker import rank_clients
 from tests.contracts.client_repository import make_client
 
 T0 = datetime(2026, 12, 11, 9, 0, tzinfo=UTC)
 
 
-def candidate(*fields: ClientField, minutes: int = 0) -> ClientCandidate:
+def candidate(
+    *fields: ClientField, tier: MatchTier = "substring", similarity: float = 0.0, minutes: int = 0
+) -> ClientCandidate:
     created_at = T0 + timedelta(minutes=minutes)
     client = make_client(email=f"c{minutes}@example.com", created_at=created_at)
-    return ClientCandidate(client=client, matched_fields=list(fields))
+    return ClientCandidate(
+        client=client, matched_fields=list(fields), tier=tier, similarity=similarity
+    )
 
 
 def test_a_hit_says_it_is_a_client_and_why_it_matched():
@@ -27,13 +31,41 @@ def test_a_hit_says_it_is_a_client_and_why_it_matched():
     assert 0 < hit.score <= 1
 
 
-def test_name_or_email_matches_rank_above_description_only_matches():
-    described = candidate("description", minutes=5)  # newer, so recency alone would put it first
-    named = candidate("last_name", minutes=0)
+def test_exact_email_or_name_outranks_substring_fuzzy_and_description_matches():
+    # Newest first in the input, so recency alone would reverse the expected order.
+    described = candidate("description", tier="description", minutes=4)
+    fuzzy = candidate("first_name", "last_name", tier="fuzzy", similarity=1.0, minutes=3)
+    substring = candidate("email", tier="substring", minutes=2)
+    exact = candidate("email", tier="exact", minutes=1)
 
-    hits = rank_clients("Doe", [described, named])
+    hits = rank_clients("john.doe@neviswealth.com", [described, fuzzy, substring, exact])
 
-    assert [hit.client for hit in hits] == [named.client, described.client]
+    assert [hit.client for hit in hits] == [
+        exact.client,
+        substring.client,
+        fuzzy.client,
+        described.client,
+    ]
+    assert hits[0].score == 1.0
+    assert hits[0].score > hits[1].score > hits[2].score > hits[3].score
+
+
+def test_a_closer_typo_ranks_higher_within_the_fuzzy_tier():
+    close = candidate("first_name", "last_name", tier="fuzzy", similarity=0.55, minutes=0)
+    far = candidate("first_name", "last_name", tier="fuzzy", similarity=0.42, minutes=1)
+
+    hits = rank_clients("Jon Doe", [far, close])
+
+    assert [hit.client for hit in hits] == [close.client, far.client]
+
+
+def test_the_weakest_fuzzy_match_still_outranks_a_description_only_match():
+    weak_typo = candidate("last_name", tier="fuzzy", similarity=0.0)
+    described = candidate("description", tier="description", minutes=1)
+
+    hits = rank_clients("dough", [described, weak_typo])
+
+    assert hits[0].client == weak_typo.client
     assert hits[0].score > hits[1].score
 
 

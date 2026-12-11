@@ -83,7 +83,7 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   review them into the map.
 
 ### D-006 Client search: substring + trigram similarity + description FTS
-- Date: 2026-12-11 · Status: proposed · Source: rec
+- Date: 2026-12-11 · Status: accepted (implemented and refined by D-032) · Source: rec
 - Decision: clients match on case-insensitive substring and `pg_trgm` word similarity over
   first/last/full name and email (also split into local part and domain, so `NevisWealth` hits
   `neviswealth.com`), plus FTS over description. Score order: exact email/name > prefix/substring >
@@ -364,8 +364,9 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   default 422, making the post-processing unnecessary.
 
 ### D-031 Client search tracer: whole-query literal substring, symbol-only queries match nothing
-- Date: 2026-12-12 · Status: accepted · Source: rec (TASK-006) · Refines: D-006, D-010, D-011,
-  D-014
+- Date: 2026-12-12 · Status: superseded by D-032 (matching rules and scores; query
+  normalisation and symbol-only handling still apply) · Source: rec (TASK-006) · Refines: D-006,
+  D-010, D-011, D-014
 - Decision: the first `/search` slice matches the **whole normalised query** as a literal,
   case-insensitive substring (`ILIKE` with `%`, `_` and `\` escaped, bound as a parameter) of
   first name, last name, full name, email, the email's local part and domain as words
@@ -387,3 +388,39 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
 - Revisit if: TASK-007 term-level matching (full name in any order, typos) replaces the
   whole-query rule; or the deploy database's collation folds non-ASCII case differently from
   Python `str.lower()` (local db is `en_US.utf8`; the in-memory Fake lowercases in Python).
+
+### D-032 Client matching tiers: exact > every term > trigram typo > description words
+- Date: 2026-12-12 · Status: accepted · Source: rec (TASK-007) · Refines: D-006 · Supersedes:
+  D-031 (matching and scores)
+- Decision: text is compared **folded** (`search_fold` = `lower(unaccent(x))`, accents first so
+  the result does not depend on the database collation). A client's tier is its strongest match:
+  **exact** (`1.0`) — the whole query equals the email, the first or last name, or the full name
+  in either order; **substring** (`0.8`) — every whitespace-separated query term is a literal
+  substring of the first name, last name or email (so `rossi sofia`, `tanaka-family-office`,
+  `NevisWealth`); **fuzzy** (`0.5 + 0.2 × similarity`, so 0.5–0.7) — `pg_trgm` `similarity()` ≥
+  `0.3` against the full name or the email's words (`Jon Doe` → John Doe 0.55, Jane Doe 0.42);
+  **description** (`0.4`) — English full-text search (`plainto_tsquery`: every non-stop word,
+  stemmed). Ties → newest; the 50-candidate pool is ordered by tier, similarity, then newest
+  before it is capped. `matched_fields` = fields holding a query term (exact/substring), the close
+  fields (fuzzy), plus `description` whenever FTS matched. Storage: migration `0004` adds generated
+  folded columns (`search_name`, `search_identity` = name + email, `search_email_words`,
+  `search_description` tsvector) with GIN indexes (`gin_trgm_ops` ×3, tsvector ×1). The tier
+  rules are one pure function (`search/matching.py`) fed by signals that SQL or the Fake measure.
+- Why: names and emails are identifiers, so exact beats partial beats typo (PRD 002 story 6);
+  term-level AND finds full names in any order without matching "everything" on SQL-ish input
+  (`' OR '1'='1` needs all three terms). Plain `similarity()` (Jaccard over word trigrams) is easy
+  to reproduce in Python for the Fake (pinned against Postgres in the db lane), unlike
+  `word_similarity()`; at 0.3 it keeps `Jon Doe` → John Doe and rejects unrelated names
+  (`neviswealth` vs `noah wealthy` = 0.25). Description words via FTS instead of substrings: `vine`
+  no longer matches `vineyard`, `vineyards` does. Score bands do not overlap, so the tier order holds
+  whatever the similarity. EXPLAIN on 20k synthetic clients + the golden set: every WHERE branch is
+  a Bitmap Index Scan (BitmapOr), ~0.1 ms; the same query seq-scans in ~130 ms before the GIN
+  pending list is flushed (VACUUM — autovacuum does this in steady state).
+- Alternatives: `word_similarity` / `<%` (better for one word inside long text, but its
+  extent-based score is hard to mirror in the Fake and noisier on short names); per-term trigram
+  matching (`jon` vs `john` = 0.29, below any sane threshold); `prefix` as its own tier above
+  substring (no golden query needs it); folding in Python (would not match `unaccent` exactly);
+  `ILIKE` substring on descriptions as before (matches inside words, no stemming).
+- Revisit if: `make eval` (TASK-009) shows client top-1 < 0.9 or typo recall gaps (tune
+  `FUZZY_THRESHOLD` / bands with before/after numbers); many clients share a name so the 50 pool
+  truncates exact matches; non-Latin names need case folding beyond the database collation.

@@ -2,7 +2,8 @@
 
 Subclass in each lane and provide `clients` (a ClientRepository to store clients through) and
 `candidates` (the adapter under test, over the same data): in-memory in `tests/unit`, Postgres in
-`tests/db`. Queries arrive normalised (`search/normalizer.py`); letter case is the adapter's job.
+`tests/db`. Queries arrive normalised (`search/normalizer.py`); letter case and accents are the
+adapter's job. Tiers (strongest first): `exact` > `substring` > `fuzzy` > `description` (D-006).
 """
 
 from datetime import UTC, datetime, timedelta
@@ -15,6 +16,7 @@ from search_api.search.candidates import ClientCandidateRepository
 from tests.contracts.client_repository import make_client
 
 POOL = 50
+JON_DOE_VS_JOHN_DOE = 6 / 11  # pg_trgm similarity('jon doe', 'john doe')
 
 
 def john() -> Client:
@@ -64,12 +66,14 @@ class ClientCandidateRepositoryContract:
 
         assert [c.client for c in found] == [seeded["john"]]
         assert found[0].matched_fields == ["email"]
+        assert found[0].tier == "substring"
 
     async def test_email_domain_words_match_with_spaces(
         self, candidates: ClientCandidateRepository, seeded: dict[str, Client]
     ):
+        # Every term is in the email; `tanaka` is also the last name.
         assert await self.find(candidates, "tanaka family office") == {
-            seeded["akira"].email: {"email"}
+            seeded["akira"].email: {"last_name", "email"}
         }
 
     async def test_email_local_part_words_match_with_spaces(
@@ -106,6 +110,12 @@ class ClientCandidateRepositoryContract:
 
         assert await self.find(candidates, "jane") == {"john.doe@neviswealth.com": {"first_name"}}
 
+    async def test_a_blank_query_matches_nothing(
+        self, candidates: ClientCandidateRepository, seeded: dict[str, Client]
+    ):
+        assert await candidates.find("", limit=POOL) == []
+        assert await candidates.find("   ", limit=POOL) == []
+
     async def test_unrelated_text_matches_nothing(
         self, candidates: ClientCandidateRepository, seeded: dict[str, Client]
     ):
@@ -116,7 +126,8 @@ class ClientCandidateRepositoryContract:
     ):
         assert await self.find(candidates, "100%") == {seeded["akira"].email: {"description"}}
         assert await candidates.find("j_hn", limit=POOL) == []
-        assert await candidates.find("senior%funds", limit=POOL) == []
+        # Unescaped, `jo%oe` would match `john doe` (descriptions match by words, not LIKE).
+        assert await candidates.find("jo%oe", limit=POOL) == []
         assert await candidates.find("\\", limit=POOL) == []
 
     async def test_sql_text_is_just_text(
@@ -125,6 +136,78 @@ class ClientCandidateRepositoryContract:
         assert await candidates.find("' OR '1'='1", limit=POOL) == []
         assert await candidates.find("'; DROP TABLE clients; --", limit=POOL) == []
         assert len(await candidates.find("neviswealth", limit=POOL)) == 1
+
+    async def test_exact_email_in_any_letter_case_is_an_exact_match(
+        self, candidates: ClientCandidateRepository, seeded: dict[str, Client]
+    ):
+        [found] = await candidates.find("JOHN.DOE@NevisWealth.com", limit=POOL)
+
+        assert (found.client, found.tier) == (seeded["john"], "exact")
+        assert found.matched_fields == ["email"]
+
+    async def test_full_name_in_either_order_is_an_exact_match(
+        self, candidates: ClientCandidateRepository, seeded: dict[str, Client]
+    ):
+        for query in ("sofia rossi", "Rossi Sofia"):
+            [found] = await candidates.find(query, limit=POOL)
+
+            assert (found.client, found.tier) == (seeded["sofia"], "exact")
+            assert {"first_name", "last_name"} <= set(found.matched_fields)
+
+    async def test_every_term_in_the_name_or_email_is_a_substring_match(
+        self, candidates: ClientCandidateRepository, seeded: dict[str, Client]
+    ):
+        [found] = await candidates.find("tanak akir", limit=POOL)
+
+        assert (found.client, found.tier) == (seeded["akira"], "substring")
+        assert set(found.matched_fields) == {"first_name", "last_name", "email"}
+
+    async def test_a_small_typo_in_the_full_name_is_a_fuzzy_match(
+        self, candidates: ClientCandidateRepository, seeded: dict[str, Client]
+    ):
+        [found] = await candidates.find("Jon Doe", limit=POOL)
+
+        assert (found.client, found.tier) == (seeded["john"], "fuzzy")
+        assert found.matched_fields == ["first_name", "last_name"]
+        assert found.similarity == pytest.approx(JON_DOE_VS_JOHN_DOE, abs=1e-6)
+
+    async def test_accents_do_not_matter_either_way(
+        self, clients: ClientRepository, candidates: ClientCandidateRepository
+    ):
+        maria = make_client(first_name="María", last_name="García", email="maria@example.com")
+        jose = make_client(first_name="Jose", last_name="Perez", email="jose@example.com")
+        await clients.add(maria)
+        await clients.add(jose)
+
+        [found] = await candidates.find("MARIA GARCIA", limit=POOL)
+        assert (found.client, found.tier) == (maria, "exact")
+        [found] = await candidates.find("José", limit=POOL)
+        assert (found.client, found.tier) == (jose, "exact")
+
+    async def test_description_matches_whole_words_and_needs_all_of_them(
+        self, candidates: ClientCandidateRepository, seeded: dict[str, Client]
+    ):
+        [found] = await candidates.find("vineyard inherited", limit=POOL)
+        assert (found.client, found.tier) == (seeded["sofia"], "description")
+        assert found.matched_fields == ["description"]
+
+        assert await candidates.find("vine", limit=POOL) == []
+        assert await candidates.find("vineyard lawyer", limit=POOL) == []
+
+    async def test_the_pool_keeps_the_strongest_matches_when_capped(
+        self, clients: ClientRepository, candidates: ClientCandidateRepository
+    ):
+        start = datetime(2026, 12, 11, tzinfo=UTC)
+        exact = make_client(email="j1@example.com", created_at=start)
+        typo = make_client(
+            first_name="Jon", email="j2@example.com", created_at=start + timedelta(1)
+        )
+        await clients.add(exact)
+        await clients.add(typo)
+
+        found = await candidates.find("John Doe", limit=1)
+
+        assert [(c.client, c.tier) for c in found] == [(exact, "exact")]
 
     async def test_the_pool_keeps_the_newest_clients_when_capped(
         self, clients: ClientRepository, candidates: ClientCandidateRepository

@@ -32,7 +32,7 @@ PRD 002 story 7, 10, 11, 13, 14: documents enter `/search` through the lexical c
 - Shape modules first with `/python-design-patterns`; follow `.agents/docs/task-verification-playbook.md` for the `Verified:` block.
 
 ## Blocked by
-- [ ] TASK-007
+- [x] TASK-007
 
 ## User stories addressed
 - User stories #7, #10, #11, #13, #14, #18

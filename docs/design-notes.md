@@ -111,3 +111,21 @@ architectural weight also get an ADR in [`adr/`](adr/).
   columns with trigram GIN indexes, which the escaped-`ILIKE` form can use.
 - **Response model is `list[ClientHit]`.** TASK-008 turns it into a discriminated union with the
   document hit; the `type` literal is already in the schema.
+
+## TASK-007 — client ranking quality (PRD 002)
+
+- **Signals in, tier out.** Adapters only *measure* (`MatchSignals`: exact, fields holding a term,
+  all terms present, name/email trigram hit, similarity, description hit); `search/matching.py`
+  decides tier and `matched_fields`; `search/ranker.py` maps tier → score. The SQL `ORDER BY`
+  mirrors `TIER_ORDER` only so that the capped pool keeps the strongest matches.
+- **Query folded by Postgres.** The adapter runs `SELECT search_fold(q), set_config(
+  'pg_trgm.similarity_threshold', '0.3', true)` first (one transaction), then binds the folded
+  query, its escaped `LIKE` patterns and the longest pattern as the index "anchor" as constants,
+  so every WHERE branch can use its GIN index (`LIKE ALL (array)` alone cannot).
+- **Fake gaps (documented in `search/in_memory.py`).** NFKD folding instead of `unaccent` (`ø`,
+  `ß` differ), exact description words (no stemming, no stop words). The contract suite only pins
+  behaviour both share; stemming is a db-lane-only expectation.
+- **Blank query → `[]`** in both adapters (the service already filters it; without the guard the
+  Fake's `all([])` matched every client and Postgres had no anchor).
+- **EXPLAIN** needs `VACUUM` after a bulk load: until the GIN pending list is flushed the planner
+  prices the trigram indexes above a seq scan (130 ms vs 0.1 ms on 20k rows).
