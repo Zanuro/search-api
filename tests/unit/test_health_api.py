@@ -2,10 +2,8 @@
 
 import httpx
 
-from search_api.clients.in_memory import InMemoryClientRepository
-from search_api.clients.service import ClientService
 from search_api.domain.errors import DatabaseUnavailable
-from search_api.web.app import create_app
+from tests.unit.wiring import make_app
 
 
 class DownDatabaseProbe:
@@ -23,7 +21,7 @@ async def test_health_is_ok_when_the_database_answers(api):
 
 
 async def test_health_is_a_503_problem_when_the_database_is_down():
-    app = create_app(ClientService(InMemoryClientRepository()), DownDatabaseProbe())
+    app = make_app(database_probe=DownDatabaseProbe())
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as api:
         response = await api.get("/health")

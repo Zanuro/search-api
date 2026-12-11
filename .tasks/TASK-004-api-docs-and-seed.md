@@ -29,7 +29,7 @@ Make the API self-explanatory (PRD 001 stories 14–15): OpenAPI title/descripti
 - Shape modules first with `/python-design-patterns`; follow `.agents/docs/task-verification-playbook.md` for the `Verified:` block.
 
 ## Blocked by
-- [ ] TASK-003
+- [x] TASK-003
 
 ## User stories addressed
 - User stories #14, #15

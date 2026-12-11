@@ -1,0 +1,57 @@
+"""Postgres document repository: parameterised SQL over the async pool (D-013)."""
+
+from uuid import UUID
+
+import psycopg
+from psycopg.rows import dict_row
+from psycopg_pool import AsyncConnectionPool
+
+from search_api.db.pool import pooled_connection
+from search_api.domain.documents import Document
+from search_api.domain.errors import ClientNotFound
+
+CLIENT_FOREIGN_KEY = "documents_client_id_fkey"  # migrations/0003_documents.sql
+
+_INSERT = """
+INSERT INTO documents (id, client_id, title, content, created_at)
+VALUES (%(id)s, %(client_id)s, %(title)s, %(content)s, %(created_at)s)
+"""
+
+_SELECT_BY_ID = """
+SELECT id, client_id, title, content, created_at
+FROM documents
+WHERE id = %s
+"""
+
+_SELECT_FOR_CLIENT = """
+SELECT id, client_id, title, content, created_at
+FROM documents
+WHERE client_id = %s
+ORDER BY created_at DESC, id DESC
+"""
+
+
+class PostgresDocumentRepository:
+    def __init__(self, pool: AsyncConnectionPool) -> None:
+        self._pool = pool
+
+    async def add(self, document: Document) -> None:
+        try:
+            async with pooled_connection(self._pool) as conn:
+                await conn.execute(_INSERT, document.model_dump())
+        except psycopg.errors.ForeignKeyViolation as exc:
+            if exc.diag.constraint_name != CLIENT_FOREIGN_KEY:
+                raise
+            raise ClientNotFound from exc
+
+    async def get(self, document_id: UUID) -> Document | None:
+        async with pooled_connection(self._pool) as conn:
+            cursor = conn.cursor(row_factory=dict_row)
+            row = await (await cursor.execute(_SELECT_BY_ID, (document_id,))).fetchone()
+        return None if row is None else Document.model_validate(row)
+
+    async def list_for_client(self, client_id: UUID) -> list[Document]:
+        async with pooled_connection(self._pool) as conn:
+            cursor = conn.cursor(row_factory=dict_row)
+            rows = await (await cursor.execute(_SELECT_FOR_CLIENT, (client_id,))).fetchall()
+        return [Document.model_validate(row) for row in rows]

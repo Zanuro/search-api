@@ -2,6 +2,19 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## 2026-12-11 — TASK-003 documents: create, read, list
+
+`POST /clients/{id}/documents` → `201` with `id, client_id, title, content, created_at` (UTC) and
+`Location: /documents/{id}`; unknown or malformed client → `404` problem; blank/missing title or
+content, title > 300 or content > 100,000 chars → `422` with the field named. `GET
+/documents/{id}` → `200`/`404`; `GET /clients/{id}/documents` → newest first, `404` for an unknown
+client; database down → `503` on all three. Migration `0003_documents` adds the table with a
+cascading FK to `clients` and a `(client_id, created_at DESC, id DESC)` index.
+Verify: `make up`; create a client (`curl --json '{"first_name":"John","last_name":"Doe","email":"john@example.com"}' localhost:8000/clients`),
+then `curl -i --json '{"title":"Utility bill","content":"Electricity bill for 12 Harbour Road."}' localhost:8000/clients/<id>/documents`
+and `curl localhost:8000/clients/<id>/documents`; `make db-psql` → `select * from documents;`.
+Gates: `make check && make test && make test-db && make docker-test`.
+
 ## 2026-12-11 — TASK-002 client validation, problem+json errors, `GET /clients/{id}`, `/health`
 
 `POST /clients` enforces the field rules (trimmed non-blank names ≤ 100, valid email ≤ 254,

@@ -55,3 +55,22 @@ architectural weight also get an ADR in [`adr/`](adr/).
   start). Only local dev data existed; dedupe by hand before migrating if it ever happens.
 - **Deferred to TASK-004:** OpenAPI still advertises FastAPI's `HTTPValidationError` for `422` and
   does not list the `404`/`409`/`503` problem responses.
+
+## TASK-003 — documents create/read (PRD 001)
+
+- **A `documents/` slice mirrors `clients/`**: `DocumentRepository` Protocol (`add`, `get`,
+  `list_for_client`), in-memory and Postgres adapters held to one contract suite
+  (`tests/contracts/document_repository.py`), `DocumentService`, `web/documents.py` router.
+- **The in-memory Fake enforces the foreign key** by asking the `ClientRepository` it is built
+  with, so the unit lane rejects orphans exactly like Postgres (contract test
+  `…unknown_client_is_rejected_and_not_stored`). Postgres maps `ForeignKeyViolation` only for
+  `documents_client_id_fkey`; any other violation (e.g. a duplicate primary key) stays a `500`.
+- **List order is `created_at DESC, id DESC`** in SQL and in the Fake (UUID byte order matches
+  Postgres' uuid comparison), so equal timestamps still list deterministically. Index
+  `documents_client_created_idx (client_id, created_at DESC, id DESC)` serves it.
+- **Field rules (D-028):** title trimmed 1–300; content non-blank ≤ 100,000, kept verbatim.
+- **`create_app` takes a `DocumentService`.** Unit tests that swap one Fake build the app through
+  `tests/unit/wiring.py::make_app`, which wires the rest in-memory.
+- **No new error type for the client**: a missing client on any document endpoint is the existing
+  `ClientNotFound` → `404 Client not found`; a missing document is `DocumentNotFound` →
+  `404 Document not found`.
