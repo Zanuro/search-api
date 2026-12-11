@@ -308,3 +308,20 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
 - Alternatives: `EmailStr` (rewrites the address); a regex (misses length/label rules, invites
   arguments about edge cases); `citext` column (one more extension; a `lower()` index does the job).
 - Revisit if: addresses must be canonicalised (e.g. for matching against another system).
+
+### D-028 Document content stored verbatim; client existence checked by the service, FK as backstop
+- Date: 2026-12-11 · Status: accepted · Source: rec (TASK-003)
+- Decision: `title` is trimmed then 1–300 chars; `content` must hold non-whitespace and be
+  ≤ 100,000 chars, but is stored and returned exactly as submitted (no trim). `DocumentService`
+  resolves the client with `ClientService.get` first (malformed or unknown id → `404`); the
+  `documents.client_id` foreign key (`ON DELETE CASCADE`) still guards the insert, and the Postgres
+  adapter maps a violation of that named constraint to the same `ClientNotFound`.
+- Why: content is the advisor's text and the input to search/summaries — leading indentation or
+  trailing newlines may matter, and rewriting it silently would surprise. The service check reuses
+  the one id-parsing rule from TASK-002 and reads clearly; the FK makes orphans impossible even if a
+  client disappears between the check and the insert.
+- Alternatives: trim content like names (loses formatting); rely only on the FK (one query fewer,
+  but the malformed-id rule would be duplicated in the documents slice); check only in the service
+  (orphans possible under a race or a future delete endpoint).
+- Revisit if: content needs normalisation for search (do it in the search index, not the stored
+  text) or create latency matters enough to drop the extra lookup.

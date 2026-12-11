@@ -6,9 +6,7 @@ from collections.abc import AsyncIterator
 import httpx
 import pytest
 
-from search_api.clients.service import ClientService
-from search_api.db.health import InMemoryDatabaseProbe
-from search_api.web.app import create_app
+from tests.unit.wiring import make_app
 
 INTERNAL = "connection string postgresql://search:s3cret@db/search in a traceback"
 
@@ -25,7 +23,7 @@ class BrokenClientRepository:
 
 @pytest.fixture
 async def broken_api() -> AsyncIterator[httpx.AsyncClient]:
-    app = create_app(ClientService(BrokenClientRepository()), InMemoryDatabaseProbe())
+    app = make_app(client_repository=BrokenClientRepository())
     # The server re-raises after answering (so it gets logged); the client must not.
     transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:

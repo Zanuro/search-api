@@ -25,7 +25,7 @@ async def _scalar_list(url: str, sql: LiteralString) -> list[str]:
     return [row[0] for row in rows]
 
 
-async def test_project_migrations_create_extensions_and_clients_table(empty_database):
+async def test_project_migrations_create_extensions_and_tables(empty_database):
     async with await AsyncConnection.connect(empty_database) as conn:
         applied = await apply_migrations(conn, discover_migrations(MIGRATIONS_DIR))
 
@@ -35,7 +35,7 @@ async def test_project_migrations_create_extensions_and_clients_table(empty_data
     tables = await _scalar_list(
         empty_database, "SELECT tablename FROM pg_tables WHERE schemaname = 'public'"
     )
-    assert {"clients", "schema_migrations"} <= set(tables)
+    assert {"clients", "documents", "schema_migrations"} <= set(tables)
 
 
 async def test_migrations_apply_in_version_order_and_are_recorded(empty_database, tmp_path: Path):

@@ -11,3 +11,7 @@ class DuplicateEmail(Exception):
 
 class ClientNotFound(Exception):
     """No client has this id, or the id is not a UUID (maps to 404)."""
+
+
+class DocumentNotFound(Exception):
+    """No document has this id, or the id is not a UUID (maps to 404)."""

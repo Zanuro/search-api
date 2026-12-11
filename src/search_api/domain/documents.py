@@ -1,0 +1,41 @@
+"""Document request/response models and their field rules (PRD 001 § Implementation Contract)."""
+
+from datetime import datetime
+from typing import Annotated
+from uuid import UUID
+
+from pydantic import AfterValidator, BaseModel, StringConstraints
+from pydantic_core import PydanticCustomError
+
+TITLE_MAX_CHARS = 300
+CONTENT_MAX_CHARS = 100_000
+
+
+def _check_not_blank(value: str) -> str:
+    """Content is kept exactly as submitted, but must hold more than whitespace."""
+    if not value.strip():
+        raise PydanticCustomError("blank", "Must not be blank")
+    return value
+
+
+Title = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=TITLE_MAX_CHARS)
+]
+Content = Annotated[
+    str, StringConstraints(max_length=CONTENT_MAX_CHARS), AfterValidator(_check_not_blank)
+]
+
+
+class DocumentCreate(BaseModel):
+    """Body of `POST /clients/{id}/documents`. Unknown fields are ignored (Pydantic default)."""
+
+    title: Title
+    content: Content
+
+
+class Document(DocumentCreate):
+    """A stored document, as returned by the API."""
+
+    id: UUID
+    client_id: UUID
+    created_at: datetime

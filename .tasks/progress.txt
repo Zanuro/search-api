@@ -57,3 +57,17 @@
   500 path need `httpx.ASGITransport(app, raise_app_exceptions=False)`.
 - tests/unit/conftest.py has an `api` fixture (build_app with use_fakes).
 - Compose api healthcheck → /health. OpenAPI 422/404/409/503 responses still not documented → TASK-004.
+
+## 2026-12-11 — TASK-003 documents: create, read, list (done)
+- New slice `documents/` (repository Protocol, in_memory, postgres, service) + `domain/documents.py`
+  + `web/documents.py`. `create_app(client_service, document_service, database_probe, lifespan)`.
+- Rules (D-028): title trimmed 1–300; content non-blank ≤ 100,000, stored verbatim. Service resolves
+  the client via `ClientService.get` (malformed/unknown → 404); FK `documents_client_id_fkey`
+  (ON DELETE CASCADE) is the backstop — Postgres adapter maps only that FK → ClientNotFound.
+- `DocumentNotFound` → 404 "Document not found". List order `created_at DESC, id DESC` (Fake sorts
+  by UUID bytes = Postgres order). Migration 0003 + index (client_id, created_at DESC, id DESC).
+- Tests: contract suite tests/contracts/document_repository.py (unit + db lanes, incl. FK and tie
+  order); db lane also checks cascade, PK-dup stays UniqueViolation, unreachable → DatabaseUnavailable.
+  Unit tests that swap a Fake use `tests/unit/wiring.py::make_app` (replaces direct create_app calls).
+- OpenAPI still lacks the problem responses (404/409/422/503) → TASK-004. Search will need
+  tsvector/chunk columns on `documents` (PRD 002) — new migration, not an edit of 0003.

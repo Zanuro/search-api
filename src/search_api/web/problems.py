@@ -11,7 +11,12 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException
 
-from search_api.domain.errors import ClientNotFound, DatabaseUnavailable, DuplicateEmail
+from search_api.domain.errors import (
+    ClientNotFound,
+    DatabaseUnavailable,
+    DocumentNotFound,
+    DuplicateEmail,
+)
 
 PROBLEM_JSON = "application/problem+json"
 
@@ -96,6 +101,12 @@ async def _client_not_found_problem(_: Request, __: Exception) -> JSONResponse:
     )
 
 
+async def _document_not_found_problem(_: Request, __: Exception) -> JSONResponse:
+    return problem_response(
+        Problem(title="Document not found", status=404, detail="No document exists with this id.")
+    )
+
+
 async def _http_exception_problem(_: Request, exc: Exception) -> JSONResponse:
     # The framework's own errors (unknown route, wrong method), reshaped; headers such as
     # `Allow` on a 405 are kept.
@@ -129,6 +140,7 @@ def install_problem_handlers(app: FastAPI) -> None:
     app.add_exception_handler(DatabaseUnavailable, _database_unavailable_problem)
     app.add_exception_handler(DuplicateEmail, _duplicate_email_problem)
     app.add_exception_handler(ClientNotFound, _client_not_found_problem)
+    app.add_exception_handler(DocumentNotFound, _document_not_found_problem)
     # `Exception` is served by Starlette's outermost middleware: it answers with this handler's
     # response, then re-raises so the server logs it too.
     app.add_exception_handler(Exception, _unexpected_error_problem)
