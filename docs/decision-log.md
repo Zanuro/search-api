@@ -464,3 +464,37 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   channel (TASK-011) replaces the raw rank with fused RRF scores (same max-normalisation applies);
   documents grow large enough that `ts_headline` on a 50-pool dominates latency (cut it to the
   merged top `limit`).
+
+### D-034 Search eval: golden queries through the in-process API over a fresh Postgres, ranks in the mixed list
+- Date: 2026-12-12 · Status: accepted · Source: rec (TASK-009) · Refines: D-015
+- Decision: `make eval` recreates a throwaway Postgres (compose `evaldb`, tmpfs, port 55434),
+  then `python -m search_api.evals --database-url …` migrates it, seeds the golden dataset through
+  the API and runs every golden query through `GET /search?limit=100`, all in process (httpx ASGI
+  transport over `build_app` with the real Postgres adapters). Hits map back to fixture keys by
+  the ids the seed returned. Each query is scored on the **one mixed list** an advisor sees
+  (clients and documents together, no `type`). Metrics: per query, the relevant set is the union
+  of keys its expectations name; recall@5 = share of that set in the first 5 results; reciprocal
+  rank = 1 / rank of the first relevant result (0 if none). Document recall@5 averages document
+  queries, MRR averages every query with expected keys (client, document and mixed), client top-1
+  = share of client queries whose first result is an expected client. Expectation checks:
+  `expect_top` = the first n results are exactly the n keys, `expect_any_top3/5` = one key within
+  k, `expect_top3_include` = every key within 3, `expect_empty` = no results. The report pair
+  `docs/evals/<date>-search.{md,json}` puts the `docs/SCOPE.md` targets first, then every query
+  (rank of each expected key, top results) and the failing expectations. The CLI requires
+  `--database-url` and refuses a database that already holds golden clients rather than wiping
+  it. Baseline (lexical only): document recall@5 0.17, MRR 0.56, client top-1 0.86, 11/18 pass —
+  the 7 failures are the concept and paraphrase document queries, as D-003 predicted (lexical
+  alone cannot link `address proof` to `utility bill`).
+- Why: the mixed list is what the brief's examples and the user see, so it also catches the PRD's
+  "documents buried under clients" risk (and the reverse: `vineyard` lists a vineyard-sale
+  document above Sofia Rossi). Going through the API exercises validation, ranking and the merge
+  exactly as served, without a running stack or a port; a fresh tmpfs database makes every run
+  start from the same rows. Refusing a non-empty database keeps the eval from silently scoring
+  against seeded-earlier ids or ever touching dev data.
+- Alternatives: calling `SearchService` directly (needs a second composition root; skips the
+  route); HTTP against `make up` (depends on the dev volume's contents); per-type ranks (hides
+  cross-type burial); hit@k instead of recall (a query with four valid address proofs would score
+  1.0 on any one); dropping the schema first (destructive if pointed at the wrong URL).
+- Revisit if: the golden set grows past ~200 queries (run queries concurrently); the deployed API
+  needs evaluating (add `--api-url` mode with a pre-seeded key map); graded relevance matters
+  (nDCG with grades in the dataset).

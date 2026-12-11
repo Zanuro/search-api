@@ -1,9 +1,12 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down seed serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration docker-test next-task run-tasks
+.PHONY: help setup up down seed serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration eval docker-test next-task run-tasks
 
 PY_PATHS := src tests
 TEST_DB_PORT ?= 55433
 TEST_DATABASE_URL := postgresql://search:search@localhost:$(TEST_DB_PORT)/search_test
+EVAL_DB_PORT ?= 55434
+EVAL_DATABASE_URL := postgresql://search:search@localhost:$(EVAL_DB_PORT)/search_eval
+EVAL_LABEL ?= current ranking
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
@@ -62,6 +65,12 @@ test-db: ## Repository + SQL tests against a throwaway pgvector Postgres (port $
 
 test-integration: ## Real external services (marker `integration`); exit 5 = no tests collected yet
 	uv run pytest tests/integration -q -m integration || [ $$? -eq 5 ]
+
+eval: ## Golden-set search quality on a fresh throwaway Postgres → docs/evals/<date>-search.{md,json} (EVAL_LABEL="…")
+	docker compose --profile eval rm -sfv evaldb >/dev/null
+	SEARCH_API_EVAL_DB_PORT=$(EVAL_DB_PORT) docker compose --profile eval up -d --wait evaldb
+	uv run python -m search_api.evals --database-url $(EVAL_DATABASE_URL) --label "$(EVAL_LABEL)"; \
+		status=$$?; docker compose --profile eval rm -sfv evaldb >/dev/null; exit $$status
 
 docker-test: ## Green gate (check + unit tests) inside a clean container
 	docker compose --profile test run --rm --build test

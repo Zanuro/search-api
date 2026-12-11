@@ -38,8 +38,9 @@ src/search_api/
   db/                  pool, migration runner, database probe (/health)
   web/                 app factory, routers, problem+json handlers, OpenAPI docs, auth
   seed.py              `make seed`: golden dataset → public API (python -m search_api.seed)
+  evals/               `make eval`: golden queries → metrics → docs/evals/ report (D-034)
 migrations/            NNNN_*.sql
-evals/                 datasets + harness (make eval)
+evals/                 golden dataset (seed + eval queries)
 ```
 
 ## Data model (planned)

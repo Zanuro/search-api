@@ -1,0 +1,65 @@
+"""The eval reads the golden dataset into typed queries and refuses one it cannot score."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from search_api.evals.golden import EvalError, load_eval_dataset
+from search_api.seed import DEFAULT_DATASET
+
+CLIENT = {"key": "jo", "first_name": "Jo", "last_name": "Doe", "email": "jo@example.com"}
+DOCUMENT = {"key": "bill", "client": "jo", "title": "Utility bill", "content": "Electricity."}
+
+
+def _write(tmp_path: Path, queries: list[dict]) -> Path:
+    path = tmp_path / "golden.json"
+    data = {"version": 1, "clients": [CLIENT], "documents": [DOCUMENT], "queries": queries}
+    path.write_text(json.dumps(data))
+    return path
+
+
+def test_the_committed_golden_dataset_loads():
+    dataset = load_eval_dataset(DEFAULT_DATASET)
+
+    assert len(dataset.queries) == 18
+    brief = next(query for query in dataset.queries if query.id == "brief-doc")
+    assert brief.relevant == ["jd_utility", "mg_water", "mg_bank", "lo_lease"]
+
+
+@pytest.mark.parametrize(
+    ("query", "reason"),
+    [
+        ({"id": "a", "q": "x", "kind": "client", "expect_top": ["ghost"]}, "unknown key ghost"),
+        ({"id": "a", "q": "x", "kind": "client", "expect_top5": ["jo"]}, "expect_top5"),
+        ({"id": "a", "q": "x", "kind": "client"}, "needs at least one expectation"),
+        (
+            {"id": "a", "q": "x", "kind": "any", "expect_empty": True, "expect_top": ["jo"]},
+            "expect_empty excludes",
+        ),
+        ({"id": "a", "q": "x", "kind": "people", "expect_top": ["jo"]}, "kind"),
+    ],
+)
+def test_a_query_the_eval_cannot_score_is_refused_with_the_reason(tmp_path, query, reason):
+    with pytest.raises(EvalError, match=reason):
+        load_eval_dataset(_write(tmp_path, [query]))
+
+
+def test_duplicate_query_ids_are_refused(tmp_path):
+    query = {"id": "same", "q": "x", "kind": "client", "expect_top": ["jo"]}
+
+    with pytest.raises(EvalError, match="duplicate query id same"):
+        load_eval_dataset(_write(tmp_path, [query, query]))
+
+
+def test_a_missing_dataset_is_refused(tmp_path):
+    with pytest.raises(EvalError, match="not found"):
+        load_eval_dataset(tmp_path / "nope.json")
+
+
+def test_a_dataset_that_is_not_json_is_refused(tmp_path):
+    path = tmp_path / "golden.json"
+    path.write_text("{not json")
+
+    with pytest.raises(EvalError, match="invalid dataset"):
+        load_eval_dataset(path)

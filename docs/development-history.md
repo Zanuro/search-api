@@ -2,6 +2,23 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## 2026-12-12 — TASK-009 Search eval harness: `make eval`, baseline report
+
+`make eval` recreates a throwaway Postgres (compose `evaldb`, port 55434, tmpfs), then
+`python -m search_api.evals` migrates it, seeds the golden dataset through the API and runs every
+golden query through `GET /search` in process with the real adapters (D-034). It writes
+`docs/evals/<date>-search.md` (SCOPE targets, per-query ranks and top results, failing
+expectations) and `.json` (same data, for diffs). New package `search_api/evals/`: `golden.py`
+(typed queries; unknown keys, misspelt or conflicting expectations and duplicate ids refused),
+`metrics.py` (pure: recall@k, reciprocal rank, expectation checks incl. `expect_empty`, summary),
+`report.py` (targets, markdown, writing), `runner.py` (seed + search via httpx; refuses a
+non-empty database), `__main__.py` (CLI, labelled `eval failed: …` exits). Baseline committed:
+`docs/evals/2026-12-12-search.md` — document recall@5 0.17, MRR 0.56, client top-1 0.86 (all
+below target), 11/18 queries pass; failing: `address proof`, `proof of residence`, `identity
+document`, `proof of income`, `source of wealth`, `employee shares vesting`, `risk appetite`.
+Verify: `make eval` (prints the three metrics and the two file paths; the container is removed
+after). Gates: `make check && make test && make test-db && make docker-test`.
+
 ## 2026-12-12 — TASK-008 Document keyword search: FTS, highlights, mixed results, type and limit
 
 `GET /search` now returns documents too, in one list with clients (D-033). Migration
