@@ -1,0 +1,271 @@
+# Decision log
+
+Every product/technical decision and recommendation, **why** we made it, and **when to revisit**
+it. Reviewers grade trade-offs, so this file is the "why" index; big, cross-cutting decisions also
+get an ADR in [`adr/`](adr/) when they ship (`/archive`).
+
+**Rules (agents and humans):**
+- Add an entry whenever you choose between real alternatives (library, data model, API shape,
+  ranking, error semantics, infra). Small local choices go in `design-notes.md` instead.
+- Never edit history: to change a decision, add a new entry and mark the old one
+  `superseded by D-NNN`.
+- `Source` says who decided: **user** (confirmed by the project owner), **rec** (recommendation
+  by the agent, accepted by default — challenge freely), **spike** (backed by measured evidence).
+- `Revisit if` is the concrete trigger that would make us reopen it.
+
+| Status | Meaning |
+|---|---|
+| accepted | in force |
+| proposed | planned, not yet confirmed by implementation |
+| superseded | replaced — follow the link |
+
+---
+
+### D-001 Python 3.12 + FastAPI + uv/ruff/ty/pytest
+- Date: 2026-12-10 · Status: accepted · Source: user (Python) + rec (FastAPI)
+- Decision: Python 3.12, FastAPI (async, Pydantic v2), uv toolchain, ruff, ty, pytest.
+- Why: brief allows Java/Kotlin or Python; owner prefers Python. FastAPI gives OpenAPI/Swagger
+  docs for free (a deliverable), typed request validation (proper 422s) and async I/O.
+- Alternatives: Flask (no typed validation / OpenAPI built in), Django REST (heavy for 3 endpoints),
+  Litestar (less familiar to reviewers).
+- Revisit if: never for this assignment.
+
+### D-002 Postgres 17 + pgvector + pg_trgm as the only store and search engine
+- Date: 2026-12-11 · Status: accepted · Source: user
+- Decision: one Postgres holds clients, documents, chunks and vectors; search uses built-in
+  full-text search (`tsvector`), `pg_trgm` (fuzzy/substring) and `pgvector` (HNSW, cosine).
+- Why: one container in docker-compose, real transactional store, every search primitive we need
+  in one place, and a managed equivalent exists for deploy (Neon supports pgvector + pg_trgm).
+- Alternatives: OpenSearch/Elasticsearch (better BM25/relevance tooling but a JVM service, ~1–2 GB
+  RAM, dual-write or ES-as-primary-store); in-memory/SQLite (simplest but weak production story,
+  no concurrent writers, restart loses data).
+- Revisit if: corpus grows past a few million chunks or relevance tuning needs BM25F/learning to
+  rank → OpenSearch. Re-checked against ES/OpenSearch on 2026-12-11 → kept (D-024).
+
+### D-003 Hybrid search: lexical + semantic channels fused with RRF
+- Date: 2026-12-11 · Status: proposed · Source: spike ([2026-12-11 embedding spike](spikes/2026-12-11-embedding-models.md))
+- Decision: documents are retrieved by two channels — lexical (FTS over title + content + enrichment
+  tags, query expanded with the concept map, D-005) and semantic (pgvector over chunk embeddings) —
+  and fused with Reciprocal Rank Fusion (k = 60), with a relevance floor so unrelated documents are
+  not returned just because a vector search always returns *something*.
+- Why: the spike showed vectors alone don't satisfy the brief's own example (`address proof` →
+  `utility bill`); lexical alone misses paraphrases. RRF needs no score calibration between
+  channels, is ~10 lines of pure Python and is easy to unit test.
+- Alternatives: vectors only (fails the example); lexical only (no "similar terms"); weighted score
+  sum (needs per-channel calibration); cross-encoder re-ranker (more model weight, latency).
+- Revisit if: the golden-set eval (D-015) shows a channel consistently hurting MRR, or a re-ranker
+  becomes affordable.
+
+### D-004 Embeddings: local fastembed `BAAI/bge-small-en-v1.5` (384-d, quantized ONNX)
+- Date: 2026-12-11 · Status: proposed · Source: user (local ONNX) + spike (model)
+- Decision: embed with fastembed's quantized bge-small (67 MB) in-process, behind an `Embedder`
+  port with a deterministic Fake for unit tests.
+- Why: no API key needed → reviewers run `docker compose up` offline; deterministic; small enough
+  to consider for Vercel. In the spike it was the best of 8 cheap models for the target query;
+  bigger models were not better.
+- Alternatives: hosted embeddings (OpenAI/Voyage/Jina — better quality, but keys for reviewers and
+  network in the write path; Groq has no embeddings endpoint); bge-base/gte-base/arctic-m (3–6×
+  bigger, not better on the target case).
+- Revisit if: the golden eval stalls below target on paraphrase queries, or the Vercel bundle limit
+  (D-016) forces a remote embedder.
+
+### D-005 Curated wealth/KYC concept map for query expansion
+- Date: 2026-12-11 · Status: proposed · Source: spike + rec
+- Decision: a small, versioned, code-reviewed concept map (e.g. *proof of address* → utility bill,
+  bank statement, lease/tenancy agreement, council tax bill; *proof of identity* → passport, ID
+  card, driver's licence; *proof of income*, *source of funds/wealth*, *risk profile*…) expands the
+  lexical query. Expansion is visible in the response (`matched_terms`).
+- Why: the advisor domain has a finite, high-value compliance vocabulary that general embeddings do
+  not know (spike). Deterministic, offline, unit-testable, explainable to an advisor.
+- Alternatives: LLM query expansion at search time (latency + key on every search, non-deterministic);
+  relying on embeddings (fails); WordNet-style generic synonyms (wrong domain).
+- Revisit if: maintaining the map becomes a bottleneck → generate candidates with an LLM offline and
+  review them into the map.
+
+### D-006 Client search: substring + trigram similarity + description FTS
+- Date: 2026-12-11 · Status: proposed · Source: rec
+- Decision: clients match on case-insensitive substring and `pg_trgm` word similarity over
+  first/last/full name and email (also split into local part and domain, so `NevisWealth` hits
+  `neviswealth.com`), plus FTS over description. Score order: exact email/name > prefix/substring >
+  fuzzy (typos) > description.
+- Why: client lookups are mostly names, emails and company names, where character-level matching
+  beats semantics; trigram handles typos (`Jon Doe`). No embeddings needed for clients.
+- Alternatives: embed client profiles (overkill, fuzzy for exact identifiers); plain `ILIKE` only
+  (no typo tolerance, no ranking).
+- Revisit if: descriptions become long free text where semantic matching matters.
+
+### D-007 Summaries: Groq-hosted open model (`openai/gpt-oss-20b`) + extractive fallback
+- Date: 2026-12-11 · Status: proposed · Source: user (Groq, open model) + rec (fallback, model size)
+- Decision: a `Summarizer` port with a Groq adapter (OpenAI-compatible chat completions, JSON
+  output validated by Pydantic) defaulting to `openai/gpt-oss-20b`, model configurable; an
+  extractive adapter (lead sentences) when no key is set or Groq fails.
+- Why: owner wants an open-source model on Groq — fast and cheap. The fallback keeps
+  docker-compose fully working offline for reviewers and keeps document creation reliable.
+- Alternatives: Claude/OpenAI (closed models; owner preference); local Ollama (heavy for reviewers'
+  machines and for Vercel); no summary (it's optional, but cheap to add behind a port).
+- Revisit if: summary quality is poor on long documents → `gpt-oss-120b`, or map-reduce over chunks.
+
+### D-008 Summary + enrichment computed at ingest, synchronously, with a timeout
+- Date: 2026-12-11 · Status: proposed · Source: rec
+- Decision: `POST /clients/{id}/documents` calls the summarizer (≤ ~5 s timeout) once and stores
+  `summary`, `summary_source` (`llm` | `extractive`) and enrichment tags with the document; failure
+  degrades to extractive, never to a failed upload.
+- Why: on Vercel serverless, background work after the response is not reliable; summaries are then
+  free at read/search time and can feed search (D-009).
+- Alternatives: on-demand `GET /documents/{id}/summary` with caching (first read slow, cache logic);
+  a queue + worker (infra beyond the brief).
+- Revisit if: ingest latency matters (bulk uploads) → background job/queue.
+
+### D-009 Optional LLM enrichment tags feed the lexical channel
+- Date: 2026-12-11 · Status: proposed · Source: spike + rec
+- Decision: the same LLM call returns `doc_type` and `purposes` (e.g. *utility bill*, *proof of
+  address*) that are indexed with the document's FTS vector (lower weight than title).
+- Why: generalises beyond the hand-curated map (D-005) for unseen document types; cheap since the
+  call already happens for the summary.
+- Alternatives: none needed for the brief; this is a quality boost measured by the eval.
+- Revisit if: the eval shows no gain → drop it to keep ingest simple.
+
+### D-010 `/search` response: top-level array of typed hits
+- Date: 2026-12-11 · Status: proposed · Source: rec
+- Decision: keep the brief's contract (`200` → JSON array) and make each item
+  `{type: "client"|"document", score, matched_fields, matched_terms, highlight?, client|document}`.
+  Query params: `q` (required, trimmed, 1–200 chars), `type` (optional filter), `limit` (default
+  20, max 100).
+- Why: the brief fixes "array of objects" and allows extending models; a discriminated union is
+  self-describing in OpenAPI and lets the UI render both kinds; `matched_*` explains *why* a result
+  matched (useful to advisors and to reviewers judging relevance).
+- Alternatives: envelope `{results, total}` (breaks the brief's array contract); separate
+  `/search/clients` and `/search/documents` (the brief asks for one search).
+- Revisit if: pagination beyond `limit` is needed → cursor via `Link` header, keep the array body.
+
+### D-011 Cross-type ranking: normalised per-type scores, merged and sorted
+- Date: 2026-12-11 · Status: proposed · Source: rec
+- Decision: client and document scores are each normalised to 0–1 and merged into one list sorted
+  by score (ties: clients first); `type=` filters.
+- Why: simple and predictable; an advisor typing a name expects the client first.
+- Alternatives: fixed sections (clients then documents); RRF across types (ranks are not comparable
+  across different channels' candidate pools).
+- Revisit if: the golden set shows documents buried under weak client matches.
+
+### D-012 Errors: RFC 9457 problem+json; 404 / 409 / 422 semantics
+- Date: 2026-12-11 · Status: proposed · Source: rec
+- Decision: all errors use `application/problem+json` (`type, title, status, detail, errors[]`);
+  `422` invalid body/query, `404` unknown client/document, `409` duplicate client email
+  (case-insensitive unique), `401` missing/invalid API key when auth is on, `503` database down.
+  No stack traces in responses.
+- Why: "proper HTTP codes" is an explicit requirement; one stable error shape is easy to test and
+  document.
+- Alternatives: FastAPI's default `{detail}` (inconsistent shapes between 422 and others).
+- Revisit if: the reviewers' platform has a house error format.
+
+### D-013 Data access: psycopg 3 (async) + plain SQL, SQL-file migrations, no ORM
+- Date: 2026-12-11 · Status: proposed · Source: rec
+- Decision: repositories write SQL directly with psycopg 3 async + `psycopg_pool`; schema lives in
+  ordered `migrations/NNNN_*.sql` files applied by a tiny runner that records them in
+  `schema_migrations` (`make migrate`; also run on API start in compose).
+- Why: the core of this service *is* search SQL (tsvector, trigram, pgvector operators) which an ORM
+  would hide or fight; fewer dependencies; migrations readable by reviewers.
+- Alternatives: SQLAlchemy 2 + Alembic (more machinery for 3 tables); SQLModel (same, plus
+  coupling of API and DB models).
+- Revisit if: the schema grows past ~10 tables or needs autogenerated migrations.
+
+### D-014 Retrieval in SQL, ranking/fusion in pure Python
+- Date: 2026-12-11 · Status: proposed · Source: rec
+- Decision: repositories return per-channel candidate lists (id, channel score, matched fields);
+  query normalisation, expansion, fusion, thresholds and cross-type merge are pure functions.
+- Why: the decision-heavy part (ranking) becomes hermetically unit-testable; SQL stays simple.
+- Alternatives: one big SQL ranking query (hard to test and tune).
+- Revisit if: candidate pools must be huge (then push more into SQL).
+
+### D-015 Test lanes + golden-set search eval
+- Date: 2026-12-11 · Status: proposed · Source: rec
+- Decision: `make test` (hermetic unit: Fakes, in-memory repos, no Docker) · `make test-db`
+  (repository + search SQL against a throwaway pgvector Postgres in Docker; CI runs it too) ·
+  `make test-integration` (real fastembed model, real Groq when keyed) · `make eval` (golden
+  queries in `evals/datasets/search_golden.json` → recall@5 / MRR report in `docs/evals/`).
+  The brief's two examples are hard assertions in the db/integration lanes.
+- Why: search quality must be measured to iterate quickly and to show reviewers evidence, not
+  anecdotes; SQL behaviour can only be trusted against real Postgres.
+- Alternatives: testcontainers (extra dep; compose service is enough); SQLite stand-in (different
+  SQL dialect, no pgvector).
+- Revisit if: CI time > ~5 min.
+
+### D-016 Deploy: Vercel (Python runtime) + Neon Postgres
+- Date: 2026-12-11 · Status: proposed · Source: user
+- Decision: the FastAPI app runs as a Vercel Python function; Neon provides Postgres with pgvector
+  and pg_trgm. Migrations and seed run against Neon from a make target.
+- Why: owner's choice; free tiers, quick setup, HTTPS out of the box, same Postgres features as
+  local.
+- Risk: fastembed + onnxruntime + model ≈ 215 MB; Vercel's Python bundle limit is 500 MB
+  (raised from 250 MB; 5 GB "large functions" beta exists) — likely fits, still measured first.
+  Cold start loads the model (~1–3 s); Neon Free scales to zero after 5 min idle (extra cold start). Mitigation: TASK-017 measures it first; fallbacks in order: (1) download the
+  model to `/tmp` at cold start instead of bundling, (2) slim deps, (3) move only the API container
+  to another host (Fly.io/Render) keeping Neon.
+- Revisit if: TASK-017 shows the bundle does not fit or cold start > 10 s.
+
+### D-017 Auth for the deployed API: static API key header
+- Date: 2026-12-11 · Status: proposed · Source: rec
+- Decision: `X-API-Key` checked against `SEARCH_API_API_KEYS` (comma-separated, compared in
+  constant time); disabled when unset (local/compose); `/health` and docs stay open.
+- Why: the brief asks for "credentials to the API"; a key is the simplest credential reviewers can
+  use from curl/Swagger.
+- Alternatives: OAuth2/JWT (no users to log in), Vercel password protection (breaks API clients).
+- Revisit if: per-advisor data isolation is needed (multi-tenant) → real auth + row-level security.
+
+### D-018 Document chunking for embeddings
+- Date: 2026-12-11 · Status: proposed · Source: rec
+- Decision: content is split into ~200-word chunks with ~40-word overlap (title prepended); each
+  chunk gets a vector; a document's semantic score is its best chunk.
+- Why: bge-small reads at most 512 tokens; long documents would otherwise be truncated or diluted
+  (spike result 2).
+- Alternatives: one vector per document (dilution/truncation); sentence-level chunks (noisy).
+- Revisit if: eval shows chunk size matters → tune with `make eval`.
+
+### D-019 Assignment PDF not committed
+- Date: 2026-12-11 · Status: accepted · Source: rec
+- Decision: commit a paraphrase (`docs/assignment/README.md`) and the verbatim API sketch, not the PDF.
+- Why: the PDF holds third-party names and email addresses; the repo may become public for review.
+- Revisit if: the owner wants the original attached (repo private).
+
+### D-020 Agentic delivery: PRD → tasks → one PR per task
+- Date: 2026-12-10 · Status: accepted · Source: user
+- Decision: work is planned in `.prds/`, sliced into `.tasks/`, built one task per session/PR with
+  TDD and a `Verified:` block (see `AGENTS.md`).
+- Why: fast iteration with agents while keeping `main` green and decisions traceable.
+- Revisit if: overhead dominates small fixes (allow `chore:`/`docs:` direct commits).
+
+### D-021 English only
+- Date: 2026-12-11 · Status: proposed · Source: rec
+- Decision: FTS config `english`, English embedding model.
+- Why: brief's examples are English; multilingual models are 3–30× larger.
+- Revisit if: advisors' documents are multilingual → `simple` FTS config + multilingual-e5.
+
+### D-022 Identifiers and timestamps
+- Date: 2026-12-11 · Status: proposed · Source: rec
+- Decision: ids are UUIDv4 rendered as strings (the brief types them as `string`); `created_at` is
+  UTC, ISO-8601 with offset; client emails stored lower-cased for uniqueness, returned as given.
+- Why: unguessable ids, no ordering leaks; unambiguous timestamps.
+- Revisit if: ids must be sortable → UUIDv7.
+
+### D-023 Planning docs committed straight to `main`
+- Date: 2026-12-11 · Status: accepted · Source: rec
+- Decision: the initial plan (assignment, scope, decision log, PRDs, tasks, datasets) was committed
+  to `main` directly; all code from TASK-001 on goes through task branches and PRs.
+- Why: docs-only, no code to review against; owner asked to get the base in place quickly.
+- Revisit if: n/a.
+
+### D-024 Re-check: keep Postgres over Elasticsearch/OpenSearch (even with Vercel)
+- Date: 2026-12-11 · Status: accepted · Source: user asked to re-check + rec · Evidence:
+  [search-engine options](spikes/2026-12-11-search-engine-options.md)
+- Decision: keep D-002. Borrow ES ideas inside Postgres (synonym map, email tokenisation, RRF,
+  `ts_headline`); keep retrieval behind candidate-repository ports so an OpenSearch adapter can
+  replace the lexical channel later.
+- Why: ES/OpenSearch is better at relevance tooling (BM25, synonym_graph, highlighting), but Vercel
+  cannot host it; managed options are paid (Amazon OpenSearch Serverless via Vercel Marketplace,
+  Elastic Cloud after a trial) or a tiny sandbox (Bonsai); it still needs Postgres (or loses FK /
+  unique-email guarantees) → dual-write, heavy JVM compose for reviewers, +2–4 h in a 10–14 h budget.
+- Pros of switching: better lexical relevance and highlighting out of the box; native synonyms;
+  strongest story at large scale. Cons: second system + consistency, cost/fragility of deploy,
+  reviewer setup weight, more code to test.
+- Revisit if: > ~1M chunks or p95 > 300 ms; per-field relevance tuning needed; the company already
+  runs Elastic/OpenSearch.

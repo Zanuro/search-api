@@ -2,4 +2,14 @@
 
 ## 2026-12-10 — Scaffold
 - Repo created with the agentic layer and an empty `src/search_api` package; no PRD yet.
-- Next: `/write-a-prd` for the first feature, then `/prd-to-tasks`.
+
+## 2026-12-11 — Planning (Nevis assignment)
+- Brief paraphrased in docs/assignment/ (PDF not committed: third-party contacts, D-019).
+- Owner decisions: Postgres+pgvector (re-checked vs ES/OpenSearch → kept, D-024), local fastembed,
+  summaries via Groq open model (gpt-oss), deploy Vercel + Neon. All decisions: docs/decision-log.md.
+- Spike: no small local embedding model ranks the utility bill first for "address proof" → hybrid
+  search with a KYC concept map (docs/spikes/2026-12-11-embedding-models.md).
+- Vercel Python bundle limit is 500 MB (was 250) → fastembed likely fits; TASK-017 measures.
+- Local port 5432 is taken on the owner's machine → compose db publishes 55432.
+- PRDs 001–004, TASK-001..020. Golden seed/eval data: evals/datasets/search_golden.json.
+- Next: TASK-001 (tracer: POST /clients → Postgres via compose).

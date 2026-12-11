@@ -1,19 +1,39 @@
 # search-api
 
-Python search API. **Status: scaffold only** — the agentic layer (skills, protocols, task scripts)
-and a green Python skeleton are in place; the product is defined by the first PRD.
+Search API across **clients** and **clients' documents** for wealth advisors (Nevis home
+assignment). Find a client by a fragment of name, email or company (`NevisWealth` →
+`john.doe@neviswealth.com`) and documents by what they are for (`address proof` → a utility bill).
 
-## Quick start
+**Status: planned, implementation starting.** The brief, scope, decisions, PRDs and tasks are in
+place; progress is tracked below.
+
+| Read this | For |
+|---|---|
+| [`docs/assignment/README.md`](docs/assignment/README.md) | The brief (paraphrased) and its API sketch |
+| [`docs/SCOPE.md`](docs/SCOPE.md) | Requirement checklist R1–R13, quality targets, assumptions, cut order |
+| [`docs/decision-log.md`](docs/decision-log.md) | **Every decision with its why, alternatives and revisit trigger** |
+| [`docs/architecture.md`](docs/architecture.md) | Components, data model, search pipeline |
+| [`docs/spikes/`](docs/spikes/) | Evidence: embedding-model test, Postgres vs Elasticsearch/OpenSearch |
+| `.prds/`, `.tasks/` | Plans (4 PRDs) and 20 task slices |
+
+## Planned stack
+
+FastAPI (Python 3.12) · Postgres 17 with `pg_trgm`, full-text search and `pgvector` · local
+embeddings (fastembed `BAAI/bge-small-en-v1.5`) · hybrid ranking (lexical + wealth/KYC concept map +
+semantic, fused with RRF) · optional summaries via an open model on Groq (`openai/gpt-oss-20b`) with
+an offline fallback · docker-compose · deploy on Vercel + Neon with an API key.
+
+## Quick start (development)
 
 ```bash
 make setup          # uv sync
 make check          # format + lint + typecheck
 make test           # hermetic unit tests
+make db-up          # local Postgres with pgvector/pg_trgm on localhost:55432
 make docker-test    # same gate in a clean container
 ```
 
-Requires Python 3.12 and [uv](https://docs.astral.sh/uv/). Copy `.env.example` to `.env` when
-settings appear.
+`docker compose up` for the full API arrives with TASK-001; `make seed` with TASK-004.
 
 ## How work happens here
 
@@ -21,36 +41,38 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 
 | Step | Command / skill |
 |---|---|
-| Plan a feature | `/write-a-prd` → `.prds/<name>.md` |
-| Slice it | `/prd-to-tasks` → `.tasks/TASK-XXX-*.md` |
-| Build one slice | `/next-task` (TDD red → green → refactor, then `make check && make test`) |
+| See the next task | `make next-task` |
+| Build one slice | `/next-task` (TDD red → green → refactor, verify, PR) |
 | Build all slices | `make run-tasks` (fresh CLI context per task; `CLI=claude\|codex`) |
 | Open / ship a PR | `/create-draft-pr`, `/local-claude-review`, `/ship-pr` |
-| Close the PRD | `/archive` (folds knowledge into `docs/`, archives `.prds/` + `.tasks/`) |
-
-Skills live in `.agents/skills/` (canonical, shared by Claude Code / Codex / Opencode);
-`.claude/skills/` holds symlinks so Claude Code lists them as slash commands.
-
-## Layout
-
-```
-src/search_api/     application package
-tests/unit/         hermetic tests (Fakes, no network)
-tests/integration/  real-service tests (`make test-integration`)
-docs/               SCOPE, architecture, ADRs, specs, history, design notes
-.prds/ .tasks/      plans and task slices
-.agents/            skills, protocol docs, task scripts
-```
+| Plan more | `/write-a-prd` → `/prd-to-tasks` |
+| Close a PRD | `/archive` (folds knowledge into `docs/`, writes ADRs, archives `.prds/` + `.tasks/`) |
 
 ## Progress
 
 | Task | What works | How to try it |
 |---|---|---|
-| — | Scaffold: agentic layer + empty green skeleton | `make check && make test` |
+| Scaffold | Agentic layer + green skeleton | `make check && make test` |
+| Plan | Brief, scope, decision log, spikes, 4 PRDs, 20 tasks, golden dataset | `make next-task` |
+| TASK-001 | _POST /clients → Postgres via compose_ | |
+| TASK-002 | _Validation, problem+json, GET client, /health_ | |
+| TASK-003 | _Documents create/read_ | |
+| TASK-004 | _API docs + seed_ | |
+| TASK-006–011 | _Search: clients, documents, eval, concept map, semantic_ | |
+| TASK-013–015 | _Summaries (extractive, Groq), enrichment tags_ | |
+| TASK-017–020 | _Vercel spike, API key, deploy, submission_ | |
 
 ## Key design decisions
 
-| Decision | Rationale |
+Full reasoning and revisit triggers in [`docs/decision-log.md`](docs/decision-log.md).
+
+| Decision | Why (one line) |
 |---|---|
-| uv + ruff + ty + pytest, Python 3.12 | Fast, single-tool toolchain; same gate locally, in Docker and CI |
-| External services behind port + Fake + factory | Hermetic unit tests; vendors swappable by settings |
+| Postgres + pgvector + pg_trgm, not Elasticsearch/OpenSearch (D-002, D-024) | One light service covers every search primitive; ES would add dual-write, a JVM in compose and a paid deploy |
+| Hybrid lexical + semantic search fused with RRF (D-003) | Spike: small embedding models alone miss `address proof → utility bill`; keyword search alone misses paraphrases |
+| Curated wealth/KYC concept map for query expansion (D-005) | That link is compliance domain knowledge; deterministic and explainable |
+| Local fastembed bge-small embeddings (D-004) | Offline for reviewers, no keys; best of 8 small models in the spike |
+| Groq open model for summaries + extractive fallback (D-007) | Owner wants open models; the API keeps working without a key |
+| `/search` returns a typed array with `matched_fields`/`matched_terms` (D-010) | Keeps the brief's array contract and explains each hit |
+| problem+json errors, 404/409/422/401/503 (D-012) | "Proper HTTP codes" is an explicit requirement |
+| Vercel + Neon, `X-API-Key` (D-016, D-017) | Owner's choice; free tiers; simplest credential for reviewers |

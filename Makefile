@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup check format lint typecheck test test-unit test-integration docker-test next-task run-tasks
+.PHONY: help setup db-up db-down db-psql check format lint typecheck test test-unit test-integration docker-test next-task run-tasks
 
 PY_PATHS := src tests
 
@@ -8,6 +8,15 @@ help: ## List targets
 
 setup: ## Install deps into .venv (uv)
 	uv sync
+
+db-up: ## Start only the local Postgres (pgvector + pg_trgm) and wait until healthy
+	docker compose up -d --wait db
+
+db-down: ## Stop the local stack (data kept in the pgdata volume; add -v manually to wipe)
+	docker compose down
+
+db-psql: ## psql shell into the local database
+	docker compose exec db psql -U search -d search
 
 check: ## Green gate: format check + lint + typecheck
 	uv run ruff format --check $(PY_PATHS)
@@ -33,7 +42,7 @@ test-integration: ## Real external services (marker `integration`); exit 5 = no 
 	uv run pytest tests/integration -q -m integration || [ $$? -eq 5 ]
 
 docker-test: ## Green gate (check + unit tests) inside a clean container
-	docker compose run --rm --build test
+	docker compose --profile test run --rm --build test
 
 next-task: ## Show the next unblocked task in .tasks/
 	@bash .agents/scripts/next-task.sh

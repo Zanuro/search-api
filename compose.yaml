@@ -1,6 +1,29 @@
+# Local stack. TASK-001 adds the `api` service (built from a runtime stage of the Dockerfile,
+# migrates on start, depends on a healthy `db`).
 services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: search
+      POSTGRES_PASSWORD: search
+      POSTGRES_DB: search
+    ports:
+      - "${SEARCH_API_DB_PORT:-55432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U search -d search"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Green gate (check + unit tests) in a clean container: `make docker-test`.
   test:
     build: .
-    image: search-api:dev
+    image: search-api:test
     environment:
       SEARCH_API_USE_FAKES: "true"
+    profiles: ["test"]
+
+volumes:
+  pgdata:

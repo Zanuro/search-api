@@ -2,14 +2,19 @@
 
 ## Project overview
 
-A Python search API. **The product is not specified yet**: this repo holds the agentic layer
-(skills, protocols, scripts) and an empty, green Python skeleton so the first PRD can start
-straight away.
+A Python search API over **clients and their documents** for wealth advisors — a take-home
+assignment (Nevis): **what is built, the trade-offs chosen, and how well it is tested all get
+graded.** FastAPI + Postgres (pg_trgm, FTS, pgvector), local fastembed embeddings, optional Groq
+summaries, deploy on Vercel + Neon.
 
-- Scope and requirement checklist: [`docs/SCOPE.md`](docs/SCOPE.md) — read it before planning
-  (filled by the first `/write-a-prd`).
-- Architecture (once decided): [`docs/architecture.md`](docs/architecture.md); decisions in
-  [`docs/adr/`](docs/adr/).
+- The brief: [`docs/assignment/README.md`](docs/assignment/README.md) (+ verbatim API sketch).
+- Scope and requirement checklist R1–R13: [`docs/SCOPE.md`](docs/SCOPE.md) — read it before planning.
+- **Why** every choice was made: [`docs/decision-log.md`](docs/decision-log.md) (D-NNN entries) —
+  read the entries your task touches; evidence in [`docs/spikes/`](docs/spikes/).
+- Architecture: [`docs/architecture.md`](docs/architecture.md); accepted ADRs in [`docs/adr/`](docs/adr/).
+- Plans: `.prds/001`–`004`; tasks `.tasks/TASK-001`–`020` (`make next-task`).
+- Golden data (seed + eval): `evals/datasets/search_golden.json`. The brief's two examples
+  (`NevisWealth` → john.doe client; `address proof` → utility bill) must never regress.
 
 ## Your role
 
@@ -51,13 +56,17 @@ Fast vs safe → safe. Clever vs simple → simple.
    `monkeypatch`/`setattr` on modules or `sys.modules` tricks in production code.
 7. **Async all the way** where the code is async — no blocking I/O inside `async def`.
 8. **Green gate** — `make check && make test` pass locally and `make docker-test` passes in the
-   container before a task is done. No "pre-existing failure".
+   container before a task is done; `make test-db` too when SQL or migrations changed (CI always
+   runs it). No "pre-existing failure".
 9. **Proper error handling, always** — every failure path is handled with a specific exception, a
    sensible client-facing error (status code + stable error body) or a labelled startup message,
    and a test. No bare `except`, no swallowed errors, no stack traces in API responses.
-10. **Update the project docs** — record completed work in `docs/development-history.md` and
-    decisions in `docs/design-notes.md`. Update the README when setup, capabilities or endpoints
-    change.
+10. **Update the project docs** — record completed work in `docs/development-history.md`. Every
+    choice between real alternatives gets a `docs/decision-log.md` entry (decision, why,
+    alternatives, revisit-if; never edit history — supersede). Small local choices go in
+    `docs/design-notes.md`. Update the README when setup, capabilities or endpoints change.
+11. **Search quality is measured** — ranking/matching changes run `make eval` and commit the report
+    under `docs/evals/` with before/after numbers.
 
 ## Hard constraints
 
@@ -73,10 +82,14 @@ Fast vs safe → safe. Clever vs simple → simple.
 ## Repo structure
 
 ```
-src/search_api/     application package (layout decided by the first PRD)
-tests/unit/         hermetic tests — Fake adapters, no keys, no network
-tests/integration/  real-vendor tests — marker `integration`, need keys / local services
-docs/               SCOPE.md, architecture.md, adr/, specs/
+src/search_api/     application package (layout: docs/architecture.md)
+migrations/         NNNN_*.sql, applied in order (make migrate)
+tests/unit/         hermetic tests — Fakes / in-memory repos, no keys, no network, no Docker
+tests/db/           repository + search SQL against throwaway Postgres (make test-db)
+tests/integration/  real model / vendor tests — marker `integration`
+tests/live/         deployed API smoke tests — marker `live`
+evals/              golden dataset + eval harness (make eval)
+docs/               assignment/, SCOPE.md, decision-log.md, architecture.md, spikes/, evals/, adr/
 .prds/  .tasks/     plans and task slices (committed in this repo)
 .agents/            skills, docs, scripts (canonical); .claude/skills symlinks here
 ```
@@ -92,10 +105,13 @@ Python 3.12, `uv` + `ruff` + `ty` + `pytest`. All commands from the repo root.
 | `make format` | auto-format + autofix |
 | `make test` / `make test-unit` | hermetic unit lane (**green gate**) |
 | `make docker-test` | the green gate (check + unit) inside a clean Linux container (**green gate**) |
-| `make test-integration` | real external services; needs keys / local services |
+| `make test-db` | repository/search SQL against a throwaway pgvector Postgres (added by TASK-001) |
+| `make test-integration` | real fastembed model; real Groq when `SEARCH_API_GROQ_API_KEY` is set |
+| `make eval` | golden-set search quality report → `docs/evals/` (added by TASK-009) |
+| `make db-up` / `make db-psql` | local Postgres (host port 55432) / psql shell |
 | `make next-task` | show the next unblocked task |
 | `make run-tasks` | run all pending tasks, fresh CLI per task (`CLI=claude\|codex`) |
-| _run targets_ | added by the PRD that builds each entry point (e.g. `make serve`) |
+| `make up` / `make serve` / `make seed` | compose stack / local uvicorn / load golden data (TASK-001, 004) |
 
 ## Workflow
 

@@ -81,8 +81,8 @@ A concise description of this vertical slice. Describe the end-to-end behavior, 
 - [ ] Deterministic evidence that proves the outcome works
 - [ ] Follow ready architecture decision note `[Decision title]`: [decision plus captured rationale/confirmation evidence] (include only when a ready note constrains this task)
 - [ ] Touched files pass the conformance checklist (`.agents/skills/python-design-patterns/SKILL.md` § Conformance checklist), or deferrals are logged to `.agents/refactor-backlog.md` per the bounded boy-scout rule (`AGENTS.md` § Code Standards)
-- [ ] Error handling for this slice is complete: every failure path it introduces (bad input, vendor/runtime error, I/O error, malformed model output) is caught with a specific exception type, turned into a sensible customer-facing line or a labelled startup message, recorded in `errors[]` where a conversation exists, and covered by a failing-first test — no bare `except`, no swallowed errors, no stack traces shown to the customer
-- [ ] README updated: the task's row in **Progress** is filled (what now works + how to try it), and any decision made or refined in this task is added to **Key design decisions** with a one-line rationale
+- [ ] Error handling for this slice is complete: every failure path it introduces (bad input, vendor/runtime error, I/O error, malformed model output) is caught with a specific exception type, returned as an `application/problem+json` error with the right status (or a labelled startup message), logged without client PII, and covered by a failing-first test — no bare `except`, no swallowed errors, no stack traces in responses
+- [ ] Docs updated: README **Progress** row for this task; any decision made or refined is added to `docs/decision-log.md` (new D-NNN entry) and summarised in README **Key design decisions**; `docs/development-history.md` entry
 - [ ] Diff conforms to `.agents/docs/review.md` (the PR review rubric)
 
 ## Testing approach
