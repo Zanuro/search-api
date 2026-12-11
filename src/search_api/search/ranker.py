@@ -2,11 +2,20 @@
 
 from collections.abc import Sequence
 
-from search_api.domain.search import ClientCandidate, ClientField, ClientHit, MatchTier
-
-DEFAULT_LIMIT = 20
+from search_api.domain.search import (
+    LIMIT_DEFAULT,
+    ClientCandidate,
+    ClientField,
+    ClientHit,
+    DocumentCandidate,
+    DocumentField,
+    DocumentHit,
+    MatchTier,
+    SearchHit,
+)
 
 FIELD_ORDER: tuple[ClientField, ...] = ("first_name", "last_name", "email", "description")
+DOCUMENT_FIELD_ORDER: tuple[DocumentField, ...] = ("title", "content")
 
 # D-006 tiers in non-overlapping score bands, highest first. Fuzzy matches spread over
 # FUZZY_BASE..FUZZY_BASE + FUZZY_SPAN by trigram similarity, so a closer typo ranks higher but
@@ -19,7 +28,7 @@ DESCRIPTION_SCORE = 0.4
 
 
 def rank_clients(
-    query: str, candidates: Sequence[ClientCandidate], limit: int = DEFAULT_LIMIT
+    query: str, candidates: Sequence[ClientCandidate], limit: int = LIMIT_DEFAULT
 ) -> list[ClientHit]:
     """Best tier first; equal scores → newest client first; at most `limit` hits."""
     hits = [
@@ -32,6 +41,34 @@ def rank_clients(
         for candidate in candidates
     ]
     hits.sort(key=lambda hit: (hit.score, hit.client.created_at), reverse=True)
+    return hits[:limit]
+
+
+def rank_documents(query: str, candidates: Sequence[DocumentCandidate]) -> list[DocumentHit]:
+    """Scores normalised to the best candidate (D-011): the best document scores 1.0, the rest
+    their share of its channel rank. Equal scores → newest document first."""
+    best = max((candidate.rank for candidate in candidates), default=0.0)
+    hits = [
+        DocumentHit(
+            score=candidate.rank / best if best > 0 else 1.0,
+            matched_fields=[f for f in DOCUMENT_FIELD_ORDER if f in candidate.matched_fields],
+            matched_terms=[query],
+            highlight=candidate.highlight,
+            document=candidate.document,
+        )
+        for candidate in candidates
+    ]
+    hits.sort(key=lambda hit: (hit.score, hit.created_at), reverse=True)
+    return hits
+
+
+def merge(
+    client_hits: Sequence[ClientHit], document_hits: Sequence[DocumentHit], limit: int
+) -> list[SearchHit]:
+    """One list by score (D-011); equal scores → clients first, then newest; at most `limit`."""
+    hits: list[SearchHit] = [*client_hits, *document_hits]
+    hits.sort(key=lambda hit: hit.created_at, reverse=True)
+    hits.sort(key=lambda hit: (-hit.score, hit.type != "client"))  # stable: keeps newest first
     return hits[:limit]
 
 

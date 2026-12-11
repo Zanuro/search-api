@@ -143,3 +143,28 @@
 - db lane asserts every golden client query (test_golden_client_query). `make eval` not yet built
   (TASK-009) — its first report is the baseline for this ranking.
 - Counts: unit 189, db 73.
+
+## 2026-12-12 — TASK-008 document keyword search: FTS, highlights, mixed results, type and limit (done)
+- Migration 0005: text search config `search_english` (english stemmer + unaccent filter for
+  hword/hword_part/word) and generated `documents.search_tsv` = title A ‖ content C, GIN index.
+  Chose a config over `search_fold()` so `ts_headline` (re-parses the raw text) marks `María`.
+- Port `DocumentCandidateRepository.find(query, limit)` (search/candidates.py, with
+  HIGHLIGHT_MAX_FRAGMENTS=2 / MAX_WORDS=35 / SEPARATOR " — "). Adapters:
+  `search/postgres_documents.py` (plainto_tsquery, ts_rank, per-field `ts_filter(...,'{a}'|'{c}')
+  @@ ANY(one tsquery per term)`, `left(content,300)`, ts_headline over `title — content` on the
+  50-pool only) and `search/in_memory_documents.py` (Fake: exact words, title 1.0 / content 0.2
+  word counts, one window from the first match). Contract suite tests/contracts/document_candidates.py
+  (unit + db). `InMemoryDocumentRepository.list_all()` is Fake-only like the client one.
+- domain/search.py: DocumentField, SearchType, LIMIT_DEFAULT/LIMIT_MAX, CONTENT_PREVIEW_CHARS,
+  DocumentSummary, DocumentCandidate (rank, highlight), DocumentHit, `SearchHit` discriminated
+  union; hits have `created_at` property and `json_schema_serialization_defaults_required` so
+  `type` is required in OpenAPI.
+- ranker: `rank_documents` (score = rank / best rank in pool; rank 0 → 1.0), `merge(clients, docs,
+  limit)` (score desc, ties clients first, then newest). `DEFAULT_LIMIT` → `LIMIT_DEFAULT` (domain).
+- SearchService(clients, documents).search(q, type, limit): `type` skips the other channel (no DB
+  call). Channels run sequentially (gather would leave a running query on error; demo-scale cost).
+- D-033 records it. Revisit: eval (TASK-009) may show content-only docs (1.0 by max-norm) above 0.8
+  clients → band/cap doc scores; TASK-011 fuses RRF scores with the same max-normalisation.
+- `' OR '1'='1` now returns 2 golden documents (word `1`), never everything; db odd-input test
+  counts clients < 8 and documents < 18 separately.
+- Counts: unit 229, db 97.

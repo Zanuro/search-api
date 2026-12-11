@@ -1,7 +1,8 @@
 """GET /search end to end over Postgres with the golden dataset (as after `make seed`).
 
 The brief's client example is a hard assertion here (PRD 002 story 21), and so is every golden
-client query (`evals/datasets/search_golden.json`, PRD 002 stories 2-6).
+client query (`evals/datasets/search_golden.json`, PRD 002 stories 2-6) and the keyword document
+queries (stories 7, 10, 11, 13, 14).
 """
 
 import json
@@ -51,6 +52,47 @@ async def test_brief_example_neviswealth_finds_john_doe_first_by_email(api):
     assert "email" in top["matched_fields"]
 
 
+async def test_cap_table_finds_the_cap_table_document_first_with_a_highlight(api):
+    response = await api.get("/search", params={"q": "cap table"})
+
+    assert response.status_code == 200
+    top = response.json()[0]
+    assert top["type"] == "document"
+    assert top["document"]["title"] == "Angel investment cap table"
+    assert "<mark>cap</mark> <mark>table</mark>" in top["highlight"]
+    assert "content" not in top["document"]
+    assert len(top["document"]["content_preview"]) <= 300
+
+
+async def test_rossi_lists_the_client_before_her_documents(api):
+    hits = (await api.get("/search", params={"q": "Rossi"})).json()
+
+    assert hits[0]["type"] == "client"
+    assert hits[0]["client"]["email"] == EMAIL_BY_KEY["sofia_rossi"]
+    documents = [hit for hit in hits if hit["type"] == "document"]
+    assert {hit["document"]["title"] for hit in documents} == {"Certificate of inheritance"}
+    assert {hit["document"]["client_id"] for hit in documents} == {hits[0]["client"]["id"]}
+
+
+@pytest.mark.parametrize("kind", ["client", "document"])
+async def test_type_and_limit_narrow_the_results(api, kind):
+    hits = (await api.get("/search", params={"q": "Rossi", "type": kind, "limit": 1})).json()
+
+    assert [hit["type"] for hit in hits] == [kind]
+
+
+async def test_a_new_document_is_searchable_in_the_very_next_request(api):
+    [sofia] = (await api.get("/search", params={"q": "Rossi", "type": "client"})).json()
+    created = await api.post(
+        f"/clients/{sofia['client']['id']}/documents",
+        json={"title": "Vineyard valuation", "content": "Appraisal of the Chianti estate."},
+    )
+
+    hits = (await api.get("/search", params={"q": "chianti appraisal"})).json()
+
+    assert [hit["document"]["id"] for hit in hits] == [created.json()["id"]]
+
+
 @pytest.mark.parametrize(
     "query",
     ["%", "_", "\\", "'", "' OR '1'='1", "'; DROP TABLE clients; --", "doe\x00", "😀", "a%b_c"],
@@ -59,7 +101,8 @@ async def test_odd_input_never_fails_and_never_matches_everything(api, query):
     response = await api.get("/search", params={"q": query})
 
     assert response.status_code == 200
-    assert len(response.json()) < 8
+    assert len([hit for hit in response.json() if hit["type"] == "client"]) < 8
+    assert len([hit for hit in response.json() if hit["type"] == "document"]) < 18
 
 
 @pytest.mark.parametrize("query_id", CLIENT_QUERIES)

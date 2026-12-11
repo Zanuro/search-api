@@ -424,3 +424,43 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
 - Revisit if: `make eval` (TASK-009) shows client top-1 < 0.9 or typo recall gaps (tune
   `FUZZY_THRESHOLD` / bands with before/after numbers); many clients share a name so the 50 pool
   truncates exact matches; non-Latin names need case folding beyond the database collation.
+
+### D-033 Document keyword channel: English FTS with accent folding, max-normalised scores, `<mark>` snippets
+- Date: 2026-12-12 · Status: accepted · Source: rec (TASK-008) · Refines: D-003 (lexical channel),
+  D-010, D-011, D-014
+- Decision: documents enter `/search` through English full-text search. Migration `0005` adds a
+  text search configuration `search_english` (the `english` stemmer with the `unaccent` filter
+  dictionary in front) and a generated `documents.search_tsv` = title (weight A) ‖ content
+  (weight C) with a GIN index, so a document is searchable as soon as `POST` returns. The query is
+  read by `plainto_tsquery` (every non-stop word required, operators never interpreted). Each
+  candidate carries `ts_rank` (A 1.0, C 0.2: title words weigh 5× content words), the fields that
+  hold any query term (`ts_filter` per weight `@@ ANY` of one tsquery per term), `left(content,
+  300)` as `content_preview` (never the full content), and a `ts_headline` snippet (≤ 2 fragments
+  of ≤ 35 words, cut from `title — content`, matched words in `<mark>…</mark>`). The pool is the
+  top 50 by rank, then newest; `ts_headline` runs only on that pool. In the ranker, a document's
+  score is its rank divided by the best rank in the pool (best document = `1.0`); clients keep
+  their D-032 tiers; the merge sorts by score, ties → clients first, then newest; `type=` skips the
+  other channel entirely; `limit` 1–100 (default 20) caps the merged list. The response is a
+  discriminated union on `type` (`ClientHit | DocumentHit`), with `type` required in the schema.
+- Why: FTS gives stemming (`tables` → table), stop words and per-field weights out of the box, and
+  is indexable; a text search configuration instead of `search_fold()` on the column lets
+  `ts_headline` (which re-parses the original text) mark `María` for `maria`. Max-normalising is the
+  simplest per-type normalisation (D-011) that keeps the best document level with an exact client
+  match, so `Rossi` lists Sofia Rossi (`1.0`, client first on the tie) then her documents, while a
+  description-only client (`0.4`) sits below the best document for `estate planning`. The snippet
+  is plain text with `<mark>` tags rather than escaped HTML: the API returns data, not markup;
+  clients rendering it as HTML must escape the text and re-insert the tags (documented on the
+  field). Odd input stays words: `' OR '1'='1` becomes the word `1` (2 of 18 golden documents),
+  never "everything".
+- Alternatives: `ts_rank_cd` (cover density; needs positions of every term close together —
+  little gain on short queries); `websearch_to_tsquery` (quotes and `-` become syntax: OR/NOT from
+  untrusted input); `search_fold()` + plain `english` (snippets could not mark accented words);
+  `ts_rank` normalisation flag 32 as an absolute 0–1 score (puts nearly every document below the
+  client description tier: documents buried); per-type score bands as for clients (would need a
+  second tier table before the eval baseline exists); a snippet from the content only (missed the
+  title's exact `cap table`); returning offsets instead of markup (heavier for every client).
+- Revisit if: `make eval` (TASK-009) shows weak documents above strong clients (e.g. a
+  content-only match outranking a `0.8` client) — then cap or band document scores; the semantic
+  channel (TASK-011) replaces the raw rank with fused RRF scores (same max-normalisation applies);
+  documents grow large enough that `ts_headline` on a 50-pool dominates latency (cut it to the
+  merged top `limit`).

@@ -30,7 +30,10 @@ TAGS: Final = [
     {"name": "clients", "description": "Advisors' clients: name, email, description, links."},
     {"name": "documents", "description": "Documents filed under a client: title and content."},
     {"name": "health", "description": "Readiness: the API and its database."},
-    {"name": "search", "description": "One search box over clients: typed, explained hits."},
+    {
+        "name": "search",
+        "description": "One search box over clients and documents: typed, explained hits.",
+    },
 ]
 
 # Golden dataset `john_doe` and `jd_utility` (evals/datasets/search_golden.json).
@@ -75,13 +78,30 @@ INVALID_REQUEST_EXAMPLE: Final = INVALID_REQUEST.model_copy(
     }
 )
 
-SEARCH_HIT_EXAMPLE: Final[dict[str, JsonValue]] = {
-    "type": "client",
-    "score": 0.8,
-    "matched_fields": ["email"],
-    "matched_terms": ["NevisWealth"],
-    "client": CLIENT_EXAMPLE,
-}
+# `GET /search?q=john`: John Doe's first name, then the electricity bill naming him.
+SEARCH_HITS_EXAMPLE: Final[list[JsonValue]] = [
+    {
+        "type": "client",
+        "score": 1.0,
+        "matched_fields": ["first_name", "email"],
+        "matched_terms": ["john"],
+        "client": CLIENT_EXAMPLE,
+    },
+    {
+        "type": "document",
+        "score": 1.0,
+        "matched_fields": ["content"],
+        "matched_terms": ["john"],
+        "highlight": "Amount due $84.20 by 20 April 2024. Account holder: <mark>John</mark> Doe.",
+        "document": {
+            "id": DOCUMENT_EXAMPLE["id"],
+            "client_id": DOCUMENT_EXAMPLE["client_id"],
+            "title": DOCUMENT_EXAMPLE["title"],
+            "content_preview": DOCUMENT_CREATE_EXAMPLE["content"],
+            "created_at": DOCUMENT_EXAMPLE["created_at"],
+        },
+    },
+]
 INVALID_QUERY_EXAMPLE: Final = INVALID_REQUEST.model_copy(
     update={"errors": [FieldError(field="q", message="Must not be blank")]}
 )
