@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration docker-test next-task run-tasks
+.PHONY: help setup up down seed serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration docker-test next-task run-tasks
 
 PY_PATHS := src tests
 TEST_DB_PORT ?= 55433
@@ -16,6 +16,9 @@ up: ## Build and start the stack (db + api on :8000; api migrates on start), wai
 
 down: ## Stop the stack (data kept in the pgdata volume)
 	docker compose down
+
+seed: up ## Load the golden demo data (8 clients, 18 documents) through the API; safe to re-run
+	docker compose --profile seed run --rm seed
 
 serve: ## Local uvicorn with reload against SEARCH_API_DATABASE_URL (make db-up && make migrate first)
 	uv run uvicorn search_api.factory:create_app_from_env --factory --reload --port 8000

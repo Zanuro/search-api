@@ -4,12 +4,13 @@ Search API across **clients** and **clients' documents** for wealth advisors (Ne
 assignment). Find a client by a fragment of name, email or company (`NevisWealth` →
 `john.doe@neviswealth.com`) and documents by what they are for (`address proof` → a utility bill).
 
-**Status: planned, implementation starting.** The brief, scope, decisions, PRDs and tasks are in
-place; progress is tracked below.
+**Status: clients, documents, API docs and demo seed work; search is next.** Progress is
+tracked below.
 
 | Read this | For |
 |---|---|
 | [`docs/assignment/README.md`](docs/assignment/README.md) | The brief (paraphrased) and its API sketch |
+| [`docs/api.md`](docs/api.md) | API reference: endpoints, fields, status codes, errors, curl examples |
 | [`docs/SCOPE.md`](docs/SCOPE.md) | Requirement checklist R1–R13, quality targets, assumptions, cut order |
 | [`docs/decision-log.md`](docs/decision-log.md) | **Every decision with its why, alternatives and revisit trigger** |
 | [`docs/architecture.md`](docs/architecture.md) | Components, data model, search pipeline |
@@ -23,35 +24,48 @@ embeddings (fastembed `BAAI/bge-small-en-v1.5`) · hybrid ranking (lexical + wea
 semantic, fused with RRF) · optional summaries via an open model on Groq (`openai/gpt-oss-20b`) with
 an offline fallback · docker-compose · deploy on Vercel + Neon with an API key.
 
-## Quick start (development)
+## Quick start
+
+Needs Docker (with Compose) and `make`; no `.env`, keys or local Python.
 
 ```bash
-make setup          # uv sync
-make check          # format + lint + typecheck
-make test           # hermetic unit tests
-make db-up          # local Postgres with pgvector/pg_trgm on localhost:55432
-make docker-test    # same gate in a clean container
+git clone https://github.com/Zanuro/search-api.git && cd search-api
+make up      # build + start Postgres and the API on localhost:8000 (migrates on start)
+make seed    # load 8 demo clients + 18 documents through the API; prints fixture key → id
 ```
 
-Run the API (no `.env` or keys needed):
+Then open **http://localhost:8000/docs** (Swagger UI: every endpoint, example and error) or read
+[`docs/api.md`](docs/api.md) (Markdown reference with curl examples). Re-running `make seed` is
+safe: existing clients are skipped. `make down` stops the stack (data kept).
 
 ```bash
-make up             # docker compose: db + api on localhost:8000 (api migrates on start)
-curl -i --json '{"first_name":"John","last_name":"Doe","email":"john.doe@neviswealth.com"}' \
+curl localhost:8000/health          # → {"status":"ok","database":"ok"} (503 when the db is down)
+curl -i --json '{"first_name":"Ada","last_name":"Lovelace","email":"ada@example.org"}' \
   localhost:8000/clients            # → 201, Location: /clients/{id}
 curl -i localhost:8000/clients/<id> # → 200 (404 problem+json for an unknown or malformed id)
 curl -i --json '{"title":"Utility bill","content":"Electricity bill for 12 Harbour Road."}' \
   localhost:8000/clients/<id>/documents  # → 201, Location: /documents/{id}
 curl localhost:8000/clients/<id>/documents  # → that client's documents, newest first
-curl localhost:8000/health          # → {"status":"ok","database":"ok"} (503 when the db is down)
 make db-psql        # select * from clients; select * from documents;
-make down
 ```
 
 Bodies must be JSON with `Content-Type: application/json` (`curl --json`, or `-H` with `-d`; D-026).
+
+## Development
+
+Needs [uv](https://docs.astral.sh/uv/) (Python 3.12 is fetched by uv).
+
+```bash
+make setup          # uv sync
+make check          # format + lint + typecheck
+make test           # hermetic unit tests (no Docker, no network)
+make test-db        # repository + SQL tests on a throwaway Postgres (port 55433)
+make docker-test    # check + unit tests in a clean container
+```
+
 Other targets: `make serve` (local uvicorn with reload; `make db-up && make migrate` first),
-`make migrate`, `make test-db` (repository + SQL tests on a throwaway Postgres, port 55433).
-`make seed` arrives with TASK-004.
+`make migrate`, `make db-up`. Seed a locally served API with
+`uv run python -m search_api.seed --api-url http://localhost:8000`. `make help` lists everything.
 
 ## How work happens here
 
@@ -75,7 +89,7 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 | TASK-001 | `POST /clients` → Postgres via compose; migrations; 422/503 problem+json; unit + db test lanes | `make up`, then the curl in Quick start; `make test-db` |
 | TASK-002 | Client field validation (`422` with every bad field), case-insensitive unique email (`409`), `GET /clients/{id}` (`404` for unknown/malformed ids), `/health` (`503` when the database is down), problem+json for every error incl. `500` | `make up`; post the same email twice in different case; `curl localhost:8000/clients/abc`; `curl localhost:8000/health`, then `docker compose stop db` and again |
 | TASK-003 | `POST /clients/{id}/documents` (`201` + `Location`, `404` unknown client, `422` blank/overlong title or content), `GET /documents/{id}`, `GET /clients/{id}/documents` (newest first); cascading FK to clients | `make up`; create a client, then `curl -i --json '{"title":"Utility bill","content":"Electricity bill for 12 Harbour Road."}' localhost:8000/clients/<id>/documents`; `curl localhost:8000/clients/<id>/documents` |
-| TASK-004 | _API docs + seed_ | |
+| TASK-004 | `/docs` + `/openapi.json` (OpenAPI 3.1) with examples and each endpoint's problem+json errors; [`docs/api.md`](docs/api.md) reference; `make seed` loads the golden dataset through the API (idempotent) | Quick start: `make up && make seed`, open `localhost:8000/docs`; run `make seed` again → nothing created |
 | TASK-006–011 | _Search: clients, documents, eval, concept map, semantic_ | |
 | TASK-013–015 | _Summaries (extractive, Groq), enrichment tags_ | |
 | TASK-017–020 | _Vercel spike, API key, deploy, submission_ | |
@@ -98,3 +112,5 @@ Full reasoning and revisit triggers in [`docs/decision-log.md`](docs/decision-lo
 | Same `make test-db` (compose throwaway Postgres) locally and in CI (D-025) | One code path for the SQL lane; never touches dev data |
 | Strict JSON content type kept (D-026) | Don't guess body formats; FastAPI's CSRF-safe default |
 | Email checked by `email-validator`, stored as submitted, unique on `lower(email)` (D-027) | Contract returns the email as typed; well-tested rules instead of a regex |
+| `make seed` goes through the public API; a `409` skips the client and its documents (D-029) | Exercises real validation; re-runs create nothing; only Docker needed |
+| OpenAPI shows the real problem+json errors, examples from the golden data (D-030) | `/docs` is a deliverable; FastAPI's default 422 shape is never sent |

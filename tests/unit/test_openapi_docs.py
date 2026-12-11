@@ -1,0 +1,111 @@
+"""`/docs` and `/openapi.json` explain the API on their own (PRD 001 story 14, TASK-004).
+
+A reviewer opening Swagger UI should see every endpoint with an example and every error it can
+answer, in the problem+json shape the API really sends.
+"""
+
+import json
+from pathlib import Path
+
+import pytest
+from openapi_spec_validator import validate
+
+GOLDEN = Path(__file__).parents[2] / "evals" / "datasets" / "search_golden.json"
+
+# Every endpoint and the error statuses it can really answer (500 is possible everywhere).
+EXPECTED_ERRORS = {
+    ("post", "/clients"): {"409", "422", "500", "503"},
+    ("get", "/clients/{client_id}"): {"404", "500", "503"},
+    ("post", "/clients/{client_id}/documents"): {"404", "422", "500", "503"},
+    ("get", "/clients/{client_id}/documents"): {"404", "500", "503"},
+    ("get", "/documents/{document_id}"): {"404", "500", "503"},
+    ("get", "/health"): {"500", "503"},
+}
+
+
+@pytest.fixture
+async def spec(api) -> dict:
+    response = await api.get("/openapi.json")
+    assert response.status_code == 200
+    return response.json()
+
+
+def _operation(spec: dict, method: str, path: str) -> dict:
+    return spec["paths"][path][method]
+
+
+def _success(operation: dict) -> dict:
+    return next(body for status, body in operation["responses"].items() if status.startswith("2"))
+
+
+async def test_openapi_document_is_valid_openapi_3_1(spec):
+    assert spec["openapi"].startswith("3.1")
+    validate(spec)
+
+
+async def test_openapi_describes_the_service(spec):
+    info = spec["info"]
+    assert info["title"] == "Nevis search API"
+    assert "problem+json" in info["description"]
+    assert {tag["name"] for tag in spec["tags"]} == {"clients", "documents", "health"}
+    assert all(tag["description"] for tag in spec["tags"])
+
+
+async def test_openapi_lists_exactly_the_endpoints(spec):
+    operations = {(method, path) for path, methods in spec["paths"].items() for method in methods}
+    assert operations == set(EXPECTED_ERRORS)
+
+
+@pytest.mark.parametrize(("method", "path"), sorted(EXPECTED_ERRORS))
+async def test_each_endpoint_declares_its_errors_as_problem_json(spec, method, path):
+    operation = _operation(spec, method, path)
+    errors = {status for status in operation["responses"] if status[0] in "45"}
+
+    assert errors == EXPECTED_ERRORS[(method, path)]
+    for status in errors:
+        content = operation["responses"][status]["content"]
+        assert set(content) == {"application/problem+json"}, status
+        assert content["application/problem+json"]["schema"] == {
+            "$ref": "#/components/schemas/Problem"
+        }
+        assert content["application/problem+json"]["example"]["status"] == int(status)
+
+
+@pytest.mark.parametrize(("method", "path"), sorted(EXPECTED_ERRORS))
+async def test_each_endpoint_has_a_summary_tag_and_success_example(spec, method, path):
+    operation = _operation(spec, method, path)
+
+    assert operation["summary"]
+    assert operation["tags"]
+    assert "example" in _success(operation)["content"]["application/json"]
+
+
+async def test_framework_validation_error_schema_is_not_advertised(spec):
+    # Every 422 is our problem+json; FastAPI's default {detail: [...]} shape is never sent.
+    assert "HTTPValidationError" not in spec["components"]["schemas"]
+    assert "ValidationError" not in spec["components"]["schemas"]
+
+
+async def test_request_examples_are_the_brief_examples_from_the_golden_dataset(spec):
+    golden = json.loads(GOLDEN.read_text())
+    john = next(c for c in golden["clients"] if c["key"] == "john_doe")
+    bill = next(d for d in golden["documents"] if d["key"] == "jd_utility")
+
+    client_example = _request_example(_operation(spec, "post", "/clients"), "john_doe")
+    document_example = _request_example(
+        _operation(spec, "post", "/clients/{client_id}/documents"), "jd_utility"
+    )
+
+    assert client_example == {k: v for k, v in john.items() if k != "key"}
+    assert document_example == {"title": bill["title"], "content": bill["content"]}
+
+
+def _request_example(operation: dict, name: str) -> dict:
+    return operation["requestBody"]["content"]["application/json"]["examples"][name]["value"]
+
+
+async def test_swagger_ui_is_served(api):
+    response = await api.get("/docs")
+
+    assert response.status_code == 200
+    assert "swagger-ui" in response.text

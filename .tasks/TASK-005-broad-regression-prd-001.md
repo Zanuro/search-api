@@ -37,7 +37,7 @@ Final regression gate for PRD 001. No new code. Run the full gate plus runtime a
 - [x] TASK-001
 - [x] TASK-002
 - [x] TASK-003
-- [ ] TASK-004
+- [x] TASK-004
 
 ## User stories addressed
 - User stories #13, #16, #21 (consolidated regression gate)

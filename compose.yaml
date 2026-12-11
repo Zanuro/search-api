@@ -39,6 +39,24 @@ services:
       timeout: 3s
       retries: 30
 
+  # `make seed`: posts the golden dataset to the running `api` (same runtime image, no extra deps).
+  seed:
+    image: search-api:runtime
+    command:
+      - python
+      - -m
+      - search_api.seed
+      - --api-url
+      - http://api:8000
+      - --dataset
+      - /data/search_golden.json
+    volumes:
+      - ./evals/datasets:/data:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    profiles: ["seed"]
+
   # Throwaway Postgres for `make test-db`: own port, data on tmpfs, removed after the run.
   testdb:
     image: pgvector/pgvector:pg17

@@ -8,7 +8,7 @@ from typing import cast
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from starlette.exceptions import HTTPException
 
 from search_api.domain.errors import (
@@ -29,11 +29,38 @@ class FieldError(BaseModel):
 
 
 class Problem(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
     type: str = "about:blank"
     title: str
     status: int
     detail: str
     errors: list[FieldError] | None = None
+
+
+# The fixed bodies the handlers send; /openapi.json shows these same objects (web/openapi.py).
+INVALID_REQUEST = Problem(
+    title="Invalid request", status=422, detail="The request has invalid or missing fields."
+)
+CLIENT_NOT_FOUND = Problem(
+    title="Client not found", status=404, detail="No client exists with this id."
+)
+DOCUMENT_NOT_FOUND = Problem(
+    title="Document not found", status=404, detail="No document exists with this id."
+)
+DUPLICATE_EMAIL = Problem(
+    title="Duplicate email", status=409, detail="A client with this email already exists."
+)
+DATABASE_UNAVAILABLE = Problem(
+    title="Service unavailable",
+    status=503,
+    detail="The database is unavailable. Try again shortly.",
+)
+INTERNAL_ERROR = Problem(
+    title="Internal server error",
+    status=500,
+    detail="Something went wrong on our side. Try again later.",
+)
 
 
 def problem_response(problem: Problem, headers: Mapping[str, str] | None = None) -> JSONResponse:
@@ -59,14 +86,7 @@ async def _validation_problem(_: Request, exc: Exception) -> JSONResponse:
         FieldError(field=_field_name(error["loc"], error["type"]), message=error["msg"])
         for error in validation_errors
     ]
-    return problem_response(
-        Problem(
-            title="Invalid request",
-            status=422,
-            detail="The request has invalid or missing fields.",
-            errors=errors,
-        )
-    )
+    return problem_response(INVALID_REQUEST.model_copy(update={"errors": errors}))
 
 
 async def _database_unavailable_problem(request: Request, exc: Exception) -> JSONResponse:
@@ -76,35 +96,19 @@ async def _database_unavailable_problem(request: Request, exc: Exception) -> JSO
         request.url.path,
         type(exc.__cause__).__name__ if exc.__cause__ else "unknown cause",
     )
-    return problem_response(
-        Problem(
-            title="Service unavailable",
-            status=503,
-            detail="The database is unavailable. Try again shortly.",
-        )
-    )
+    return problem_response(DATABASE_UNAVAILABLE)
 
 
 async def _duplicate_email_problem(_: Request, __: Exception) -> JSONResponse:
-    return problem_response(
-        Problem(
-            title="Duplicate email",
-            status=409,
-            detail="A client with this email already exists.",
-        )
-    )
+    return problem_response(DUPLICATE_EMAIL)
 
 
 async def _client_not_found_problem(_: Request, __: Exception) -> JSONResponse:
-    return problem_response(
-        Problem(title="Client not found", status=404, detail="No client exists with this id.")
-    )
+    return problem_response(CLIENT_NOT_FOUND)
 
 
 async def _document_not_found_problem(_: Request, __: Exception) -> JSONResponse:
-    return problem_response(
-        Problem(title="Document not found", status=404, detail="No document exists with this id.")
-    )
+    return problem_response(DOCUMENT_NOT_FOUND)
 
 
 async def _http_exception_problem(_: Request, exc: Exception) -> JSONResponse:
@@ -125,13 +129,7 @@ async def _unexpected_error_problem(request: Request, exc: Exception) -> JSONRes
     # The client gets a generic body. The traceback goes to the server log only: Starlette
     # re-raises after this response and uvicorn logs it, so it is not repeated here.
     logger.error("unexpected %s during %s %s", type(exc).__name__, request.method, request.url.path)
-    return problem_response(
-        Problem(
-            title="Internal server error",
-            status=500,
-            detail="Something went wrong on our side. Try again later.",
-        )
-    )
+    return problem_response(INTERNAL_ERROR)
 
 
 def install_problem_handlers(app: FastAPI) -> None:

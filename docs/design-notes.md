@@ -74,3 +74,19 @@ architectural weight also get an ADR in [`adr/`](adr/).
 - **No new error type for the client**: a missing client on any document endpoint is the existing
   `ClientNotFound` → `404 Client not found`; a missing document is `DocumentNotFound` →
   `404 Document not found`.
+
+## TASK-004 — API docs and seed (PRD 001)
+
+- **`Problem` constants** (`CLIENT_NOT_FOUND`, `DUPLICATE_EMAIL`, … in `web/problems.py`, frozen)
+  are used by both the exception handlers and the OpenAPI examples. `422` bodies are
+  `INVALID_REQUEST.model_copy(update={"errors": …})`.
+- **OpenAPI helpers** (`web/openapi.py`): `problem_responses(*problems)`,
+  `success_response(status, description, example)`, `request_examples(name, value)`; routers list
+  their own statuses explicitly so a reader sees each endpoint's contract next to it. The pure
+  `finalize_openapi(document)` is the only place that reshapes FastAPI's output (D-030).
+- **The seed's port is `httpx.AsyncClient`**: production passes a client with a base URL; unit
+  tests pass one over `httpx.ASGITransport` to the real app with in-memory adapters (the strongest
+  Fake: the real API), and `httpx.MockTransport` for connection errors, `503` and malformed `201`
+  bodies. No hand-written HTTP Protocol: the transport is already the seam.
+- **`httpx` is now a runtime dependency** (the seed runs inside the runtime image).
+- **Seed output is keys and ids only** — no emails or document text, so it is safe to paste.

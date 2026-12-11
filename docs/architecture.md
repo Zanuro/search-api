@@ -36,7 +36,8 @@ src/search_api/
   embeddings/          port, fastembed adapter, fake
   summaries/           port, groq adapter, extractive adapter, fake
   db/                  pool, migration runner, database probe (/health)
-  web/                 app factory, routers, problem+json handlers, auth
+  web/                 app factory, routers, problem+json handlers, OpenAPI docs, auth
+  seed.py              `make seed`: golden dataset → public API (python -m search_api.seed)
 migrations/            NNNN_*.sql
 evals/                 datasets + harness (make eval)
 ```

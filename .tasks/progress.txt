@@ -71,3 +71,19 @@
   Unit tests that swap a Fake use `tests/unit/wiring.py::make_app` (replaces direct create_app calls).
 - OpenAPI still lacks the problem responses (404/409/422/503) → TASK-004. Search will need
   tsvector/chunk columns on `documents` (PRD 002) — new migration, not an edit of 0003.
+
+## 2026-12-11 — TASK-004 API docs, seed data, README Quick start (done)
+- `web/openapi.py`: title "Nevis search API", description, tag descriptions, golden-data examples
+  (`john_doe`, `jd_utility`; test pins them to search_golden.json), `problem_responses(*Problem)`,
+  `success_response`, `request_examples`. `install_openapi(app)` wraps `app.openapi` (FastAPI's
+  documented hook; 0.167 regenerates when routes change, so presetting `openapi_schema` does NOT
+  work) and `finalize_openapi` moves error schemas to application/problem+json and drops the
+  default 422/HTTPValidationError (D-030). New routes: pass `summary=`, a docstring and
+  `responses={**success_response(...), **problem_responses(...)}`; tests/unit/test_openapi_docs.py
+  has an EXPECTED_ERRORS map per endpoint — add new endpoints (e.g. /search) there.
+- `web/problems.py` now has frozen `Problem` constants shared by handlers and docs.
+- `search_api/seed.py` + `make seed` (= `make up` + compose profile `seed`, runtime image, dataset
+  mounted at /data). 409 → client skipped with its documents (D-029). httpx is a runtime dep now.
+  When TASK-018 adds X-API-Key, the seed must send it (compose `seed` env + AsyncClient headers).
+- `docs/api.md` is the Markdown reference — extend it with /search in PRD 002.
+- openapi-spec-validator (dev) validates /openapi.json as 3.1 in the unit lane.

@@ -1,9 +1,25 @@
 """Document endpoints. No business logic: validate, call the service, shape the response."""
 
-from fastapi import APIRouter, Response, status
+from typing import Annotated
+
+from fastapi import APIRouter, Body, Response, status
 
 from search_api.documents.service import DocumentService
 from search_api.domain.documents import Document, DocumentCreate
+from search_api.web.openapi import (
+    DOCUMENT_CREATE_EXAMPLE,
+    DOCUMENT_EXAMPLE,
+    INVALID_REQUEST_EXAMPLE,
+    problem_responses,
+    request_examples,
+    success_response,
+)
+from search_api.web.problems import (
+    CLIENT_NOT_FOUND,
+    DATABASE_UNAVAILABLE,
+    DOCUMENT_NOT_FOUND,
+    INTERNAL_ERROR,
+)
 
 
 def build_documents_router(service: DocumentService) -> APIRouter:
@@ -14,18 +30,53 @@ def build_documents_router(service: DocumentService) -> APIRouter:
         "/clients/{client_id}/documents",
         status_code=status.HTTP_201_CREATED,
         response_model=Document,
+        summary="Add a document to a client",
+        responses={
+            **success_response(201, "Created; `Location: /documents/{id}`.", DOCUMENT_EXAMPLE),
+            **problem_responses(
+                CLIENT_NOT_FOUND, INVALID_REQUEST_EXAMPLE, DATABASE_UNAVAILABLE, INTERNAL_ERROR
+            ),
+        },
     )
-    async def create_document(client_id: str, body: DocumentCreate, response: Response) -> Document:
+    async def create_document(
+        client_id: str,
+        body: Annotated[
+            DocumentCreate,
+            Body(openapi_examples=request_examples("jd_utility", DOCUMENT_CREATE_EXAMPLE)),
+        ],
+        response: Response,
+    ) -> Document:
+        """`title` is trimmed, 1-300 chars. `content` must not be blank, ≤ 100,000 chars, and is
+        stored exactly as sent. An unknown or malformed client id is a `404`."""
         document = await service.create(client_id, body)
         response.headers["Location"] = f"/documents/{document.id}"
         return document
 
-    @router.get("/documents/{document_id}", response_model=Document)
+    @router.get(
+        "/documents/{document_id}",
+        response_model=Document,
+        summary="Get a document",
+        responses={
+            **success_response(200, "The document.", DOCUMENT_EXAMPLE),
+            **problem_responses(DOCUMENT_NOT_FOUND, DATABASE_UNAVAILABLE, INTERNAL_ERROR),
+        },
+    )
     async def get_document(document_id: str) -> Document:
+        """An unknown or malformed id is a `404`."""
         return await service.get(document_id)
 
-    @router.get("/clients/{client_id}/documents", response_model=list[Document])
+    @router.get(
+        "/clients/{client_id}/documents",
+        response_model=list[Document],
+        summary="List a client's documents",
+        responses={
+            **success_response(200, "Newest first; `[]` when none.", [DOCUMENT_EXAMPLE]),
+            **problem_responses(CLIENT_NOT_FOUND, DATABASE_UNAVAILABLE, INTERNAL_ERROR),
+        },
+    )
     async def list_client_documents(client_id: str) -> list[Document]:
+        """Newest first (`created_at` descending). An unknown or malformed client id is a
+        `404`."""
         return await service.list_for_client(client_id)
 
     return router
