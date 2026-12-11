@@ -129,3 +129,16 @@ architectural weight also get an ADR in [`adr/`](adr/).
   Fake's `all([])` matched every client and Postgres had no anchor).
 - **EXPLAIN** needs `VACUUM` after a bulk load: until the GIN pending list is flushed the planner
   prices the trigram indexes above a seq scan (130 ms vs 0.1 ms on 20k rows).
+
+## TASK-009 — search eval harness (PRD 002)
+
+- **Harness in `src/`, data in `evals/`.** `search_api/evals/` is typed and linted like the API
+  (pure `metrics`, I/O in `runner`/`report`/`__main__`); `evals/datasets/` keeps only the JSON.
+- **`limit=100` per query**, so a relevant item at rank 25 still shows its rank instead of `—`;
+  the JSON keeps the top 10 keys, the markdown table the top 5.
+- **Unknown hits** (an id the seed did not create) appear as `unknown:<id>` rather than being
+  dropped, so a leak from another fixture is visible in the report; a fresh database means none.
+- **Same-day re-runs overwrite** `<date>-search.*`; commit the report you want to keep (label it
+  with `EVAL_LABEL`). `SCOPE_TARGETS` in `evals/report.py` mirrors `docs/SCOPE.md` by hand.
+- **CLI tests on real Postgres** call `main()` in a thread (`asyncio.to_thread`): it owns an
+  event loop via `asyncio.run`.

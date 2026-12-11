@@ -75,6 +75,24 @@ services:
       retries: 30
     profiles: ["testdb"]
 
+  # Throwaway Postgres for `make eval`: recreated empty for every run, data on tmpfs, removed after.
+  evaldb:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: search
+      POSTGRES_PASSWORD: search
+      POSTGRES_DB: search_eval
+    ports:
+      - "${SEARCH_API_EVAL_DB_PORT:-55434}:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U search -d search_eval"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+    profiles: ["eval"]
+
   # Green gate (check + unit tests) in a clean container: `make docker-test`.
   test:
     build:

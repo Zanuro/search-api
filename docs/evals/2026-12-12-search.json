@@ -1,0 +1,476 @@
+{
+  "day": "2026-12-12",
+  "label": "baseline: lexical only (clients TASK-007, documents TASK-008)",
+  "dataset": "evals/datasets/search_golden.json",
+  "dataset_version": 1,
+  "targets": [
+    {
+      "metric": "document_recall_at_5",
+      "label": "Document recall@5",
+      "minimum": 0.9,
+      "actual": 0.16666666666666666,
+      "met": false
+    },
+    {
+      "metric": "mrr",
+      "label": "MRR",
+      "minimum": 0.7,
+      "actual": 0.5588235294117647,
+      "met": false
+    },
+    {
+      "metric": "client_top_1",
+      "label": "Client top-1 accuracy",
+      "minimum": 0.9,
+      "actual": 0.8571428571428571,
+      "met": false
+    }
+  ],
+  "summary": {
+    "queries": 18,
+    "queries_passed": 11,
+    "document_recall_at_5": 0.16666666666666666,
+    "mrr": 0.5588235294117647,
+    "client_top_1": 0.8571428571428571
+  },
+  "results": [
+    {
+      "id": "brief-client",
+      "q": "NevisWealth",
+      "kind": "client",
+      "top": [
+        "john_doe"
+      ],
+      "ranks": {
+        "john_doe": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "john_doe"
+          ],
+          "passed": true
+        }
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "brief-doc",
+      "q": "address proof",
+      "kind": "document",
+      "top": [],
+      "ranks": {
+        "jd_utility": null,
+        "mg_water": null,
+        "mg_bank": null,
+        "lo_lease": null
+      },
+      "checks": [
+        {
+          "name": "expect_any_top5",
+          "expected": [
+            "jd_utility",
+            "mg_water",
+            "mg_bank",
+            "lo_lease"
+          ],
+          "passed": false
+        },
+        {
+          "name": "expect_top3_include",
+          "expected": [
+            "jd_utility"
+          ],
+          "passed": false
+        }
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0.0,
+      "passed": false
+    },
+    {
+      "id": "client-email-fragment",
+      "q": "tanaka-family-office",
+      "kind": "client",
+      "top": [
+        "akira_tanaka"
+      ],
+      "ranks": {
+        "akira_tanaka": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "akira_tanaka"
+          ],
+          "passed": true
+        }
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "client-full-name",
+      "q": "Jane Doe",
+      "kind": "client",
+      "top": [
+        "jane_doe",
+        "john_doe"
+      ],
+      "ranks": {
+        "jane_doe": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "jane_doe"
+          ],
+          "passed": true
+        }
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "client-typo",
+      "q": "Jon Doe",
+      "kind": "client",
+      "top": [
+        "john_doe",
+        "jane_doe"
+      ],
+      "ranks": {
+        "john_doe": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "john_doe"
+          ],
+          "passed": true
+        }
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "client-accent-insensitive",
+      "q": "maria garcia",
+      "kind": "client",
+      "top": [
+        "maria_garcia"
+      ],
+      "ranks": {
+        "maria_garcia": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "maria_garcia"
+          ],
+          "passed": true
+        }
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "client-description",
+      "q": "vineyard",
+      "kind": "client",
+      "top": [
+        "sr_sale",
+        "sofia_rossi",
+        "sr_inheritance"
+      ],
+      "ranks": {
+        "sofia_rossi": 2
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "sofia_rossi"
+          ],
+          "passed": true
+        }
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 0.5,
+      "passed": true
+    },
+    {
+      "id": "client-last-name-shared",
+      "q": "Doe",
+      "kind": "client",
+      "top": [
+        "jane_doe",
+        "john_doe",
+        "jd_passport",
+        "jd_utility"
+      ],
+      "ranks": {
+        "john_doe": 2,
+        "jane_doe": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "john_doe",
+            "jane_doe"
+          ],
+          "passed": true
+        }
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "doc-proof-of-residence",
+      "q": "proof of residence",
+      "kind": "document",
+      "top": [],
+      "ranks": {
+        "jd_utility": null,
+        "mg_water": null,
+        "mg_bank": null,
+        "lo_lease": null
+      },
+      "checks": [
+        {
+          "name": "expect_any_top5",
+          "expected": [
+            "jd_utility",
+            "mg_water",
+            "mg_bank",
+            "lo_lease"
+          ],
+          "passed": false
+        }
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0.0,
+      "passed": false
+    },
+    {
+      "id": "doc-identity",
+      "q": "identity document",
+      "kind": "document",
+      "top": [],
+      "ranks": {
+        "jd_passport": null,
+        "nw_driving": null
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "jd_passport",
+            "nw_driving"
+          ],
+          "passed": false
+        }
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0.0,
+      "passed": false
+    },
+    {
+      "id": "doc-income",
+      "q": "proof of income",
+      "kind": "document",
+      "top": [],
+      "ranks": {
+        "eb_payslip": null,
+        "mg_tax": null,
+        "jn_pension": null
+      },
+      "checks": [
+        {
+          "name": "expect_any_top5",
+          "expected": [
+            "eb_payslip",
+            "mg_tax",
+            "jn_pension"
+          ],
+          "passed": false
+        }
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0.0,
+      "passed": false
+    },
+    {
+      "id": "doc-source-of-wealth",
+      "q": "source of wealth",
+      "kind": "document",
+      "top": [
+        "sofia_rossi"
+      ],
+      "ranks": {
+        "sr_inheritance": null,
+        "sr_sale": null
+      },
+      "checks": [
+        {
+          "name": "expect_any_top5",
+          "expected": [
+            "sr_inheritance",
+            "sr_sale"
+          ],
+          "passed": false
+        }
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0.0,
+      "passed": false
+    },
+    {
+      "id": "doc-estate",
+      "q": "estate planning",
+      "kind": "document",
+      "top": [
+        "at_meeting",
+        "akira_tanaka"
+      ],
+      "ranks": {
+        "at_meeting": 1,
+        "at_trust": null
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "at_meeting",
+            "at_trust"
+          ],
+          "passed": true
+        }
+      ],
+      "recall_at_5": 0.5,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "doc-paraphrase-stock",
+      "q": "employee shares vesting",
+      "kind": "document",
+      "top": [],
+      "ranks": {
+        "eb_rsu": null
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "eb_rsu"
+          ],
+          "passed": false
+        }
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0.0,
+      "passed": false
+    },
+    {
+      "id": "doc-risk",
+      "q": "risk appetite",
+      "kind": "document",
+      "top": [],
+      "ranks": {
+        "lo_risk": null,
+        "jd_kyc": null
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "lo_risk",
+            "jd_kyc"
+          ],
+          "passed": false
+        }
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0.0,
+      "passed": false
+    },
+    {
+      "id": "doc-exact-keyword",
+      "q": "cap table",
+      "kind": "document",
+      "top": [
+        "nw_cap_table"
+      ],
+      "ranks": {
+        "nw_cap_table": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "nw_cap_table"
+          ],
+          "passed": true
+        }
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "mixed-name-and-docs",
+      "q": "Rossi",
+      "kind": "any",
+      "top": [
+        "sofia_rossi",
+        "sr_inheritance"
+      ],
+      "ranks": {
+        "sofia_rossi": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "sofia_rossi"
+          ],
+          "passed": true
+        }
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "no-match",
+      "q": "quantum chromodynamics",
+      "kind": "any",
+      "top": [],
+      "ranks": {},
+      "checks": [
+        {
+          "name": "expect_empty",
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "recall_at_5": null,
+      "reciprocal_rank": null,
+      "passed": true
+    }
+  ]
+}

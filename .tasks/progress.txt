@@ -168,3 +168,25 @@
 - `' OR '1'='1` now returns 2 golden documents (word `1`), never everything; db odd-input test
   counts clients < 8 and documents < 18 separately.
 - Counts: unit 229, db 97.
+
+## 2026-12-12 — TASK-009 search eval harness: make eval + baseline report (done)
+- New package `src/search_api/evals/` (D-034): `golden.py` (GoldenQuery extra=forbid, EvalDataset
+  extends SeedDataset; refuses unknown keys, duplicate ids, no/conflicting expectations; EvalError),
+  `metrics.py` (pure: recall_at_k, reciprocal_rank, evaluate_query → QueryResult, summarize →
+  EvalSummary), `report.py` (SCOPE_TARGETS mirrored by hand from docs/SCOPE.md, render_markdown,
+  write_report), `runner.py` (run_eval(api, dataset): seed via `seed()`, refuses a non-empty DB,
+  GET /search?limit=100 per query, hits → fixture keys), `__main__.py` (CLI; --database-url
+  required; labelled `eval failed: …` exit 1 for EvalError / DatabaseUnavailable / psycopg.Error).
+- `make eval` (EVAL_LABEL="…"): compose `evaldb` (profile eval, tmpfs, port 55434) recreated
+  per run and removed after; app in process over the real Postgres adapters.
+- Ranks are positions in the mixed list (no `type`). recall@5 = share of the union of expected
+  keys in top 5; MRR over every query with keys; client top-1 = first hit is an expected client.
+- Baseline committed docs/evals/2026-12-12-search.{md,json}: doc recall@5 0.17, MRR 0.56, client
+  top-1 0.86, 11/18 pass. Failing = 7 concept/paraphrase doc queries (address proof, proof of
+  residence, identity document, proof of income, source of wealth, employee shares vesting, risk
+  appetite). `doc-estate` finds at_meeting only (at_trust missing).
+- Finding for tuning (D-033 revisit): `vineyard` puts the sr_sale document (1.0 by max-norm) above
+  Sofia Rossi (description 0.4) → the one client top-1 miss. Not tuned here (baseline first).
+- TASK-010 must commit a new report with before/after vs this baseline (same-day runs overwrite
+  the dated files — use EVAL_LABEL and commit).
+- Counts: unit 272, db 101.
