@@ -12,6 +12,7 @@ from search_api.documents.service import DocumentService
 from search_api.web.clients import build_clients_router
 from search_api.web.documents import build_documents_router
 from search_api.web.health import build_health_router
+from search_api.web.openapi import API_DESCRIPTION, API_TITLE, TAGS, install_openapi
 from search_api.web.problems import install_problem_handlers
 
 Lifespan = Callable[[FastAPI], AbstractAsyncContextManager[None]]
@@ -23,9 +24,16 @@ def create_app(
     database_probe: DatabaseProbe,
     lifespan: Lifespan | None = None,
 ) -> FastAPI:
-    app = FastAPI(title="search-api", version=__version__, lifespan=lifespan)
+    app = FastAPI(
+        title=API_TITLE,
+        description=API_DESCRIPTION,
+        version=__version__,
+        openapi_tags=TAGS,
+        lifespan=lifespan,
+    )
     install_problem_handlers(app)
     app.include_router(build_clients_router(client_service))
     app.include_router(build_documents_router(document_service))
     app.include_router(build_health_router(database_probe))
+    install_openapi(app)
     return app

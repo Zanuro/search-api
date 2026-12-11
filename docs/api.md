@@ -1,0 +1,179 @@
+# API reference
+
+The service stores **clients** and their **documents** for wealth advisors. Interactive docs with
+the same information: `http://localhost:8000/docs` (Swagger UI) and `/openapi.json` (OpenAPI 3.1)
+once the stack runs. The brief's original sketch is in
+[`assignment/openapi-original.yaml`](assignment/openapi-original.yaml); field names and required
+fields match it.
+
+Search (`GET /search`) arrives with PRD 002 and will be documented here.
+
+## Conventions
+
+- **Base URL**: `http://localhost:8000` after `make up`.
+- **Bodies** are JSON sent with `Content-Type: application/json` (`curl --json …`). A form-encoded
+  body (`curl -d`) is a `422` (D-026). Unknown fields are ignored.
+- **Ids** are UUIDv4 strings. A malformed id is a `404`, the same as an unknown one: either way no
+  such resource exists.
+- **Timestamps** (`created_at`) are UTC ISO-8601, e.g. `2026-12-11T09:30:00.123456Z`.
+- **Errors** are always `application/problem+json` (see [Errors](#errors)); never a stack trace.
+
+## Endpoints
+
+| Method | Path | Success | Errors |
+|---|---|---|---|
+| `POST` | `/clients` | `201` Client, `Location: /clients/{id}` | `409`, `422`, `503`, `500` |
+| `GET` | `/clients/{client_id}` | `200` Client | `404`, `503`, `500` |
+| `POST` | `/clients/{client_id}/documents` | `201` Document, `Location: /documents/{id}` | `404`, `422`, `503`, `500` |
+| `GET` | `/clients/{client_id}/documents` | `200` Document[] (newest first) | `404`, `503`, `500` |
+| `GET` | `/documents/{document_id}` | `200` Document | `404`, `503`, `500` |
+| `GET` | `/health` | `200` `{"status":"ok","database":"ok"}` | `503`, `500` |
+
+An unknown path is a `404` problem; a wrong method a `405` problem with an `Allow` header.
+
+### `POST /clients` — create a client
+
+| Field | Type | Rules |
+|---|---|---|
+| `first_name` | string, **required** | trimmed; 1–100 chars |
+| `last_name` | string, **required** | trimmed; 1–100 chars |
+| `email` | string, **required** | valid address (syntax only, no DNS), ≤ 254 chars; unique **ignoring case**; stored and returned as submitted |
+| `description` | string or `null` | ≤ 2,000 chars; default `null` |
+| `social_links` | string[] | ≤ 10 http(s) URLs (each ≤ 2,048 chars), kept verbatim; default `[]` |
+
+Response: the Client — the fields above plus `id` (UUID) and `created_at`.
+
+```bash
+curl -i --json '{
+  "first_name": "John",
+  "last_name": "Doe",
+  "email": "john.doe@neviswealth.com",
+  "description": "Senior partner at Nevis Wealth.",
+  "social_links": ["https://www.linkedin.com/in/john-doe-example"]
+}' localhost:8000/clients
+```
+
+```http
+HTTP/1.1 201 Created
+location: /clients/3f6c2a8e-6d1b-4f0a-9c4e-2b7d5e8a1c90
+content-type: application/json
+
+{"first_name":"John","last_name":"Doe","email":"john.doe@neviswealth.com",
+ "description":"Senior partner at Nevis Wealth.",
+ "social_links":["https://www.linkedin.com/in/john-doe-example"],
+ "id":"3f6c2a8e-6d1b-4f0a-9c4e-2b7d5e8a1c90","created_at":"2026-12-11T09:30:00.123456Z"}
+```
+
+The same email again, in any letter case → `409 Duplicate email`. After `make seed` the address
+above already exists, so this call answers `409`; change the email to try it.
+
+### `GET /clients/{client_id}` — get a client
+
+```bash
+curl -i localhost:8000/clients/$CLIENT_ID   # 200 Client
+curl -i localhost:8000/clients/abc          # 404 Client not found (malformed id)
+```
+
+### `POST /clients/{client_id}/documents` — add a document
+
+| Field | Type | Rules |
+|---|---|---|
+| `title` | string, **required** | trimmed; 1–300 chars |
+| `content` | string, **required** | not blank; ≤ 100,000 chars; stored exactly as sent (no trim) |
+
+Response: the Document — `id`, `client_id`, `title`, `content`, `created_at`. Unknown or
+malformed `client_id` → `404 Client not found`.
+
+```bash
+CLIENT_ID=$(curl -s --json '{"first_name":"Ada","last_name":"Lovelace","email":"ada@example.org"}' \
+  localhost:8000/clients | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+
+curl -i --json '{"title":"Electricity bill March 2024","content":"Utility bill for 12 Main Street."}' \
+  localhost:8000/clients/$CLIENT_ID/documents
+```
+
+```http
+HTTP/1.1 201 Created
+location: /documents/8b1e4d2c-0f3a-4c6e-9a7b-5d2f1e0c3b48
+content-type: application/json
+
+{"title":"Electricity bill March 2024","content":"Utility bill for 12 Main Street.",
+ "id":"8b1e4d2c-0f3a-4c6e-9a7b-5d2f1e0c3b48","client_id":"<CLIENT_ID>",
+ "created_at":"2026-12-11T09:31:00.654321Z"}
+```
+
+### `GET /clients/{client_id}/documents` — list a client's documents
+
+Newest first (`created_at` descending, ties by id); `[]` when the client has none; `404` when the
+client does not exist.
+
+```bash
+curl localhost:8000/clients/$CLIENT_ID/documents
+```
+
+### `GET /documents/{document_id}` — get a document
+
+```bash
+curl -i localhost:8000/documents/$DOCUMENT_ID   # 200 Document; 404 Document not found
+```
+
+### `GET /health` — readiness
+
+`200 {"status":"ok","database":"ok"}` when the database answers; `503` problem when it does not.
+Compose's `api` healthcheck uses it.
+
+```bash
+curl -i localhost:8000/health
+```
+
+## Errors
+
+Every error is an RFC 9457 problem with `Content-Type: application/problem+json` (D-012):
+
+| Field | Meaning |
+|---|---|
+| `type` | Always `about:blank` (the status code says it all) |
+| `title` | Short, stable summary — safe to match on |
+| `status` | The HTTP status, repeated |
+| `detail` | Human-readable explanation |
+| `errors` | `422` only: one `{field, message}` per invalid field |
+
+| Status | `title` | When |
+|---|---|---|
+| `404` | `Client not found` / `Document not found` / `Not Found` | Unknown or malformed id; unknown path |
+| `405` | `Method Not Allowed` | Wrong method (`Allow` header lists the right ones) |
+| `409` | `Duplicate email` | `POST /clients` with an email that exists, ignoring case |
+| `422` | `Invalid request` | Missing/invalid fields, unparseable JSON, or a non-JSON content type |
+| `500` | `Internal server error` | Anything unexpected (logged server-side; generic body) |
+| `503` | `Service unavailable` | The database cannot be reached |
+
+`422` lists every bad field at once. `field` is a dotted path into the body (`social_links.0`), or
+`body` when the body as a whole is unusable:
+
+```bash
+curl -i --json '{"first_name":" ","email":"not-an-email"}' localhost:8000/clients
+```
+
+```http
+HTTP/1.1 422 Unprocessable Entity
+content-type: application/problem+json
+
+{"type":"about:blank","title":"Invalid request","status":422,
+ "detail":"The request has invalid or missing fields.",
+ "errors":[
+   {"field":"first_name","message":"String should have at least 1 character"},
+   {"field":"last_name","message":"Field required"},
+   {"field":"email","message":"Not a valid email address: An email address must have an @-sign."}]}
+```
+
+```bash
+curl -i -d 'first_name=x' localhost:8000/clients   # 422, field "body": not a JSON object
+curl -i localhost:8000/clients/abc                  # 404 Client not found
+curl -i -X DELETE localhost:8000/clients            # 405, Allow: POST
+```
+
+## Demo data
+
+`make seed` posts the golden dataset (`evals/datasets/search_golden.json`: 8 clients, 18
+documents, fictional) through this API and prints each fixture key with its new id. Re-running it
+is safe: a client whose email already exists (`409`) is skipped together with its documents.

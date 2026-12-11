@@ -2,6 +2,19 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## 2026-12-11 — TASK-004 API docs, seed data, README Quick start
+
+`/docs` (Swagger UI) and `/openapi.json` (valid OpenAPI 3.1) now show the service title and
+description, tag descriptions, a summary and examples (the brief's `john_doe` / utility bill) for
+every endpoint, and each endpoint's real error responses as `application/problem+json` with
+example bodies; FastAPI's unused `HTTPValidationError` is gone. `docs/api.md` is the Markdown
+reference (fields, rules, status codes, problem+json shape, curl examples). `make seed` brings the
+stack up and posts the golden dataset (8 clients, 18 documents) through the API, printing fixture
+key → id; a re-run skips existing clients (`409`) with their documents and creates nothing.
+Verify: `make up && make seed` (twice: second run prints `0 clients and 0 documents created; 8
+existing clients skipped.`), open `http://localhost:8000/docs`. Gates: `make check && make test &&
+make docker-test`.
+
 ## 2026-12-11 — TASK-003 documents: create, read, list
 
 `POST /clients/{id}/documents` → `201` with `id, client_id, title, content, created_at` (UTC) and

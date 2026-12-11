@@ -325,3 +325,40 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   (orphans possible under a race or a future delete endpoint).
 - Revisit if: content needs normalisation for search (do it in the search index, not the stored
   text) or create latency matters enough to drop the extra lookup.
+
+### D-029 `make seed` posts the golden dataset through the API, skipping existing clients by `409`
+- Date: 2026-12-11 · Status: accepted · Source: rec (TASK-004)
+- Decision: `python -m search_api.seed` reads `evals/datasets/search_golden.json` into typed
+  models (reusing `ClientCreate`/`DocumentCreate`, so a bad fixture fails before any request) and
+  posts every client and its documents to the public API. A `409` on a client means "already
+  seeded": the client **and its documents** are skipped, so re-runs create nothing. `make seed`
+  runs it in the API's own runtime image (compose profile `seed`, dataset mounted read-only) after
+  `make up`, so reviewers need only Docker. Any other status, an unreachable API or a malformed
+  `201` body stops the run with `seed failed: <fixture>: <status> <problem title>` and exit 1.
+- Why: seeding through the API exercises the real validation, uniqueness and FK paths and keeps
+  one write path; the email is the only natural key the API exposes, and a client's documents are
+  posted right after it, so "client exists ⇒ its documents exist" holds for every completed run.
+- Alternatives: SQL inserts or a DB dump (bypasses validation, ties seed to the schema); a
+  `GET /clients?email=` lookup to top up missing documents (new public endpoint only for the seed);
+  dedupe documents by title (documents have no natural key); run on the host with `uv run` (needs
+  uv; still possible: `uv run python -m search_api.seed`).
+- Revisit if: a run can be interrupted mid-client in practice (then add a lookup and top up), or
+  the API gets an API key (TASK-018: pass it as a header).
+
+### D-030 OpenAPI document describes the real error contract; examples come from the golden data
+- Date: 2026-12-11 · Status: accepted · Source: rec (TASK-004) · Refines: D-012
+- Decision: every route declares its error statuses with the exact `Problem` objects the handlers
+  send (`web/problems.py` constants), served under `application/problem+json`. `web/openapi.py`
+  post-processes FastAPI's generated document through FastAPI's documented `app.openapi` hook:
+  error schemas move from `application/json` to `application/problem+json`, and FastAPI's default
+  `422 HTTPValidationError` is dropped (it is added even to `GET` routes whose `str` ids cannot
+  fail, and its `{detail: [...]}` shape is never sent). Request/response examples are the brief's
+  cases (`john_doe`, `jd_utility`), pinned to the golden dataset by a unit test; the document is
+  validated as OpenAPI 3.1 in the unit lane (`openapi-spec-validator`, dev only).
+- Why: `/docs` is a deliverable reviewers will read; FastAPI's defaults would advertise an error
+  shape and statuses the API never returns. Sharing the `Problem` objects means docs and handlers
+  cannot drift.
+- Alternatives: leave the defaults (wrong docs); a hand-written `openapi.yaml` (drifts from code);
+  subclassing `FastAPI` to override `openapi()` (same effect, more surface).
+- Revisit if: FastAPI gains per-response media types for `model` responses or a switch for the
+  default 422, making the post-processing unnecessary.
