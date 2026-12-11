@@ -90,3 +90,10 @@ architectural weight also get an ADR in [`adr/`](adr/).
   bodies. No hand-written HTTP Protocol: the transport is already the seam.
 - **`httpx` is now a runtime dependency** (the seed runs inside the runtime image).
 - **Seed output is keys and ids only** — no emails or document text, so it is safe to paste.
+
+## TASK-005 — PRD 001 regression gate
+
+- **`make migrate` failure log = primary message + SQLSTATE.** `str(psycopg.Error)` includes the
+  server's `DETAIL` line, which can quote row values (`Key (lower(email))=(…) is duplicated`).
+  The runner logs `exc.diag.message_primary` and `exc.sqlstate`, enough to find the failing
+  statement without customer data in the log.

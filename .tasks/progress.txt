@@ -87,3 +87,16 @@
   When TASK-018 adds X-API-Key, the seed must send it (compose `seed` env + AsyncClient headers).
 - `docs/api.md` is the Markdown reference — extend it with /search in PRD 002.
 - openapi-spec-validator (dev) validates /openapi.json as 3.1 in the unit lane.
+
+## 2026-12-12 — TASK-005 regression gate for PRD 001 (done)
+- All lanes green: check, unit 101, db 26, docker-test; ruff/ty clean at base 7978f8a and HEAD.
+- Runtime re-checked on a throwaway compose project (COMPOSE_PROJECT_NAME=t005, ports 18000/55442,
+  `down -v` after) so `make seed` counts weren't polluted by the dev volume: 8 clients / 18 docs,
+  second seed creates nothing; schema_migrations = 0001–0003.
+- `/health` with db stopped → 503 after ~5 s (pool timeout, D-013 settings) and recovers on restart.
+- Review finding fixed (test-first, tests/db/test_migrations.py): `make migrate` logged
+  `str(psycopg.Error)`, which includes DETAIL with row values (duplicate email). Now logs
+  `diag.message_primary` + SQLSTATE. Rule for new adapters: never log `str(psycopg.Error)`.
+- Deferred (non-blocking, in commit body): no request-body size cap beyond field limits (Vercel
+  caps 4.5 MB; revisit in TASK-019); concurrent `migrate` from 2+ api replicas has no advisory
+  lock (compose runs one); seed partial-run gap already covered by D-029 revisit-if.

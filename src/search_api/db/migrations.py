@@ -95,7 +95,13 @@ def main(settings: Settings | None = None, directory: Path = MIGRATIONS_DIR) -> 
         )
         return 1
     except psycopg.Error as exc:
-        logger.error("migrate: a migration failed and was rolled back: %s", exc)
+        # The primary message and SQLSTATE only: Postgres's DETAIL line can quote row values
+        # (e.g. the duplicated email when a unique index fails), which is customer data.
+        logger.error(
+            "migrate: a migration failed and was rolled back: %s (SQLSTATE %s)",
+            exc.diag.message_primary,
+            exc.sqlstate,
+        )
         return 1
     logger.info("migrate: %d applied %s, schema up to date", len(applied), applied)
     return 0
