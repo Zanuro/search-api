@@ -33,7 +33,20 @@ make db-up          # local Postgres with pgvector/pg_trgm on localhost:55432
 make docker-test    # same gate in a clean container
 ```
 
-`docker compose up` for the full API arrives with TASK-001; `make seed` with TASK-004.
+Run the API (no `.env` or keys needed):
+
+```bash
+make up             # docker compose: db + api on localhost:8000 (api migrates on start)
+curl -i --json '{"first_name":"John","last_name":"Doe","email":"john.doe@neviswealth.com"}' \
+  localhost:8000/clients            # → 201, Location: /clients/{id}
+make db-psql        # select * from clients;
+make down
+```
+
+Bodies must be JSON with `Content-Type: application/json` (`curl --json`, or `-H` with `-d`; D-026).
+Other targets: `make serve` (local uvicorn with reload; `make db-up && make migrate` first),
+`make migrate`, `make test-db` (repository + SQL tests on a throwaway Postgres, port 55433).
+`make seed` arrives with TASK-004.
 
 ## How work happens here
 
@@ -54,7 +67,7 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 |---|---|---|
 | Scaffold | Agentic layer + green skeleton | `make check && make test` |
 | Plan | Brief, scope, decision log, spikes, 4 PRDs, 20 tasks, golden dataset | `make next-task` |
-| TASK-001 | _POST /clients → Postgres via compose_ | |
+| TASK-001 | `POST /clients` → Postgres via compose; migrations; 422/503 problem+json; unit + db test lanes | `make up`, then the curl in Quick start; `make test-db` |
 | TASK-002 | _Validation, problem+json, GET client, /health_ | |
 | TASK-003 | _Documents create/read_ | |
 | TASK-004 | _API docs + seed_ | |
@@ -76,3 +89,5 @@ Full reasoning and revisit triggers in [`docs/decision-log.md`](docs/decision-lo
 | `/search` returns a typed array with `matched_fields`/`matched_terms` (D-010) | Keeps the brief's array contract and explains each hit |
 | problem+json errors, 404/409/422/401/503 (D-012) | "Proper HTTP codes" is an explicit requirement |
 | Vercel + Neon, `X-API-Key` (D-016, D-017) | Owner's choice; free tiers; simplest credential for reviewers |
+| Same `make test-db` (compose throwaway Postgres) locally and in CI (D-025) | One code path for the SQL lane; never touches dev data |
+| Strict JSON content type kept (D-026) | Don't guess body formats; FastAPI's CSRF-safe default |

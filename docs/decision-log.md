@@ -269,3 +269,28 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   reviewer setup weight, more code to test.
 - Revisit if: > ~1M chunks or p95 > 300 ms; per-field relevance tuning needed; the company already
   runs Elastic/OpenSearch.
+
+### D-025 Database test lane runs the same `make test-db` locally and in CI
+- Date: 2026-12-11 · Status: accepted · Source: rec (TASK-001) · Refines: D-015
+- Decision: `make test-db` starts a compose `testdb` service (pgvector/pgvector:pg17, port 55433,
+  data on tmpfs), runs `tests/db`, and removes the container; the CI `db` job runs that same target
+  instead of a GitHub Actions `services: postgres` container. Each test starts from an empty
+  `public` schema and applies the real migrations.
+- Why: one code path for the lane — the image, port and fixture setup CI checks are exactly the
+  ones a developer runs; never touches the dev database on 55432.
+- Alternatives: GitHub `services:` Postgres container (second set of settings to keep in sync,
+  a CI-only branch in the Makefile); testcontainers (extra dependency).
+- Revisit if: CI runners lose Docker Compose, or the lane gets slow enough to want a shared
+  database with per-test transactions.
+
+### D-026 Keep FastAPI's strict JSON Content-Type check
+- Date: 2026-12-11 · Status: accepted · Source: rec (TASK-001)
+- Decision: JSON bodies must be sent as `Content-Type: application/json` (`curl --json …` or
+  `-H 'Content-Type: application/json'`). A body without a JSON content type gets a `422`
+  problem+json; we do not parse form-encoded bodies as JSON.
+- Why: `curl -d` defaults to `application/x-www-form-urlencoded`; treating that as JSON would mean
+  guessing the format, and FastAPI's strict default also blocks content-type-less cross-site
+  requests that skip the CORS preflight.
+- Alternatives: `strict_content_type=False` (only covers a *missing* header, so it would not fix
+  `curl -d` anyway); sniffing every body as JSON (non-standard, surprises clients).
+- Revisit if: reviewers' tooling cannot set a content type.

@@ -1,0 +1,38 @@
+"""Composition root: builds the app and its adapters from Settings.
+
+The only place that chooses between real and Fake adapters (`SEARCH_API_USE_FAKES`).
+"""
+
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from psycopg_pool import AsyncConnectionPool
+
+from search_api.clients.in_memory import InMemoryClientRepository
+from search_api.clients.postgres import PostgresClientRepository
+from search_api.clients.service import ClientService
+from search_api.config import Settings
+from search_api.db.pool import make_pool
+from search_api.web.app import Lifespan, create_app
+
+
+def build_app(settings: Settings) -> FastAPI:
+    if settings.use_fakes:
+        return create_app(ClientService(InMemoryClientRepository()))
+    pool = make_pool(settings.database_url.get_secret_value(), settings.database_timeout_s)
+    return create_app(ClientService(PostgresClientRepository(pool)), lifespan=_pool_lifespan(pool))
+
+
+def create_app_from_env() -> FastAPI:
+    """Uvicorn entry point: `uvicorn search_api.factory:create_app_from_env --factory`."""
+    return build_app(Settings())
+
+
+def _pool_lifespan(pool: AsyncConnectionPool) -> Lifespan:
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
+        async with pool:
+            yield
+
+    return lifespan

@@ -34,7 +34,7 @@ Final regression gate for PRD 001. No new code. Run the full gate plus runtime a
 - Shape modules first with `/python-design-patterns`; follow `.agents/docs/task-verification-playbook.md` for the `Verified:` block.
 
 ## Blocked by
-- [ ] TASK-001
+- [x] TASK-001
 - [ ] TASK-002
 - [ ] TASK-003
 - [ ] TASK-004

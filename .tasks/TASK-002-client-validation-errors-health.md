@@ -31,7 +31,7 @@ PRD 001 § Implementation Contract for clients: field validation (trimmed non-bl
 - Shape modules first with `/python-design-patterns`; follow `.agents/docs/task-verification-playbook.md` for the `Verified:` block.
 
 ## Blocked by
-- [ ] TASK-001
+- [x] TASK-001
 
 ## User stories addressed
 - User stories #2, #4, #5, #6, #7, #16, #17, #18
