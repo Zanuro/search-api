@@ -90,7 +90,7 @@ for malformed requests.
 | Supply an unknown client UUID or a malformed document ID | 404 |
 | POST to the search route | 405 |
 | Verify the seeded John Doe record, then submit that same email again | 409 |
-| Omit q, use whitespace or 201 characters, a bad type, limit 0 or 101 | 432 with field errors |
+| Omit q, use whitespace or 201 characters, a bad type, limit 0 or 101 | 422 with field errors |
 | Submit malformed JSON, missing names, an invalid email or blank content | 422 |
 | Use a 200-character query and limit 100 | Valid request |
 
