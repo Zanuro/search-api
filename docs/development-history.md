@@ -2,6 +2,25 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## 2026-12-12 — TASK-016 Summary regression
+
+On an isolated Compose stack, upload the fictional `jd_utility` bill from the
+[golden dataset](../evals/datasets/search_golden.json) once per configuration.
+All three uploads returned 201.
+
+| Configuration | `summary_source` | Summary check | Tags |
+|---|---|---|---|
+| No key | `extractive` | First three sentences, ending with the due date | `[]` |
+| Live Groq | `llm` | Correct address, $84.20 and 20 April 2024 due date | `utility bill`, `proof of address` |
+| [Groq unreachable](design-notes.md#task-016--simulating-a-groq-outage) | `extractive` | Identical to the no-key summary | `[]` |
+
+Postgres and `GET /documents/{id}` matched the returned summary, source and tags in
+all three cases. Searching for `address proof` returned each stored summary. Only the
+Groq result included `tags` in `matched_fields`.
+
+Repeat with `make check && make test && make docker-test && make test-db` and
+`make test-integration` with `SEARCH_API_GROQ_API_KEY` set.
+
 ## 2026-12-12 — TASK-015 Search document tags
 
 [ADR 0004](adr/0004-search-tags.md) records the decision. A live Groq upload returned
