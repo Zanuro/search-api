@@ -2,6 +2,10 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-054
+
+**2026-12-12 · Recognize employment, wealth and property evidence.** Added employment and property evidence, wealth synonyms, identity plurals and employee equity phrases. [Strict](evals/054-relevance.md) rose from 13 to 18/20, [extended](evals/054-extended.md) from 36 to 39/40, [held-out](evals/054-heldout.md) from 15 to 17/17 and [golden](evals/054-golden.md) stayed 18/18.
+
 ## TASK-053
 
 **2026-12-12 · Search documents by owner and purpose.** Exact client names can narrow both document channels. [Extended](evals/053-extended.md) passed 36/40 from 33, [strict](evals/053-relevance.md) 13/20 from 10. [Golden](evals/053-golden.md) stayed 18/18 and [held-out](evals/053-heldout.md) 15/17.

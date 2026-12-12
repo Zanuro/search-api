@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from search_api.domain.search import QueryExpansion
 from search_api.search.normalizer import fold
 
-CONCEPT_MAP_VERSION = "2026-12-12.2"
+CONCEPT_MAP_VERSION = "2026-12-12.3"
 
 
 @dataclass(frozen=True)
@@ -60,6 +60,8 @@ CONCEPTS: tuple[Concept, ...] = (
             "proof of identity",
             "identity proof",
             "identity document",
+            "identity documents",
+            "identification documents",
             "identification document",
             "proof of id",
             "id document",
@@ -101,6 +103,9 @@ CONCEPTS: tuple[Concept, ...] = (
         name="source of wealth",
         triggers=(
             "source of wealth",
+            "proof of wealth",
+            "wealth evidence",
+            "wealth verification",
             "source of funds",
             "origin of wealth",
             "origin of funds",
@@ -109,11 +114,57 @@ CONCEPTS: tuple[Concept, ...] = (
         ),
         evidence=(
             "certificate of inheritance",
-            "inheritance",
+            "inheritance certificate",
+            "grant of probate",
+            "inheritance proceeds",
             "sale agreement",
             "sale proceeds",
             "gift letter",
             "share sale",
+        ),
+    ),
+    Concept(
+        name="proof of employment",
+        triggers=(
+            "proof of employment",
+            "employment proof",
+            "evidence of employment",
+            "employment verification",
+            "verification of employment",
+            "employment documents",
+        ),
+        evidence=(
+            "payslip",
+            "pay slip",
+            "salary slip",
+            "employment contract",
+            "employment letter",
+            "employment certificate",
+            "contract of employment",
+        ),
+    ),
+    Concept(
+        name="property records",
+        triggers=(
+            "property documents",
+            "property records",
+            "property paperwork",
+            "real estate documents",
+            "real estate records",
+            "real estate paperwork",
+        ),
+        evidence=(
+            "title deed",
+            "land registry",
+            "property deed",
+            "mortgage statement",
+            "property sale",
+            "sale of land",
+            "sale of property",
+            "land transfer",
+            "tenancy agreement",
+            "lease agreement",
+            "rental agreement",
         ),
     ),
     Concept(
@@ -151,7 +202,14 @@ CONCEPTS: tuple[Concept, ...] = (
     ),
     Concept(
         name="equity compensation",
-        triggers=("stock options", "share options", "ipo", "equity compensation"),
+        triggers=(
+            "employee stock options",
+            "employee share options",
+            "stock options",
+            "share options",
+            "ipo",
+            "equity compensation",
+        ),
         evidence=(
             "restricted stock",
             "stock unit",
@@ -236,7 +294,14 @@ def expand(query: str) -> list[QueryExpansion]:
     phrases = dict.fromkeys(
         phrase for concept in matched for phrase in concept.evidence if phrase not in used_triggers
     )
-    return [QueryExpansion(phrase=phrase, context=context) for phrase in phrases]
+    result = [QueryExpansion(phrase=phrase, context=context) for phrase in phrases]
+    # A share sale alone is not property evidence. Require a real-estate term too.
+    if any(c.name == "property records" for c in matched) and "sale agreement" not in phrases:
+        result.extend(
+            QueryExpansion(phrase=term, context=f"{context} sale agreement".strip())
+            for term in ("land", "plot", "property", "house", "apartment")
+        )
+    return result
 
 
 def _occurrences(trigger: list[str], words: list[str]) -> list[int]:

@@ -4,10 +4,10 @@
 Owner follow-up to PRD 006 and TASK-050.
 
 ## Status
-- [x] Todo
+- [ ] Todo
 - [ ] In Progress
-- [ ] Done
+- [x] Done
 
 ## Acceptance criteria
-- [ ] Expand reviewed phrases in one direction, preserve extra terms and evaluate all search sets.
-- [ ] Red-green tests, local and Docker checks, decision and verification notes.
+- [x] Expand reviewed phrases in one direction, preserve extra terms and evaluate all search sets.
+- [x] Red-green tests, local and Docker checks, decision and verification notes.
