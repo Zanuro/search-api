@@ -120,7 +120,7 @@ make eval-embeddings # opt-in embedding model comparison (downloads models, see 
 make eval-judge     # opt in to Opus judging of fictional search and summary cases
 make docker-test    # check + unit tests in a clean container
 make test-playground # Playwright desktop and mobile checks on disposable data
-make record-demos    # record the four browser journeys with FFmpeg
+make record-demos    # record all five browser journeys with FFmpeg
 make test-e2e-local # disposable Docker stack including successful creates and pages
 make test-e2e       # verified reviewer alias, seeded reads and expected rejections
 make test-live      # read-only checks with SEARCH_API_LIVE_URL and SEARCH_API_LIVE_KEY

@@ -1,6 +1,6 @@
 # Assignment demo paths
 
-[Watch the four Playwright recordings](../README.md#demos) or follow the steps below.
+[Watch the five Playwright recordings](../README.md#demos) or follow the steps below.
 
 ## Reproduce the videos
 
@@ -8,7 +8,7 @@ Run `make record-demos` from the repository root with Docker Compose supporting
 `!override`, Make, uv and FFmpeg with libx264. The command installs Chromium,
 seeds a disposable local database and records the real UI and API using a
 temporary key. The recording script adds a pointer and captions. It checks the
-results before replacing the four MP4 files in [demos/](demos/). The temporary
+results before replacing the five MP4 files in [demos/](demos/). The temporary
 database is removed on exit. Generated names and IDs vary between runs.
 
 ## Try the playground
@@ -18,7 +18,8 @@ and enter the private reviewer key. Choose an example or type a query and
 filter by result type. Select a match to read the full record. **View JSON**
 shows the last response, including its status and next cursor.
 
-Three read-only paths show how the search works.
+Start with the [advisor review](demos/advisor-review.mp4) for a 21-second tour.
+The following paths use read-only requests.
 
 1. Choose **address proof** and expand **Why this matched** on the electricity bill.
    The highlighted passage shows which terms matched.

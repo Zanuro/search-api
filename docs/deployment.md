@@ -140,8 +140,8 @@ Production has served API **0.4.0** (`info.version` in
 [`/openapi.json`](https://nevis-search-api.vercel.app/openapi.json)) since 2026-12-12. It was
 deployed with `make deploy` from a clean checkout of `main` after TASK-048. The release:
 
-- applied `0010_rate_limit_windows`, the per-key budget table (D-069). Neon's migration ledger
-  ends at `0010`;
+- applied `0010_rate_limit_windows`, the per-key budget table (D-069). The original
+  0.4.0 release used schema `0010`;
 - turned on the per-key budgets (60 reads a minute, 30 writes an hour) and the 500-document cap
   (D-070). The defaults need no new variables. If a reviewer sample pushes the total over 500,
   uploads answer `409` until some are deleted;
@@ -153,6 +153,11 @@ deployed with `make deploy` from a clean checkout of `main` after TASK-048. The 
 The live smoke tests passed 8/8 after the release. Each `make test-live` run spends 6 of the
 smoke key's 60 reads a minute. Later tasks that change only docs or eval tooling (such as
 TASK-050) need no redeploy.
+
+The subsequent owner search release applied `0011_owner_lookup` on Neon. The
+playground changes in TASK-059 through TASK-062 use that schema unchanged.
+Verify the deployed revision from the Vercel production target’s `commit`
+metadata. The OpenAPI version alone cannot distinguish these releases.
 
 ## Release and rotate
 
