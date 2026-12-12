@@ -177,3 +177,11 @@ architectural weight also get an ADR in [`adr/`](adr/).
   nearest-chunk selection with known vectors. Use `make test-integration` for full inference.
 - Superseding TASK-009's overwrite behaviour, same-day reports get a numeric suffix starting
   at `-2`. The committed pair has the descriptive suffix `-hybrid`.
+
+## TASK-012 — PRD 002 regression
+
+[ADR 0001](adr/0001-hybrid-document-search.md) records the existing D-036 ranking rules.
+The README examples keep every hit in order and omit fields, including generated IDs
+and timestamps. Use `limit=1` to reproduce the single-hit examples for a typo and proof
+of address. The [final report](evals/2026-12-12-search-prd-002.md) separates warm HTTP
+timings from the in-process ranking evaluation.

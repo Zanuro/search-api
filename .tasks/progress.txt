@@ -222,3 +222,10 @@ TASK-011 — semantic channel and hybrid ranking (2026-12-12)
   Repeat eval runs now get numbered filenames. EVAL_OUT_DIR can override docs/evals.
 - Offline Compose, warm p95 7.7 ms, 389 unit, 123 database, 2 real integration, Docker green.
   make test-db and make test-integration share the same throwaway service, run sequentially.
+
+TASK-012 — PRD 002 regression (2026-12-12)
+- Nine README curl/response pairs replayed against a fresh seeded Compose stack.
+  ADR 0001 records the hybrid ranking shipped in TASK-011. No production changes.
+- docs/evals/2026-12-12-search-prd-002.* matched TASK-011 across all 18 queries.
+  Both brief examples first, warm HTTP p95 18.5 ms. All gates green (389 unit,
+  123 database, 2 real-model integration, 389 Docker unit).

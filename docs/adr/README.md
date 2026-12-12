@@ -25,4 +25,4 @@ What gets easier, what gets harder, what we must watch.
 
 ## Index
 
-_No ADRs yet._
+[0001. Combine lexical and semantic document search with reciprocal rank fusion](0001-hybrid-document-search.md) · accepted

@@ -4,8 +4,8 @@ Search API across **clients** and **clients' documents** for wealth advisors (Ne
 assignment). Find a client by a fragment of name, email or company (`NevisWealth` →
 `john.doe@neviswealth.com`) and documents by what they are for (`address proof` → a utility bill).
 
-**Client and document search is live locally.** Try a typo, a purpose or a paraphrase.
-Hybrid search passes [all 18 golden queries](docs/evals/2026-12-12-search-hybrid.md).
+**Client and document search is live locally.** Try the [search examples](#examples).
+Hybrid search passes [all 18 golden queries](docs/evals/2026-12-12-search-prd-002.md).
 
 | Read this | For |
 |---|---|
@@ -60,6 +60,115 @@ make db-psql        # select * from clients; select * from documents;
 
 Bodies must be JSON with `Content-Type: application/json` (`curl --json`, or `-H` with `-d`; D-026).
 
+## Examples
+
+Run `make seed` on a fresh stack to reproduce these searches. Each example shows the
+response from the local API with some fields omitted. The order and values are unchanged.
+All return `200 OK` except the last. See the [API reference](docs/api.md) for all fields.
+
+### Find a client by company
+
+```bash
+curl 'http://localhost:8000/search?q=NevisWealth'
+```
+```json
+[{
+  "type": "client", "score": 0.8, "matched_fields": ["email"],
+  "client": {"first_name": "John", "last_name": "Doe", "email": "john.doe@neviswealth.com"}
+}]
+```
+
+### Find proof of address
+
+The top result shows which evidence matched the request. Remove `limit=1` to see all four.
+
+```bash
+curl 'http://localhost:8000/search?q=address+proof&limit=1'
+```
+```json
+[{
+  "type": "document", "matched_terms": ["utility bill", "electricity bill"],
+  "document": {"title": "Electricity bill March 2024"}
+}]
+```
+
+### Try a typo
+
+```bash
+curl 'http://localhost:8000/search?q=Jon+Doe&limit=1'
+```
+```json
+[{"type": "client", "score": 0.609090912, "client": {"first_name": "John", "last_name": "Doe"}}]
+```
+
+### Omit accents
+
+```bash
+curl 'http://localhost:8000/search?q=maria+garcia'
+```
+```json
+[{"type": "client", "score": 1.0, "client": {"first_name": "María", "last_name": "García"}}]
+```
+
+### Paraphrase a document
+
+Semantic search finds the grant even though the document never says “employee”.
+A semantic match alone leaves `matched_terms` empty.
+
+```bash
+curl 'http://localhost:8000/search?q=employee+shares+vesting'
+```
+```json
+[{"type": "document", "matched_terms": [], "document": {"title": "RSU grant letter"}}]
+```
+
+### See clients and documents together
+
+```bash
+curl 'http://localhost:8000/search?q=Rossi'
+```
+```json
+[
+  {"type": "client", "score": 1.0, "client": {"first_name": "Sofia", "last_name": "Rossi"}},
+  {"type": "document", "score": 0.4, "document": {"title": "Certificate of inheritance"}}
+]
+```
+
+### Filter the same search to documents
+
+```bash
+curl 'http://localhost:8000/search?q=Rossi&type=document'
+```
+```json
+[{"type": "document", "score": 0.4, "document": {"title": "Certificate of inheritance"}}]
+```
+
+### Search for something unrelated
+
+```bash
+curl 'http://localhost:8000/search?q=quantum+chromodynamics'
+```
+```json
+[]
+```
+
+### Send a blank query
+
+An empty `q` returns `422` with `Content-Type: application/problem+json`.
+
+```bash
+curl -i 'http://localhost:8000/search?q='
+```
+```json
+{
+  "type": "about:blank",
+  "title": "Invalid request",
+  "status": 422,
+  "detail": "The request has invalid or missing fields.",
+  "errors": [{"field": "q", "message": "Must not be blank"}]
+}
+```
+
 ## Development
 
 Needs [uv](https://docs.astral.sh/uv/) (Python 3.12 is fetched by uv).
@@ -112,6 +221,7 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 | TASK-009 | `make eval`: the 18 golden queries through the real search on a fresh throwaway Postgres → [`docs/evals/2026-12-12-search.md`](docs/evals/2026-12-12-search.md) (+ `.json`): `docs/SCOPE.md` targets, document recall@5, MRR, client top-1, rank of every expected item, failing expectations. Baseline (lexical only): recall@5 0.17, MRR 0.56, client top-1 0.86, 11/18 pass — the concept and paraphrase queries fail, as planned | `make eval` (Docker + uv; `EVAL_LABEL="…"` names the run) |
 | TASK-010 | Documents by purpose: a curated wealth/KYC concept map expands `address proof`, `proof of income`, `identity document`, `source of wealth`, `risk appetite`, `estate planning` to the evidence documents (`utility bill`, `payslip`, `passport`, …); directional (`utility bill` is not widened), other query words still required; `matched_terms` shows the expansion that hit (migration `0006`). Eval [`docs/evals/2026-12-12-search-concept-map.md`](docs/evals/2026-12-12-search-concept-map.md): recall@5 0.17 → 0.89, MRR 0.56 → 0.91, 17/18 | `make up && make seed`, then `curl -G --data-urlencode "q=address proof" localhost:8000/search` → the electricity bill first with `matched_terms: ["utility bill", "electricity bill"]`; try `proof of income 2023` |
 | TASK-011 | Hybrid document search uses local bge-small embeddings and pgvector (migration `0007`). [Golden evaluation](docs/evals/2026-12-12-search-hybrid.md) reached recall@5 1.00, MRR 0.97 and client top-1 1.00. | After `make seed`, try `curl -G --data-urlencode "q=employee shares vesting" localhost:8000/search`. Run `make reindex` to rebuild stored vectors. |
+| TASK-012 | [PRD 002 regression](docs/evals/2026-12-12-search-prd-002.md) passed 18/18. Both assignment examples rank first. | Run `make seed`, then replay the [nine examples](#examples). Use `make eval` to check ranking. |
 | TASK-013–015 | _Summaries (extractive, Groq), enrichment tags_ | |
 | TASK-017–020 | _Vercel spike, API key, deploy, submission_ | |
 
@@ -140,4 +250,4 @@ Full reasoning and revisit triggers in [`docs/decision-log.md`](docs/decision-lo
 | Documents by English FTS (title weighted over content, accents folded), scores normalised to the best document, merged with clients by score, ties → clients (D-033) | Stemmed, indexed keyword search that is searchable on insert; a name still lists the client before her documents |
 | `make eval` scores the golden queries on the mixed result list, through the in-process API over a fresh throwaway Postgres (D-034) | Measures what the advisor sees, including cross-type burial; every run starts from the same rows and never touches dev data |
 | Concept map: purpose → evidence phrases, directional, other query words kept, evidence at half weight and reported in `matched_terms` (D-035) | `address proof` finds the utility bill (#1); `utility bill` stays precise; recall@5 0.17 → 0.89 |
-| Reciprocal rank fusion with k=60 and a cosine floor of 0.67 (D-036) | The RSU grant matches a paraphrase. Weak similarities drop out. When no document matches both channels, the best document ties a description hit, keeping the client first. |
+| [Reciprocal rank fusion](docs/adr/0001-hybrid-document-search.md) with k=60 and a cosine floor of 0.67 (D-036) | The RSU grant matches a paraphrase. Weak similarities drop out. When no document matches both channels, the best document ties a description hit, keeping the client first. |
