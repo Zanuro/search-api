@@ -734,3 +734,13 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   tags. Grading precision against the search fixture keys would also punish plausible
   hits absent from incomplete relevance labels. Revisit after independent relevance
   labelling or when the examples or supported languages change.
+
+### D-049 Freeze cases and alternate the order of prompt and model comparisons
+
+- Accepted 2026-12-12 for TASK-027. Follow-up to D-048.
+- Compare the two previously recorded prompts on the same twelve new fictional
+  documents and two Groq models. Reverse variant order for the repeat. Count
+  failures, fact checks, tag checks and distractor mentions separately.
+- Tuning the prompt on these examples would turn them into development examples.
+  Independent rules avoid judge variation and miss some valid paraphrases.
+  Revisit the scorer with independently labelled examples before any promotion.

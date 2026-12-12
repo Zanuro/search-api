@@ -275,6 +275,7 @@ make test-db        # repository + SQL tests on a throwaway Postgres (port 55433
 make test-integration  # real embeddings + Postgres, also two fictional Groq uploads if keyed
 make eval           # golden metrics without Groq, even if a key is configured
 make eval EVAL_WITH_TAGS=1  # opt in to sending all 18 fictional documents to Groq
+make eval-holdout   # 96 Groq calls on fictional inputs, consumes quota
 make eval-scorers   # check six extractive summaries locally, no judge or database
 make eval-judge     # opt in to Opus judging of fictional search and summary cases
 make docker-test    # check + unit tests in a clean container
@@ -352,6 +353,7 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 | TASK-024 | [Regression results](docs/development-history.md#task-024) confirm both seed retries, both recovery scenarios, eight hosted checks and all search targets. | Run [the checks](#testing) and [the recovery drill](docs/deployment.md#rehearse-locally). |
 | TASK-025 | [Opus review](docs/evals/2026-12-12-judge.md) of 18 rankings and six summary cases, with separate tag scores when available. | Run `make eval-judge` or opt in to Groq as well with `EVAL_GROQ=1`. |
 | TASK-026 | [Audited search and generation scores](docs/evals/2026-12-12-scorers.md) with real rankings and corrupted controls. | Run `make eval` and `make eval-scorers`. |
+| TASK-027 | [Held-out summary benchmark](docs/evals/2026-12-12-holdout.md) with repeated trials and fixed scorers. | Run `make eval-holdout > report.json` with a Groq key. |
 
 ## Key design decisions
 
@@ -387,3 +389,4 @@ Full reasoning and revisit triggers in [`docs/decision-log.md`](docs/decision-lo
 | [Summarize once during upload](docs/adr/0002-summaries-at-ingest.md) and backfill on upgrade (D-008, D-037) | Document reads and search hits share the same summary immediately, even offline. |
 | [Advisory quality checks](docs/adr/0008-advisory-judge.md) stay outside CI (D-047) | A judge can flag omitted corrections and noisy hits. Its grades vary between runs. |
 | Separate no-match, fact and tag checks from model grades (D-048) | A high average can hide false positives, omitted amounts and incorrect tags. |
+| Freeze expectations before comparing variants (D-049) | Keeps the test separate from the examples that prompted the revision. |

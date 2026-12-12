@@ -2,6 +2,14 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-027
+
+**2026-12-12 · Held-out prompt and model comparison.** All 96 calls completed on 12 unseen fictional documents.
+All variants passed the amount and date checks. The revision reduced distractor
+mentions on both models. See the [benchmark](evals/2026-12-12-holdout.md) for
+limits. Kept the current prompt and model. All 646 unit tests passed locally
+and in Docker, and all four keyed integrations passed.
+
 ## TASK-026
 
 **2026-12-12 · Deterministic scorer audit.** [Results and rerun commands](evals/2026-12-12-scorers.md)

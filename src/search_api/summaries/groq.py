@@ -41,12 +41,19 @@ class _Output(BaseModel, extra="forbid"):
 
 class GroqSummarizer:
     def __init__(
-        self, client: httpx.AsyncClient, api_key: SecretStr, model: str, max_input_chars: int
+        self,
+        client: httpx.AsyncClient,
+        api_key: SecretStr,
+        model: str,
+        max_input_chars: int,
+        *,
+        system_prompt: str = _SYSTEM_PROMPT,
     ) -> None:
         self._client = client
         self._key = api_key
         self._model = model
         self._limit = max_input_chars
+        self._system_prompt = system_prompt
 
     async def summarize(self, content: str) -> SummaryResult:
         user = json.dumps({"document": content[: self._limit]}, ensure_ascii=False)
@@ -57,7 +64,7 @@ class GroqSummarizer:
                 json={
                     "model": self._model,
                     "messages": [
-                        {"role": "system", "content": _SYSTEM_PROMPT},
+                        {"role": "system", "content": self._system_prompt},
                         {"role": "user", "content": user},
                     ],
                     "response_format": {"type": "json_object"},

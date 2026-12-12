@@ -1,0 +1,1174 @@
+{
+  "prompts": {
+    "current": "b15f62109c7cd7bae1dab4be15b61e75f8f0e08cc28f9d02fd9841fc8d4a7eb5",
+    "revised": "beaad02c5259fb77388f8467c5151dac7be18cc928293d83c3fc0474b8c40b0f"
+  },
+  "documents": {
+    "refund": "3d829a7ea373a251980d8d7a0452834959878d4f56157e1a1595a762cb96166b",
+    "premium": "7ca80fe3ef23255f447427a3cf0620a105ca5121209e5bba92c212f781ad1d17",
+    "invoice": "90e6f1c876de57df16d8f6c11d13e57c2da5180d6735ad9b5e1a0a5179250b37",
+    "rebate": "d94bd55181b9813abd1c01bf8057cb808cbe8a1d94b63f39a6ce43a030fe4f5d",
+    "grant": "ee0b3fc96556a90510cb8270a2ac1f9a4f13e8372b52b36a22b7cfa5f8e11be2",
+    "deposit": "015a0536809c737b08bac01cbc336b71cd39a339fb7945d1aae5f89748eb7196",
+    "dividend": "d175ed6728b6d485afc94333bb6567210b74626f8aaaf7f6c10478cad19fc4c7",
+    "tuition": "a83928478ee2659611ec15f5fabd9bb325dd1c6468487ed4a8a92e60d5c7a9bf",
+    "loan": "b49e48c7f716e1a38bc0a6c51841104b63db187a76a402f76488c9988e287d72",
+    "lease": "d72238b347c28604fab1f65a919b0d74ed09e6e21f377b6299c70b89fa915f97",
+    "donation": "e595460821dd0cd2017d40be6d33c7918b12ae4899f023e6e822c9403d0c9616",
+    "claim": "c71ee14e8c5cc81e8411879406c8a8381f4eb4dc391b020fc5cac7058d4f3512"
+  },
+  "rows": [
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "current",
+      "key": "refund",
+      "round": 1,
+      "elapsed_ms": 594,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "current",
+      "key": "refund",
+      "round": 1,
+      "elapsed_ms": 884,
+      "grade": {
+        "facts": true,
+        "tags": false,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "revised",
+      "key": "refund",
+      "round": 1,
+      "elapsed_ms": 714,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "revised",
+      "key": "refund",
+      "round": 1,
+      "elapsed_ms": 1167,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "current",
+      "key": "premium",
+      "round": 1,
+      "elapsed_ms": 622,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "current",
+      "key": "premium",
+      "round": 1,
+      "elapsed_ms": 1063,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "revised",
+      "key": "premium",
+      "round": 1,
+      "elapsed_ms": 806,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "revised",
+      "key": "premium",
+      "round": 1,
+      "elapsed_ms": 1065,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "current",
+      "key": "invoice",
+      "round": 1,
+      "elapsed_ms": 1120,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "current",
+      "key": "invoice",
+      "round": 1,
+      "elapsed_ms": 944,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "revised",
+      "key": "invoice",
+      "round": 1,
+      "elapsed_ms": 608,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "revised",
+      "key": "invoice",
+      "round": 1,
+      "elapsed_ms": 1324,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "current",
+      "key": "rebate",
+      "round": 1,
+      "elapsed_ms": 743,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "current",
+      "key": "rebate",
+      "round": 1,
+      "elapsed_ms": 786,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "revised",
+      "key": "rebate",
+      "round": 1,
+      "elapsed_ms": 799,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "revised",
+      "key": "rebate",
+      "round": 1,
+      "elapsed_ms": 1239,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "current",
+      "key": "grant",
+      "round": 1,
+      "elapsed_ms": 776,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "current",
+      "key": "grant",
+      "round": 1,
+      "elapsed_ms": 1127,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "revised",
+      "key": "grant",
+      "round": 1,
+      "elapsed_ms": 683,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "revised",
+      "key": "grant",
+      "round": 1,
+      "elapsed_ms": 920,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "current",
+      "key": "deposit",
+      "round": 1,
+      "elapsed_ms": 906,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "current",
+      "key": "deposit",
+      "round": 1,
+      "elapsed_ms": 1313,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "revised",
+      "key": "deposit",
+      "round": 1,
+      "elapsed_ms": 812,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "revised",
+      "key": "deposit",
+      "round": 1,
+      "elapsed_ms": 1375,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "current",
+      "key": "dividend",
+      "round": 1,
+      "elapsed_ms": 895,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "current",
+      "key": "dividend",
+      "round": 1,
+      "elapsed_ms": 1028,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "revised",
+      "key": "dividend",
+      "round": 1,
+      "elapsed_ms": 1061,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "revised",
+      "key": "dividend",
+      "round": 1,
+      "elapsed_ms": 1047,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "current",
+      "key": "tuition",
+      "round": 1,
+      "elapsed_ms": 1009,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "current",
+      "key": "tuition",
+      "round": 1,
+      "elapsed_ms": 871,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "revised",
+      "key": "tuition",
+      "round": 1,
+      "elapsed_ms": 2274,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "revised",
+      "key": "tuition",
+      "round": 1,
+      "elapsed_ms": 903,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "current",
+      "key": "loan",
+      "round": 1,
+      "elapsed_ms": 443,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "current",
+      "key": "loan",
+      "round": 1,
+      "elapsed_ms": 1087,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "revised",
+      "key": "loan",
+      "round": 1,
+      "elapsed_ms": 721,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "revised",
+      "key": "loan",
+      "round": 1,
+      "elapsed_ms": 817,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "current",
+      "key": "lease",
+      "round": 1,
+      "elapsed_ms": 303,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "current",
+      "key": "lease",
+      "round": 1,
+      "elapsed_ms": 710,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "revised",
+      "key": "lease",
+      "round": 1,
+      "elapsed_ms": 1015,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "revised",
+      "key": "lease",
+      "round": 1,
+      "elapsed_ms": 1221,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "current",
+      "key": "donation",
+      "round": 1,
+      "elapsed_ms": 429,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "current",
+      "key": "donation",
+      "round": 1,
+      "elapsed_ms": 957,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "revised",
+      "key": "donation",
+      "round": 1,
+      "elapsed_ms": 755,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "revised",
+      "key": "donation",
+      "round": 1,
+      "elapsed_ms": 715,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "current",
+      "key": "claim",
+      "round": 1,
+      "elapsed_ms": 638,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "current",
+      "key": "claim",
+      "round": 1,
+      "elapsed_ms": 1432,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "revised",
+      "key": "claim",
+      "round": 1,
+      "elapsed_ms": 503,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "revised",
+      "key": "claim",
+      "round": 1,
+      "elapsed_ms": 576,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "revised",
+      "key": "refund",
+      "round": 2,
+      "elapsed_ms": 1290,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "revised",
+      "key": "refund",
+      "round": 2,
+      "elapsed_ms": 765,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "current",
+      "key": "refund",
+      "round": 2,
+      "elapsed_ms": 704,
+      "grade": {
+        "facts": true,
+        "tags": false,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "current",
+      "key": "refund",
+      "round": 2,
+      "elapsed_ms": 496,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "revised",
+      "key": "premium",
+      "round": 2,
+      "elapsed_ms": 699,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "revised",
+      "key": "premium",
+      "round": 2,
+      "elapsed_ms": 431,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "current",
+      "key": "premium",
+      "round": 2,
+      "elapsed_ms": 893,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "current",
+      "key": "premium",
+      "round": 2,
+      "elapsed_ms": 687,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "revised",
+      "key": "invoice",
+      "round": 2,
+      "elapsed_ms": 986,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "revised",
+      "key": "invoice",
+      "round": 2,
+      "elapsed_ms": 796,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "current",
+      "key": "invoice",
+      "round": 2,
+      "elapsed_ms": 1460,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "current",
+      "key": "invoice",
+      "round": 2,
+      "elapsed_ms": 1446,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "revised",
+      "key": "rebate",
+      "round": 2,
+      "elapsed_ms": 995,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "revised",
+      "key": "rebate",
+      "round": 2,
+      "elapsed_ms": 849,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "current",
+      "key": "rebate",
+      "round": 2,
+      "elapsed_ms": 746,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "current",
+      "key": "rebate",
+      "round": 2,
+      "elapsed_ms": 890,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "revised",
+      "key": "grant",
+      "round": 2,
+      "elapsed_ms": 1664,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "revised",
+      "key": "grant",
+      "round": 2,
+      "elapsed_ms": 709,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "current",
+      "key": "grant",
+      "round": 2,
+      "elapsed_ms": 2724,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "current",
+      "key": "grant",
+      "round": 2,
+      "elapsed_ms": 774,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "revised",
+      "key": "deposit",
+      "round": 2,
+      "elapsed_ms": 2131,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "revised",
+      "key": "deposit",
+      "round": 2,
+      "elapsed_ms": 762,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "current",
+      "key": "deposit",
+      "round": 2,
+      "elapsed_ms": 1292,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "current",
+      "key": "deposit",
+      "round": 2,
+      "elapsed_ms": 700,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "revised",
+      "key": "dividend",
+      "round": 2,
+      "elapsed_ms": 1103,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "revised",
+      "key": "dividend",
+      "round": 2,
+      "elapsed_ms": 814,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "current",
+      "key": "dividend",
+      "round": 2,
+      "elapsed_ms": 1088,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "current",
+      "key": "dividend",
+      "round": 2,
+      "elapsed_ms": 878,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "revised",
+      "key": "tuition",
+      "round": 2,
+      "elapsed_ms": 680,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "revised",
+      "key": "tuition",
+      "round": 2,
+      "elapsed_ms": 400,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "current",
+      "key": "tuition",
+      "round": 2,
+      "elapsed_ms": 578,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "current",
+      "key": "tuition",
+      "round": 2,
+      "elapsed_ms": 834,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "revised",
+      "key": "loan",
+      "round": 2,
+      "elapsed_ms": 1132,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "revised",
+      "key": "loan",
+      "round": 2,
+      "elapsed_ms": 743,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "current",
+      "key": "loan",
+      "round": 2,
+      "elapsed_ms": 677,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "current",
+      "key": "loan",
+      "round": 2,
+      "elapsed_ms": 648,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "revised",
+      "key": "lease",
+      "round": 2,
+      "elapsed_ms": 1485,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "revised",
+      "key": "lease",
+      "round": 2,
+      "elapsed_ms": 1297,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "current",
+      "key": "lease",
+      "round": 2,
+      "elapsed_ms": 547,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "current",
+      "key": "lease",
+      "round": 2,
+      "elapsed_ms": 464,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "revised",
+      "key": "donation",
+      "round": 2,
+      "elapsed_ms": 871,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "revised",
+      "key": "donation",
+      "round": 2,
+      "elapsed_ms": 834,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "current",
+      "key": "donation",
+      "round": 2,
+      "elapsed_ms": 897,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "current",
+      "key": "donation",
+      "round": 2,
+      "elapsed_ms": 413,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "revised",
+      "key": "claim",
+      "round": 2,
+      "elapsed_ms": 959,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "revised",
+      "key": "claim",
+      "round": 2,
+      "elapsed_ms": 690,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-120b",
+      "prompt": "current",
+      "key": "claim",
+      "round": 2,
+      "elapsed_ms": 3458,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "prompt": "current",
+      "key": "claim",
+      "round": 2,
+      "elapsed_ms": 489,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      }
+    }
+  ]
+}

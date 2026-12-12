@@ -160,3 +160,18 @@ def test_invalid_config_at_startup_names_the_setting_without_a_traceback(monkeyp
     monkeypatch.setenv("SEARCH_API_SUMMARY_TIMEOUT_S", "-1")
     with pytest.raises(SystemExit, match=r"Invalid configuration.*SEARCH_API_SUMMARY_TIMEOUT_S"):
         create_app_from_env()
+
+
+async def test_experiment_prompt_is_scoped_to_its_adapter():
+    seen = []
+
+    def answer(request):
+        seen.append(json.loads(request.content)["messages"][0]["content"])
+        return _completion(json.dumps({"summary": "Summary", "tags": ["bill"]}))
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(answer)) as http:
+        args = (http, SecretStr(_KEY), "model", 100)
+        await GroqSummarizer(*args, system_prompt="Trial").summarize("text")
+        await GroqSummarizer(*args).summarize("text")
+    assert seen[0] == "Trial"
+    assert seen[1].startswith("Summarize the document")
