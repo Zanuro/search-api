@@ -97,10 +97,14 @@ def render_markdown(report: EvalReport) -> str:
 
 
 def write_report(report: EvalReport, directory: Path) -> tuple[Path, Path]:
-    """Writes `<day>-search.md` and `.json` into `directory` (created if missing)."""
+    """Write a dated report pair, numbering repeat runs so prior measurements survive."""
     stem = f"{report.day.isoformat()}-search"
     markdown, data = directory / f"{stem}.md", directory / f"{stem}.json"
+    run = 1
     try:
+        while markdown.exists() or data.exists():
+            run += 1
+            markdown, data = directory / f"{stem}-{run}.md", directory / f"{stem}-{run}.json"
         directory.mkdir(parents=True, exist_ok=True)
         markdown.write_text(render_markdown(report), encoding="utf-8")
         data.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")

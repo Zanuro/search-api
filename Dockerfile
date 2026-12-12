@@ -20,6 +20,12 @@ FROM base AS runtime
 COPY pyproject.toml uv.lock README.md ./
 RUN UV_COMPILE_BYTECODE=1 uv sync --locked --no-dev --no-install-project
 
+# Prime the model cache during the build. The non-root worker only reads it.
+ENV FASTEMBED_CACHE_PATH=/opt/fastembed
+RUN python -c "from fastembed import TextEmbedding; TextEmbedding(model_name='BAAI/bge-small-en-v1.5')" \
+    && chmod -R a+rX /opt/fastembed
+ENV HF_HUB_OFFLINE=1
+
 COPY src ./src
 COPY migrations ./migrations
 RUN uv sync --locked --no-dev \

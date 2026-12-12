@@ -58,7 +58,7 @@ evals/                 golden dataset (seed + eval queries)
 1. Normalise `q` (trim, collapse spaces, length 1–200).
 2. Clients: substring + trigram + description FTS → scored candidates.
 3. Documents: lexical FTS with concept-map expansion ∥ semantic kNN over chunks (best chunk per
-   doc) → RRF (k=60) → relevance floor.
+   doc) → semantic cosine floor 0.67 → RRF (k=60, D-036).
 4. Normalise scores per type, merge, sort, apply `type`/`limit`; attach `matched_fields`,
    `matched_terms`, highlight snippet.
 
@@ -66,7 +66,7 @@ evals/                 golden dataset (seed + eval queries)
 
 | Service | Port | Real adapter | Fake | Needed for |
 |---|---|---|---|---|
-| Embeddings | `Embedder` | fastembed bge-small (in-process ONNX) | hash-based bag-of-words vectors | document create, search |
+| Embeddings | `Embedder` | fastembed bge-small (in-process ONNX) | scripted unit vectors | document create, search, reindex |
 | Summaries | `Summarizer` | Groq `openai/gpt-oss-20b` (OpenAI-compatible) | scripted | document create (optional) |
 | Database | repositories | psycopg 3 async pool | in-memory | everything |
 

@@ -14,3 +14,5 @@ class Settings(BaseSettings):
     database_timeout_s: float = 5.0
     # true → in-memory repositories and Fake adapters: no database, no network.
     use_fakes: bool = False
+    # Database test lane: real Postgres with deterministic vectors.
+    use_fake_embeddings: bool = False

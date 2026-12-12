@@ -15,3 +15,7 @@ class ClientNotFound(Exception):
 
 class DocumentNotFound(Exception):
     """No document has this id, or the id is not a UUID (maps to 404)."""
+
+
+class EmbeddingUnavailable(Exception):
+    """The local model could not produce usable vectors (maps to 503)."""

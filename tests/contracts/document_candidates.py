@@ -61,6 +61,25 @@ class DocumentCandidateRepositoryContract:
             await documents.add(document)
         return stored
 
+    async def test_semantic_search_scores_each_document_by_its_best_chunk(
+        self, documents, candidates, owner
+    ):
+        query = [1.0] + [0.0] * 383
+        close = [0.8, 0.6] + [0.0] * 382
+        grant, bill = make_document(owner), make_document(owner)
+        await documents.add(grant, [("earlier", close), ("Restricted stock units", query)])
+        await documents.add(bill, [("other", close)])
+
+        first, second = await candidates.nearest(query, limit=3)
+
+        assert first.document.id == grant.id
+        assert first.rank == pytest.approx(1.0)
+        assert first.matched_terms == []
+        assert first.highlight == "Restricted stock units"
+        assert second.document.id == bill.id
+        assert second.rank == pytest.approx(0.8)
+        assert await candidates.nearest(query, limit=1) == [first]
+
     async def find(
         self, candidates: DocumentCandidateRepository, query: str
     ) -> dict[str, DocumentCandidate]:

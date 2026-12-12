@@ -16,6 +16,7 @@ from search_api.domain.errors import (
     DatabaseUnavailable,
     DocumentNotFound,
     DuplicateEmail,
+    EmbeddingUnavailable,
 )
 
 PROBLEM_JSON = "application/problem+json"
@@ -55,6 +56,11 @@ DATABASE_UNAVAILABLE = Problem(
     title="Service unavailable",
     status=503,
     detail="The database is unavailable. Try again shortly.",
+)
+EMBEDDING_UNAVAILABLE = Problem(
+    title="Service unavailable",
+    status=503,
+    detail="Document embeddings are unavailable. Try again shortly.",
 )
 INTERNAL_ERROR = Problem(
     title="Internal server error",
@@ -99,6 +105,15 @@ async def _database_unavailable_problem(request: Request, exc: Exception) -> JSO
     return problem_response(DATABASE_UNAVAILABLE)
 
 
+async def _embedding_unavailable_problem(request: Request, exc: Exception) -> JSONResponse:
+    logger.warning(
+        "embeddings unavailable during %s: %s",
+        request.method,
+        type(exc.__cause__).__name__ if exc.__cause__ else "invalid output",
+    )
+    return problem_response(EMBEDDING_UNAVAILABLE)
+
+
 async def _duplicate_email_problem(_: Request, __: Exception) -> JSONResponse:
     return problem_response(DUPLICATE_EMAIL)
 
@@ -136,6 +151,7 @@ def install_problem_handlers(app: FastAPI) -> None:
     app.add_exception_handler(HTTPException, _http_exception_problem)
     app.add_exception_handler(RequestValidationError, _validation_problem)
     app.add_exception_handler(DatabaseUnavailable, _database_unavailable_problem)
+    app.add_exception_handler(EmbeddingUnavailable, _embedding_unavailable_problem)
     app.add_exception_handler(DuplicateEmail, _duplicate_email_problem)
     app.add_exception_handler(ClientNotFound, _client_not_found_problem)
     app.add_exception_handler(DocumentNotFound, _document_not_found_problem)

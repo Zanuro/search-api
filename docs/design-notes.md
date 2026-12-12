@@ -162,3 +162,18 @@ architectural weight also get an ADR in [`adr/`](adr/).
   `ts_rank`, so only orderings with a clear margin are asserted.
 - **Report naming**: same-day `make eval` would overwrite the committed baseline, so this run is
   saved as `docs/evals/2026-12-12-search-concept-map.*` with a hand-written before/after section.
+
+## TASK-011 — semantic retrieval (PRD 002, D-036)
+
+- The factory shares one lazily loaded model across writes and queries. A worker thread
+  loads it under a lock and runs inference. A valid batch has one finite, 384-dimensional
+  unit vector per input. A failed batch returns a sanitised 503 before the insert.
+- Migration `0007` adds a cascading chunk table and cosine HNSW index. A successful insert
+  commits all chunks and the document together. Reindexing replaces one document's chunks
+  per transaction, so retrying is safe. `make reindex` uses the running Compose image and its
+  model. With local uvicorn, use `uv run python -m search_api.reindex`.
+- Only the real-model lanes need weights. The database lane selects deterministic unit
+  vectors via `SEARCH_API_USE_FAKE_EMBEDDINGS=true`. Shared repository tests exercise
+  nearest-chunk selection with known vectors. Use `make test-integration` for full inference.
+- Superseding TASK-009's overwrite behaviour, same-day reports get a numeric suffix starting
+  at `-2`. The committed pair has the descriptive suffix `-hybrid`.

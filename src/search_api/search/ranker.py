@@ -1,6 +1,7 @@
 """Ranking (pure, D-014): retrieval candidates → scored, ordered, capped hits."""
 
 from collections.abc import Sequence
+from uuid import UUID
 
 from search_api.domain.search import (
     LIMIT_DEFAULT,
@@ -25,6 +26,8 @@ SUBSTRING_SCORE = 0.8
 FUZZY_BASE = 0.5
 FUZZY_SPAN = 0.2
 DESCRIPTION_SCORE = 0.4
+RRF_K = 60
+SEMANTIC_FLOOR = 0.67
 
 
 def rank_clients(
@@ -44,20 +47,34 @@ def rank_clients(
     return hits[:limit]
 
 
-def rank_documents(candidates: Sequence[DocumentCandidate]) -> list[DocumentHit]:
-    """Scores normalised to the best candidate (D-011): the best document scores 1.0, the rest
-    their share of its channel rank. Equal scores → newest document first. Each hit reports the
-    terms its candidate matched, concept-map expansions included (D-005)."""
-    best = max((candidate.rank for candidate in candidates), default=0.0)
+def rank_documents(
+    candidates: Sequence[DocumentCandidate], semantic: Sequence[DocumentCandidate] = ()
+) -> list[DocumentHit]:
+    """Reciprocal rank fusion, ties sharing a position. Prefer lexical evidence for display."""
+    scores: dict[UUID, float] = {}
+    evidence: dict[UUID, DocumentCandidate] = {}
+    for channel in (candidates, [c for c in semantic if c.rank >= SEMANTIC_FLOOR]):
+        previous = None
+        position = 0
+        for index, candidate in enumerate(sorted(channel, key=lambda c: -c.rank), 1):
+            if candidate.rank != previous:
+                position, previous = index, candidate.rank
+            key = candidate.document.id
+            evidence.setdefault(key, candidate)
+            scores[key] = scores.get(key, 0.0) + 1 / (RRF_K + position)
+
+    best = max(scores.values(), default=0.0)
+    # Without agreement the best document ties a description match, below identifiers.
+    ceiling = DESCRIPTION_SCORE if best <= 1 / (RRF_K + 1) else 1.0
     hits = [
         DocumentHit(
-            score=candidate.rank / best if best > 0 else 1.0,
+            score=(scores[key] / best) * ceiling,
             matched_fields=[f for f in DOCUMENT_FIELD_ORDER if f in candidate.matched_fields],
             matched_terms=candidate.matched_terms,
             highlight=candidate.highlight,
             document=candidate.document,
         )
-        for candidate in candidates
+        for key, candidate in evidence.items()
     ]
     hits.sort(key=lambda hit: (hit.score, hit.created_at), reverse=True)
     return hits

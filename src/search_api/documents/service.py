@@ -4,15 +4,26 @@ from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from search_api.clients.service import ClientService
-from search_api.documents.repository import DocumentRepository
+from search_api.documents.chunker import chunk
+from search_api.documents.repository import Chunks, DocumentIndex, DocumentRepository
 from search_api.domain.documents import Document, DocumentCreate
 from search_api.domain.errors import DocumentNotFound
+from search_api.embeddings import Embedder
+
+
+async def embed_document(document: Document, embedder: Embedder) -> Chunks:
+    texts = chunk(document.title, document.content)
+    vectors = await embedder.passages(texts)
+    return list(zip(texts, vectors, strict=True))
 
 
 class DocumentService:
-    def __init__(self, repository: DocumentRepository, clients: ClientService) -> None:
+    def __init__(
+        self, repository: DocumentRepository, clients: ClientService, embedder: Embedder
+    ) -> None:
         self._repository = repository
         self._clients = clients
+        self._embedder = embedder
 
     async def create(self, client_id: str, new_document: DocumentCreate) -> Document:
         """Raises ClientNotFound for a malformed or unknown client id."""
@@ -23,7 +34,8 @@ class DocumentService:
             client_id=client.id,
             created_at=datetime.now(UTC),
         )
-        await self._repository.add(document)
+        chunks = await embed_document(document, self._embedder)
+        await self._repository.add(document, chunks)
         return document
 
     async def get(self, document_id: str) -> Document:
@@ -41,3 +53,15 @@ class DocumentService:
         """The client's documents, newest first. Raises ClientNotFound for a bad client id."""
         client = await self._clients.get(client_id)
         return await self._repository.list_for_client(client.id)
+
+
+async def reindex(repository: DocumentIndex, embedder: Embedder) -> int:
+    """One document in memory at a time. Replace each index atomically, after inference."""
+    count = 0
+    for key in await repository.ids():
+        document = await repository.get(key)
+        if document is not None:
+            chunks = await embed_document(document, embedder)
+            await repository.replace_chunks(key, chunks)
+            count += 1
+    return count

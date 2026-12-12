@@ -541,3 +541,34 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   them; the map outgrows a code review → generate candidates offline with an LLM and review them
   in (D-005); RRF (TASK-011) replaces max-normalised scores → re-check `EXPANSION_WEIGHT` on the
   eval.
+
+### D-036 Hybrid document retrieval and cross-type scores
+- Date: 2026-12-12 · Status: accepted · TASK-011 · Refines D-003, D-004, D-011, D-014, D-018,
+  D-033 and D-035.
+- Decision: embed the query and title-prefixed 200-word passages (40-word overlap) with local
+  fastembed `BAAI/bge-small-en-v1.5`. Postgres selects up to 50 nearest passages by cosine
+  distance, keeping the best per document. Python drops semantic similarities below **0.67**.
+  For a purpose with extra context, only lexical matches remain eligible. The lexical channel
+  retains expansion weight 0.5. Each channel contributes `1 / (60 + position)` with positions
+  starting at 1 and equal ranks sharing a position. Divide by the best fused score. If no
+  document has both kinds of evidence, scale all document scores to a maximum of **0.4**,
+  the description tier. Lexical evidence supplies the snippet when available.
+- Why: on the golden passages the closest match to `quantum chromodynamics` scored 0.533,
+  and an unrelated cap table scored 0.637 for `employee shares vesting`. The RSU letter
+  scored 0.756. The floor keeps that letter and leaves the weaker purpose associations to
+  the curated phrases. Without the context check, `proof of income 2023` also returned a
+  pension statement and a driving licence. Unconditional normalisation to 1.0 left Sofia
+  second for `vineyard`. The new maximum ties the sale agreement with her description and
+  the existing client-first tie break puts her first. It also moves `source of wealth`'s
+  certificate to second behind her description.
+- Evidence: [concept map](evals/2026-12-12-search-concept-map.md) →
+  [hybrid](evals/2026-12-12-search-hybrid.md), recall@5 0.89 → 1.00, MRR 0.91 → 0.97,
+  client top-1 0.86 → 1.00 and 17 → 18 passing queries of 18. Both assignment examples
+  still rank first. The model ran with outbound networking disabled. Warm HTTP p95 was
+  7.7 ms on the seed (180 requests, one persistent connection).
+- Alternatives: vector-only missed domain associations in the spike. A weighted sum requires
+  calibrating unrelated lexical and cosine scores. A lower floor admits incidental matches.
+  Keeping all ranking in SQL would make experiments depend on a running database.
+- Revisit if: held-out paraphrases fall below the floor, clients crowd out relevant documents,
+  the model changes, or long documents monopolise the passage pool. The small golden set
+  also informed tuning, so these numbers measure regressions, not generalisation.

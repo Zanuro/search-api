@@ -53,11 +53,12 @@ def build_search_router(service: SearchService) -> APIRouter:
         `john.doe@neviswealth.com`); `0.5`-`0.7` a small typo in the full name or email
         (`Jon Doe`); `0.4` the description has every word of `q`.
 
-        **Documents**: every word of `q` is in the title or the content (English stemming:
-        `tables` finds `table`); title words weigh more. The best document scores `1.0`, the
-        others their share of its relevance. Document hits carry `client_id`, the first 300
-        characters of the content (`content_preview`) and a `highlight` snippet with the matched
-        words in `<mark>` tags.
+        **Documents** use English full-text search (title weighted higher), wealth/KYC
+        expansion and semantic passage matches. Reciprocal rank fusion combines the two lists.
+        The best document scores 1.0 with agreement and 0.4 when no document appears in both.
+        Hits include a 300-character preview and a snippet. Semantic-only hits show the closest
+        passage, with empty `matched_terms`. Document search needs the embedding model (503
+        when unavailable). Client-only search skips the model.
 
         Equal scores list clients first, then the newest."""
         return await service.search(q, type, limit)

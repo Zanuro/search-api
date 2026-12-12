@@ -7,6 +7,7 @@ import pytest
 
 from search_api.domain.errors import DatabaseUnavailable
 from search_api.domain.search import ClientCandidate, DocumentCandidate, QueryExpansion
+from search_api.embeddings.fake import FakeEmbedder
 from tests.unit.wiring import make_app
 
 JOHN = {
@@ -283,6 +284,9 @@ class UnavailableClientCandidates:
 
 
 class UnavailableDocumentCandidates:
+    async def nearest(self, vector, limit):
+        raise DatabaseUnavailable
+
     async def find(
         self, query: str, limit: int, expansions: Sequence[QueryExpansion] = ()
     ) -> list[DocumentCandidate]:
@@ -307,3 +311,38 @@ async def test_database_outage_is_a_503_problem(fakes):
     assert response.status_code == 503
     assert response.headers["content-type"] == "application/problem+json"
     assert response.json()["title"] == "Service unavailable"
+
+
+async def test_new_document_immediately_searchable_by_similar_passage():
+    query = "employee shares vesting"
+    text = "Grant\nRestricted stock units"
+    app = make_app(embedder=FakeEmbedder({query: 2, text: 2}))
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as api:
+        client = (await api.post("/clients", json=JOHN)).json()
+        grant = await add_document(
+            api, client, {"title": "Grant", "content": "Restricted stock units"}
+        )
+        await add_document(api, client, {"title": "Bill", "content": "Water"})
+
+        [hit] = (await api.get("/search", params={"q": query})).json()
+
+    assert hit["document"]["id"] == grant["id"]
+    assert hit["matched_terms"] == []
+    assert hit["highlight"] == "Grant Restricted stock units"
+
+
+async def test_similar_passages_cannot_drop_required_context_from_a_purpose():
+    query = "proof of income 2023"
+    app = make_app(embedder=FakeEmbedder({query: 1}))
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as api:
+        client = (await api.post("/clients", json=JOHN)).json()
+        for year in ["2023", "2024"]:
+            await add_document(api, client, {"title": f"Tax return {year}", "content": "Filed."})
+
+        hits = (await api.get("/search", params={"q": query})).json()
+
+    assert [hit["document"]["title"] for hit in hits] == ["Tax return 2023"]

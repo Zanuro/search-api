@@ -6,7 +6,13 @@ Adapters: `in_memory` (tests, offline) and `postgres`.
 from collections.abc import Sequence
 from typing import Protocol
 
-from search_api.domain.search import ClientCandidate, DocumentCandidate, QueryExpansion
+from search_api.domain.search import (
+    ClientCandidate,
+    DocumentCandidate,
+    DocumentSummary,
+    QueryExpansion,
+)
+from search_api.embeddings import Vector
 
 # Highlight snippets: at most this many fragments of at most this many words (`ts_headline`).
 HIGHLIGHT_MAX_FRAGMENTS = 2
@@ -31,6 +37,10 @@ class ClientCandidateRepository(Protocol):
 
 
 class DocumentCandidateRepository(Protocol):
+    async def nearest(self, vector: Vector, limit: int) -> list[DocumentCandidate]:
+        """Top limit chunks by cosine similarity, keeping only the best per document."""
+        ...
+
     async def find(
         self, query: str, limit: int, expansions: Sequence[QueryExpansion] = ()
     ) -> list[DocumentCandidate]:
@@ -46,3 +56,16 @@ class DocumentCandidateRepository(Protocol):
         words: search operators are never interpreted; letter case and accents are ignored.
         """
         ...
+
+
+def semantic_candidate(
+    document: DocumentSummary, text: str, similarity: float
+) -> DocumentCandidate:
+    # Similar passages provide context without claiming a literal term matched.
+    return DocumentCandidate(
+        document=document,
+        matched_fields=["content"],
+        matched_terms=[],
+        rank=max(similarity, 0.0),
+        highlight=" ".join(text.split()[:HIGHLIGHT_MAX_WORDS])[:300],
+    )

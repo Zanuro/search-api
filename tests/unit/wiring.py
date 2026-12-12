@@ -9,6 +9,8 @@ from search_api.db.health import DatabaseProbe, InMemoryDatabaseProbe
 from search_api.documents.in_memory import InMemoryDocumentRepository
 from search_api.documents.repository import DocumentRepository
 from search_api.documents.service import DocumentService
+from search_api.embeddings import Embedder
+from search_api.embeddings.fake import FakeEmbedder
 from search_api.search.candidates import ClientCandidateRepository, DocumentCandidateRepository
 from search_api.search.in_memory import InMemoryClientCandidates
 from search_api.search.in_memory_documents import InMemoryDocumentCandidates
@@ -21,6 +23,7 @@ def make_app(
     document_repository: DocumentRepository | None = None,
     database_probe: DatabaseProbe | None = None,
     client_candidates: ClientCandidateRepository | None = None,
+    embedder: Embedder | None = None,
     document_candidates: DocumentCandidateRepository | None = None,
 ) -> FastAPI:
     in_memory_clients = InMemoryClientRepository()
@@ -28,12 +31,14 @@ def make_app(
     in_memory_documents = InMemoryDocumentRepository(clients)
     client_service = ClientService(clients)
     documents = document_repository or in_memory_documents
+    embedder = embedder or FakeEmbedder()
     return create_app(
         client_service,
-        DocumentService(documents, client_service),
+        DocumentService(documents, client_service, embedder),
         SearchService(
             client_candidates or InMemoryClientCandidates(in_memory_clients),
             document_candidates or InMemoryDocumentCandidates(in_memory_documents),
+            embedder,
         ),
         database_probe or InMemoryDatabaseProbe(),
     )

@@ -1,14 +1,18 @@
 """Port for document storage. Adapters: `in_memory` (tests, offline) and `postgres`."""
 
+from collections.abc import Sequence
 from typing import Protocol
 from uuid import UUID
 
 from search_api.domain.documents import Document
+from search_api.embeddings import Vector
+
+type Chunks = Sequence[tuple[str, Vector]]
 
 
 class DocumentRepository(Protocol):
-    async def add(self, document: Document) -> None:
-        """Store a new document. Raises ClientNotFound if its client does not exist."""
+    async def add(self, document: Document, chunks: Chunks = ()) -> None:
+        """Store a document and its chunks atomically. Missing client → ClientNotFound."""
         ...
 
     async def get(self, document_id: UUID) -> Document | None: ...
@@ -16,3 +20,9 @@ class DocumentRepository(Protocol):
     async def list_for_client(self, client_id: UUID) -> list[Document]:
         """The client's documents, newest first (ties: higher id first)."""
         ...
+
+
+class DocumentIndex(Protocol):
+    async def ids(self) -> list[UUID]: ...
+    async def get(self, document_id: UUID) -> Document | None: ...
+    async def replace_chunks(self, document_id: UUID, chunks: Chunks) -> None: ...

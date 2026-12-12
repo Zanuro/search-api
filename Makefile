@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down seed serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration eval docker-test next-task run-tasks
+.PHONY: help setup up down seed reindex serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration eval docker-test next-task run-tasks
 
 PY_PATHS := src tests
 TEST_DB_PORT ?= 55433
@@ -7,6 +7,7 @@ TEST_DATABASE_URL := postgresql://search:search@localhost:$(TEST_DB_PORT)/search
 EVAL_DB_PORT ?= 55434
 EVAL_DATABASE_URL := postgresql://search:search@localhost:$(EVAL_DB_PORT)/search_eval
 EVAL_LABEL ?= current ranking
+EVAL_OUT_DIR ?= docs/evals
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
@@ -22,6 +23,9 @@ down: ## Stop the stack (data kept in the pgdata volume)
 
 seed: up ## Load the golden demo data (8 clients, 18 documents) through the API; safe to re-run
 	docker compose --profile seed run --rm seed
+
+reindex: ## Re-embed all stored documents in the running stack (make up first)
+	docker compose exec -T api python -m search_api.reindex
 
 serve: ## Local uvicorn with reload against SEARCH_API_DATABASE_URL (make db-up && make migrate first)
 	uv run uvicorn search_api.factory:create_app_from_env --factory --reload --port 8000
@@ -60,16 +64,18 @@ test-unit: ## Hermetic tests: Fake adapters, no network, no keys
 
 test-db: ## Repository + SQL tests against a throwaway pgvector Postgres (port $(TEST_DB_PORT))
 	SEARCH_API_TEST_DB_PORT=$(TEST_DB_PORT) docker compose --profile testdb up -d --wait testdb
-	SEARCH_API_TEST_DATABASE_URL=$(TEST_DATABASE_URL) uv run pytest tests/db -q; \
+	SEARCH_API_USE_FAKE_EMBEDDINGS=true SEARCH_API_TEST_DATABASE_URL=$(TEST_DATABASE_URL) uv run pytest tests/db -q; \
 		status=$$?; docker compose --profile testdb rm -sfv testdb >/dev/null; exit $$status
 
-test-integration: ## Real external services (marker `integration`); exit 5 = no tests collected yet
-	uv run pytest tests/integration -q -m integration || [ $$? -eq 5 ]
+test-integration: ## Real embeddings and API over throwaway Postgres
+	SEARCH_API_TEST_DB_PORT=$(TEST_DB_PORT) docker compose --profile testdb up -d --wait testdb
+	SEARCH_API_USE_FAKE_EMBEDDINGS=false SEARCH_API_TEST_DATABASE_URL=$(TEST_DATABASE_URL) uv run pytest tests/integration -q -m integration; \
+		status=$$?; docker compose --profile testdb rm -sfv testdb >/dev/null; exit $$status
 
 eval: ## Golden-set search quality on a fresh throwaway Postgres → docs/evals/<date>-search.{md,json} (EVAL_LABEL="…")
 	docker compose --profile eval rm -sfv evaldb >/dev/null
 	SEARCH_API_EVAL_DB_PORT=$(EVAL_DB_PORT) docker compose --profile eval up -d --wait evaldb
-	uv run python -m search_api.evals --database-url $(EVAL_DATABASE_URL) --label "$(EVAL_LABEL)"; \
+	SEARCH_API_USE_FAKE_EMBEDDINGS=false uv run python -m search_api.evals --database-url $(EVAL_DATABASE_URL) --label "$(EVAL_LABEL)" --out-dir "$(EVAL_OUT_DIR)"; \
 		status=$$?; docker compose --profile eval rm -sfv evaldb >/dev/null; exit $$status
 
 docker-test: ## Green gate (check + unit tests) inside a clean container

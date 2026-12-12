@@ -19,10 +19,12 @@ from search_api.domain.search import (
     DocumentSummary,
     QueryExpansion,
 )
+from search_api.embeddings import Vector
 from search_api.search.candidates import (
     EXPANSION_WEIGHT,
     HIGHLIGHT_MAX_WORDS,
     HIGHLIGHT_SEPARATOR,
+    semantic_candidate,
 )
 from search_api.search.normalizer import fold
 
@@ -38,6 +40,21 @@ _WORD = re.compile(r"[^\W_]+")
 class InMemoryDocumentCandidates:
     def __init__(self, documents: InMemoryDocumentRepository) -> None:
         self._documents = documents
+
+    async def nearest(self, vector: Vector, limit: int) -> list[DocumentCandidate]:
+        # Both inputs are unit vectors, so their dot product is cosine similarity.
+        matches = [
+            semantic_candidate(
+                _summary(document), text, sum(a * b for a, b in zip(vector, row, strict=True))
+            )
+            for document in self._documents.list_all()
+            for text, row in self._documents.chunks(document.id)
+        ]
+        matches.sort(key=lambda c: (c.rank, c.document.created_at, c.document.id), reverse=True)
+        best = {}
+        for match in matches[:limit]:
+            best.setdefault(match.document.id, match)
+        return list(best.values())
 
     async def find(
         self, query: str, limit: int, expansions: Sequence[QueryExpansion] = ()
