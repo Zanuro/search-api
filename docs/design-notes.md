@@ -16,8 +16,12 @@ architectural weight also get an ADR in [`adr/`](adr/).
   The Postgres adapter turns `psycopg.OperationalError` (which includes `PoolTimeout`) into
   `DatabaseUnavailable`; the log line names only the exception class (no row data, no URL).
 - **Pool opens without waiting** for Postgres, so the API starts while the database is down and
-  answers `503` until it comes back. Connections are checked on checkout so one dropped while idle
-  (Neon, a Postgres restart) is replaced; a request racing a restart can still get one `503`.
+  answers `503` until it comes back. Connections are **not** checked on checkout: `make_pool`
+  passes no `check=` callback (corrected in TASK-048; this note used to say they were). So the
+  first request to borrow a connection that died while idle (Neon scaling to zero, a Postgres
+  restart) gets a `503`. psycopg_pool then discards the closed connection and opens a new one,
+  and the next request succeeds. Adding `check=AsyncConnectionPool.check_connection` would cost
+  one round trip per borrow; it is logged in `.agents/refactor-backlog.md`.
 - **`SEARCH_API_DATABASE_URL` is a `SecretStr`** (it carries the password); the migrate CLI's
   "database unreachable" message never prints it (tested).
 - **Migrations**: `migrations/NNNN_name.sql`, one transaction per file, ledger row in the same

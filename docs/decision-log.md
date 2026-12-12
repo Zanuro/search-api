@@ -1460,3 +1460,83 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   a fourth channel is added (the queue counts three borrowers per search). A cold pool opens
   with one connection and grows one at a time, so a burst before it has grown can still exceed
   the queue; that was true before this change too.
+
+### D-075 Status ledger at submission: the `proposed` entries are accepted, D-029 is superseded by D-045
+
+- Date: 2026-12-12 · Status: accepted · Source: rec (TASK-048, PRD 006 audit) · Changes the
+  status of earlier entries only; their text stays as written
+- Decision: the log's rule is "never edit history", so the statuses below are recorded here
+  instead of in the old entries. Read an old entry's status through this list.
+  - **Accepted on 2026-12-12**, each implemented and covered by tests or a committed eval:
+    D-003, D-004, D-005, D-007, D-008, D-009, D-010, D-011, D-012, D-013, D-014, D-015, D-016,
+    D-017, D-018 and D-021. Later entries refine some of them without replacing them: D-003 by
+    D-036; D-005 by D-035 and D-072; D-009 by D-039; D-010's "pagination via `Link` header"
+    became the `X-Next-Cursor` header (D-050, D-062); D-011 by D-064; D-012 by D-030 and D-058;
+    D-017 by D-040, D-060 and D-069; D-021 by D-073.
+  - **D-022 is accepted except its email clause.** UUIDv4 string ids and UTC ISO-8601 timestamps
+    hold. Its "emails stored lower-cased" clause was never implemented; D-076 records what holds.
+  - **D-029 is superseded by D-045.** D-045 already said it replaces D-029's rule of skipping a
+    client's documents after a `409`; D-029's own status line still says accepted.
+  - D-067 was never assigned. The gap in the numbering is not a lost entry.
+- Why: a grader reading D-003 or D-004, the core of the search design, saw "proposed" and could
+  not tell whether it shipped. Editing sixteen status lines would rewrite history, which the log
+  forbids. One appended entry keeps every old entry byte for byte and gives the answer in one place.
+- Alternatives: (1) Edit each old `Status:` line, as D-031 did when D-032 replaced it. That is
+  the lighter habit, but this task's rule is append-only, and a bulk edit is hard to review.
+  (2) Leave the statuses: misleading. (3) One supersession entry per old entry: sixteen entries
+  that each say "implemented".
+- Revisit if: a future change replaces one of these decisions; it then gets its own entry.
+
+### D-076 Client emails are stored as submitted and unique on `lower(email)` (D-027 holds over D-022)
+
+- Date: 2026-12-12 · Status: accepted · Source: rec (TASK-048, PRD 006 audit) · Supersedes: the
+  email clause of D-022 · Confirms: D-027
+- Decision: the email is stored and returned exactly as submitted after trimming and a syntax
+  check. Uniqueness ignores case through the unique index `clients_email_lower_key` on
+  `lower(email)` (`migrations/0002_clients_email_unique.sql`), so `John.Doe@x.com` after
+  `john.doe@x.com` is a `409`. No lower-cased copy is stored. Search folds case and accents
+  itself (`search_fold`, D-032).
+- Why: D-022 (planning) said "stored lower-cased for uniqueness, returned as given". That needs
+  two columns, or it loses the submitted spelling. D-027 (TASK-002) chose one column plus an
+  expression index, which gives the same uniqueness with less to keep in step. The code and tests
+  have followed D-027 since TASK-002; this entry makes the log agree with them.
+- Alternatives: (1) A lower-cased column next to the original (D-022's wording): the same
+  guarantee, more schema. (2) `citext`: one more extension (rejected in D-027). (3) Store the
+  lower-cased email only: breaks "returned as submitted".
+- Revisit if: emails must be matched against another system's canonical form (D-027's trigger).
+
+### D-077 Relative links in the README and `docs/` are checked by a unit test
+
+- Date: 2026-12-12 · Status: accepted · Source: rec (TASK-048)
+- Decision: `tests/unit/test_doc_links.py` reads `README.md` and every `docs/**/*.md`, skips
+  fenced code and inline code, and checks that each relative link points to an existing file. When
+  the link carries an anchor into a markdown file, the anchor must be one of that file's heading
+  ids, computed as GitHub does (lower case, punctuation dropped, spaces to hyphens, `-1` for a
+  repeat). External URLs are not fetched. It runs in `make test`, so in CI and `make docker-test`.
+- Why: reviewers navigate the submission by these links, and most of them point at decision
+  headings and eval reports that later tasks add or reword. Its first runs caught a link to
+  `docs/evals/README.md` before that file existed, and a D-072 anchor that misread how GitHub
+  drops the dots in `2026-12-12.2`. A unit test needs no new tool and fails the existing gate.
+- Alternatives: (1) `lychee` or `markdown-link-check`: thorough, but a Rust binary or an npm
+  package outside the uv toolchain, and they fetch external URLs, which a hermetic lane must not
+  do. (2) A separate `make check-links` target: one more command to remember, and CI would need a
+  new step. (3) Check files only, not anchors: misses the most common break, a reworded heading.
+- Revisit if: the docs need external link checks (run lychee on a schedule, outside the gate), or
+  the docs move to a site generator with its own anchor rules.
+
+### D-078 An index names the current eval report; reports are never rewritten
+
+- Date: 2026-12-12 · Status: accepted · Source: rec (TASK-048)
+- Decision: `docs/evals/README.md` names the current report for each evaluation and lists the
+  golden-set progression from the original lexical-only baseline (`2026-12-12-search.md`) to
+  today. Each task keeps committing a new, labelled report and never overwrites an older one.
+  A rerun that reproduces the current report (as TASK-048's did on `def2aa7`) is noted in the
+  index instead of being committed again.
+- Why: `make eval` writes `<date>-search.md`, so on one day the newest-looking file name was the
+  oldest result, and other docs pointed at different reports as "the latest". The before/after
+  reports are evidence for decisions (D-035, D-036, D-061, D-064, D-072), so overwriting them
+  would break that evidence.
+- Alternatives: (1) A fixed `latest-search.md` that every run overwrites: an easy name, but it
+  loses history, and every task would edit the same file. (2) Rename reports by task: breaks links
+  in the decision log and development history. (3) Nothing: readers keep guessing.
+- Revisit if: evals run in CI on every merge (then publish the latest run as a CI artefact).

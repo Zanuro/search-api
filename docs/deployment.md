@@ -134,6 +134,25 @@ PY
 Keep secrets out of shell arguments, git, logs and screenshots. Use a dedicated release
 shell. Never point a disposable test or evaluation database at Neon.
 
+## Deploying this version
+
+On 2026-12-12 production still served API **0.3.0** (`info.version` in
+[`/openapi.json`](https://nevis-search-api.vercel.app/openapi.json)); `main` is **0.4.0**. TASK-048
+did not deploy. The next `make deploy` from a clean checkout of `main` (see below):
+
+- applies `0010_rate_limit_windows`, the per-key budget table (D-069). It is the only migration
+  added since 0.3.0, so Neon's ledger should end at `0009_search_tags` before the release and at
+  `0010` after it;
+- turns on the per-key budgets (60 reads a minute, 30 writes an hour) and the 500-document cap
+  (D-070). The defaults need no new variables. Count the documents in Neon first: if a reviewer
+  sample pushed the total over 500, uploads answer `409` until some are deleted;
+- ships the other 0.4 changes: an omitted `description` is `""` and a social link is any text
+  (D-068), client fragments must start a word (D-061), documents score at most 0.7 (D-064), and
+  search degrades to keywords with `X-Search-Degraded` when the model fails (D-065);
+- keeps 2 embedding threads on Vercel unless `SEARCH_API_EMBEDDING_THREADS` is set (D-071).
+
+After the release, `make test-live` spends 6 of the smoke key's 60 reads.
+
 ## Release and rotate
 
 Run `make deploy` in a clean checkout. It archives the runtime files from HEAD,

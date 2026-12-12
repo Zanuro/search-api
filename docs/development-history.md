@@ -2,6 +2,28 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-048
+
+**2026-12-12 · Submission docs; PRD 006 complete.** The README's first screen now says what the
+service is, how to try it and why it is built this way, then gives a **Reviewer access** note
+(the key is sent privately; Connect in the playground, Authorize in Swagger, `X-API-Key` in curl;
+one shared fictional workspace; 60 reads a minute, 30 writes an hour, 500 documents; open
+`/health` first for the cold start) and a **Design and trade-offs** section with the recall
+progression and its tuning caveat. A new unit test checks every relative link and heading anchor
+in the README and `docs/` (D-077); it first failed on a link to the not-yet-written eval index.
+`docs/evals/README.md` names the current report for each evaluation and marks
+`2026-12-12-search.md` as the original lexical-only baseline (D-078). D-075 records the status of
+the entries still marked `proposed` and D-029's supersession by D-045 without editing them;
+D-076 reconciles D-022 with D-027 on email storage. The requirements review and the walkthrough
+carry the numbers of the final `main` (`def2aa7`): 829 unit, 167 database and 43 local end-to-end
+tests pass; golden 18/18 (recall@5 1.00, MRR 0.97), held-out 15/17; warm Compose p95 8.4–9.3 ms.
+`docs/design-notes.md` no longer claims pooled connections are checked on checkout (they are
+not; follow-up in `.agents/refactor-backlog.md`). `docs/deployment.md` explains what the next
+`make deploy` changes: production serves 0.3.0, and the release applies `0010_rate_limit_windows`.
+Nothing was deployed.
+Verify: `make test` (`tests/unit/test_doc_links.py`), then read `README.md` and
+`docs/evals/README.md`.
+
 ## TASK-045
 
 **2026-12-12 · Search runs its three channels at once.** A mixed or document search runs the
