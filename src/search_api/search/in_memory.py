@@ -10,10 +10,10 @@ import re
 
 from search_api.clients.in_memory import InMemoryClientRepository
 from search_api.domain.clients import Client
+from search_api.domain.paging import ClientPosition
 from search_api.domain.search import ClientCandidate, ClientField
 from search_api.search.matching import (
     FUZZY_THRESHOLD,
-    TIER_ORDER,
     MatchSignals,
     to_candidate,
 )
@@ -27,7 +27,9 @@ class InMemoryClientCandidates:
     def __init__(self, clients: InMemoryClientRepository) -> None:
         self._clients = clients
 
-    async def find(self, query: str, limit: int) -> list[ClientCandidate]:
+    async def find(
+        self, query: str, limit: int, after: ClientPosition | None = None
+    ) -> list[ClientCandidate]:
         if not query.split():  # no terms: `all([])` would match every client
             return []
         folded = fold(query)
@@ -36,8 +38,9 @@ class InMemoryClientCandidates:
             for client in self._clients.list_all()
             if (candidate := to_candidate(client, _signals(client, folded)))
         ]
-        found.sort(key=lambda c: (c.client.created_at, c.client.id.bytes), reverse=True)
-        found.sort(key=lambda c: (TIER_ORDER.index(c.tier), -c.similarity))  # stable
+        found.sort(key=lambda c: ClientPosition.from_candidate(c).rank_key, reverse=True)
+        if after:
+            found = [c for c in found if ClientPosition.from_candidate(c).rank_key < after.rank_key]
         return found[:limit]
 
 

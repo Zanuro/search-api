@@ -35,6 +35,8 @@ embeddings (fastembed `BAAI/bge-small-en-v1.5`) · hybrid ranking (lexical + wea
 semantic, fused with RRF) · optional summaries via an open model on Groq (`openai/gpt-oss-20b`) with
 an offline fallback · Docker Compose · Vercel + Neon with a reviewer API key.
 
+**API 0.2 change** · Document lists now default to 20 items. Follow `X-Next-Cursor` until absent on both list and search requests. See [limits and examples](docs/api.md#pagination). Check the deployed version in `/openapi.json` before using cursors.
+
 ## Quick start
 
 Needs Docker with Compose and `make`. No `.env`, keys or local Python required.
@@ -354,6 +356,7 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 | TASK-025 | [Opus review](docs/evals/2026-12-12-judge.md) of 18 rankings and six summary cases, with separate tag scores when available. | Run `make eval-judge` or opt in to Groq as well with `EVAL_GROQ=1`. |
 | TASK-026 | [Audited search and generation scores](docs/evals/2026-12-12-scorers.md) with real rankings and corrupted controls. | Run `make eval` and `make eval-scorers`. |
 | TASK-027 | [Held-out summary benchmark](docs/evals/2026-12-12-holdout.md) with repeated trials and fixed scorers. | Run `make eval-holdout > report.json` with a Groq key. |
+| TASK-028 | [Pagination and load test](docs/evals/2026-12-12-search-pages.md#scale-check). | Follow the [cursor example](docs/api.md#pagination). |
 
 ## Key design decisions
 
@@ -390,3 +393,4 @@ Full reasoning and revisit triggers in [`docs/decision-log.md`](docs/decision-lo
 | [Advisory quality checks](docs/adr/0008-advisory-judge.md) stay outside CI (D-047) | A judge can flag omitted corrections and noisy hits. Its grades vary between runs. |
 | Separate no-match, fact and tag checks from model grades (D-048) | A high average can hide false positives, omitted amounts and incorrect tags. |
 | Freeze expectations before comparing variants (D-049) | Keeps the test separate from the examples that prompted the revision. |
+| Keyset pagination and fixed ranking windows (D-050) | Bound responses while keeping page boundaries stable. |

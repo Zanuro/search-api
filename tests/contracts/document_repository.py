@@ -90,3 +90,11 @@ class DocumentRepositoryContract:
         self, repository: DocumentRepository, john_id: UUID
     ):
         assert await repository.list_for_client(john_id) == []
+
+    async def test_reindex_walks_bounded_id_batches(self, repository, john_id):
+        ids = [UUID(int=i) for i in (3, 1, 2)]
+        for key in ids:
+            await repository.add(make_document(john_id, id=key))
+        first = await repository.ids(None, 2)
+        assert first == sorted(ids)[:2]
+        assert await repository.ids(first[-1], 2) == [max(ids)]

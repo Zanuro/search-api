@@ -48,10 +48,12 @@ also verified the hosted checks and local release recovery.
 - English content — D-021.
 - Data volume: hundreds to low thousands of documents (demo scale).
 
+[Pagination](api.md#pagination) was added in TASK-028 after the original brief. The [local scale check](evals/2026-12-12-search-pages.md#scale-check) covers 5,018 documents.
+
 ## Out of scope
 
 Update/delete endpoints (beyond what tests need), file uploads/OCR, multi-tenancy and per-advisor
-permissions, pagination beyond `limit`, multilingual search, a UI, background job queues.
+permissions, multilingual search, a UI, background job queues.
 
 ## Time budget
 

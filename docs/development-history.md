@@ -2,6 +2,14 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-028
+
+**2026-12-12 · Bounded paging and assignment recheck.** The [original brief review](requirements-review.md) and [load check](evals/2026-12-12-search-pages.md#scale-check)
+cover 3,000 matching clients and 1,000 tied documents. API 0.2 requires inventory
+consumers to follow X-Next-Cursor. Seed and reindex handle bounded batches.
+Passed 661 unit tests locally and in Docker, 130 database tests, four keyed
+integrations, 18 golden queries and eight read-only checks on the existing deployment.
+
 ## TASK-027
 
 **2026-12-12 · Held-out prompt and model comparison.** All 96 calls completed on 12 unseen fictional documents.

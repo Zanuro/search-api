@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Body, Response, status
+from fastapi import APIRouter, Body, Query, Response, status
 from pydantic import SecretStr
 
 from search_api.documents.service import DocumentService
@@ -12,6 +12,7 @@ from search_api.web.openapi import (
     DOCUMENT_CREATE_EXAMPLE,
     DOCUMENT_EXAMPLE,
     INVALID_REQUEST_EXAMPLE,
+    paged_response,
     problem_responses,
     request_examples,
     success_response,
@@ -72,13 +73,23 @@ def build_documents_router(service: DocumentService, api_keys: tuple[SecretStr, 
         response_model=list[Document],
         summary="List a client's documents",
         responses={
-            **success_response(200, "Newest first; `[]` when none.", [DOCUMENT_EXAMPLE]),
-            **problem_responses(CLIENT_NOT_FOUND, DATABASE_UNAVAILABLE, INTERNAL_ERROR),
+            **paged_response("Newest first; `[]` when none.", [DOCUMENT_EXAMPLE]),
+            **problem_responses(
+                CLIENT_NOT_FOUND, INVALID_REQUEST_EXAMPLE, DATABASE_UNAVAILABLE, INTERNAL_ERROR
+            ),
         },
     )
-    async def list_client_documents(client_id: str) -> list[Document]:
+    async def list_client_documents(
+        client_id: str,
+        response: Response,
+        limit: Annotated[int, Query(ge=1, le=50)] = 20,
+        cursor: Annotated[str | None, Query(min_length=1, max_length=512)] = None,
+    ) -> list[Document]:
         """Newest first (`created_at` descending). An unknown or malformed client id is a
         `404`."""
-        return await service.list_for_client(client_id)
+        page = await service.list_for_client(client_id, limit, cursor)
+        if page.cursor:
+            response.headers["X-Next-Cursor"] = page.cursor
+        return page.items
 
     return router

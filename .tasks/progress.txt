@@ -347,3 +347,10 @@ All variants passed the amount and date checks. The revision reduced distractor
 mentions on both models. See the [benchmark](evals/2026-12-12-holdout.md) for
 limits. Kept the current prompt and model. All 646 unit tests passed locally
 and in Docker, and all four keyed integrations passed.
+
+TASK-028 — Bounded paging and assignment recheck (2026-12-12)
+- The [original brief review](requirements-review.md) and [load check](evals/2026-12-12-search-pages.md#scale-check)
+cover 3,000 matching clients and 1,000 tied documents. API 0.2 requires inventory
+consumers to follow X-Next-Cursor. Seed and reindex handle bounded batches.
+Passed 661 unit tests locally and in Docker, 130 database tests, four keyed
+integrations, 18 golden queries and eight read-only checks on the existing deployment.

@@ -13,6 +13,7 @@ from psycopg_pool import AsyncConnectionPool
 
 from search_api.db.pool import pooled_connection
 from search_api.domain.clients import Client
+from search_api.domain.paging import ClientPosition
 from search_api.domain.search import ClientCandidate, ClientField
 from search_api.search.matching import FUZZY_THRESHOLD, MatchSignals, to_candidate
 
@@ -46,10 +47,17 @@ WITH matched AS (
        OR c.search_name %% %(query)s
        OR c.search_email_words %% %(query)s
        OR c.search_description @@ plainto_tsquery('english', %(query)s)
+), ranked AS (
+    SELECT *, CASE WHEN exact THEN 4 WHEN all_terms THEN 3
+                   WHEN name_fuzzy OR email_fuzzy THEN 2 ELSE 1 END AS priority,
+           CASE WHEN NOT exact AND NOT all_terms AND (name_fuzzy OR email_fuzzy)
+                THEN similarity ELSE 0::real END AS closeness
+    FROM matched
 )
-SELECT * FROM matched
-ORDER BY exact DESC, all_terms DESC, (name_fuzzy OR email_fuzzy) DESC, similarity DESC,
-         created_at DESC, id DESC
+SELECT * FROM ranked
+WHERE (priority, closeness, created_at, id) <
+      (%(priority)s, %(closeness)s::real, %(stamp)s::timestamptz, %(id)s::uuid)
+ORDER BY priority DESC, closeness DESC, created_at DESC, id DESC
 LIMIT %(limit)s
 """
 
@@ -58,7 +66,9 @@ class PostgresClientCandidates:
     def __init__(self, pool: AsyncConnectionPool) -> None:
         self._pool = pool
 
-    async def find(self, query: str, limit: int) -> list[ClientCandidate]:
+    async def find(
+        self, query: str, limit: int, after: ClientPosition | None = None
+    ) -> list[ClientCandidate]:
         if not query.split():  # no terms: nothing to match, and no LIKE anchor
             return []
         async with pooled_connection(self._pool) as conn, conn.transaction():
@@ -70,6 +80,10 @@ class PostgresClientCandidates:
                 "patterns": patterns,
                 "anchor": max(patterns, key=len),
                 "limit": limit,
+                "priority": after.priority if after else 5,
+                "closeness": after.similarity if after else 0,
+                "stamp": after.created_at if after else None,
+                "id": after.id if after else None,
             }
             rows = await (await cursor.execute(_SELECT_CANDIDATES, params)).fetchall()
         return [

@@ -224,10 +224,32 @@ async def _inventory(
     api: httpx.AsyncClient, path: str, owner: SeededItem, fixtures: list[SeedDocument]
 ) -> dict[str, Document]:
     label = f"client {owner.key}"
-    rows = await _read(api, path, label, _DOCUMENTS)
-    if any(row.client_id != owner.id for row in rows) or len({row.id for row in rows}) != len(rows):
-        raise _conflict(label)
-    return {f.key: doc for f in fixtures if (doc := _match_document(f, rows))}
+    found: dict[str, Document] = {}
+    params = None
+    previous = None
+    while True:
+        response = await _get(api, path, label, params)
+        rows = _decode(response, label, _DOCUMENTS)
+        for row in rows:
+            key = row.created_at, row.id
+            if (
+                row.client_id != owner.id
+                or row.created_at.tzinfo is None
+                or (previous and key >= previous)
+            ):
+                raise _conflict(label)
+            previous = key
+        for fixture in fixtures:
+            if doc := _match_document(fixture, rows):
+                if fixture.key in found:
+                    raise _conflict(f"document {fixture.key}")
+                found[fixture.key] = doc
+        token = response.headers.get("X-Next-Cursor")
+        if token is None:
+            return found
+        if not rows or not token or len(token) > 512 or params == {"cursor": token}:
+            raise _conflict(label)
+        params = {"cursor": token}
 
 
 def _match_document(fixture: SeedDocument, stored: list[Document]) -> Document | None:
@@ -251,13 +273,19 @@ async def _read[T](
     *,
     params: dict[str, str] | None = None,
 ) -> T:
+    return _decode(await _get(api, path, label, params), label, adapter)
+
+
+async def _get(
+    api: httpx.AsyncClient, path: str, label: str, params: dict[str, str] | None
+) -> httpx.Response:
     try:
         response = await api.get(path, params=params, follow_redirects=False)
     except httpx.RequestError as exc:
         raise SeedError(f"{label}: cannot reach the API") from exc
     if response.status_code != 200:
         raise SeedError(f"{label}: {response.status_code} during verification")
-    return _decode(response, label, adapter)
+    return response
 
 
 def _decode[T](response: httpx.Response, label: str, adapter: TypeAdapter[T]) -> T:

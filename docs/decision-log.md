@@ -744,3 +744,13 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
 - Tuning the prompt on these examples would turn them into development examples.
   Independent rules avoid judge variation and miss some valid paraphrases.
   Revisit the scorer with independently labelled examples before any promotion.
+
+### D-050 Bound collection responses and page through maintenance work
+
+- Accepted 2026-12-12 for TASK-028. [ADR 0009](adr/0009-pagination.md) supersedes
+  the 50-candidate ceiling and unlimited document lists.
+- Keyset pagination preserves order across ties and new arrivals. An offset over
+  a checked hybrid window keeps fusion stable without retaining user queries.
+  Arrays remain compatible. The new list default requires a version bump.
+- Revisit window depth and CPU costs using traffic data. [Load measurements](evals/2026-12-12-search-pages.md#scale-check)
+  cover local synthetic traffic only.

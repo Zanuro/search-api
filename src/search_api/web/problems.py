@@ -18,6 +18,7 @@ from search_api.domain.errors import (
     DuplicateEmail,
     EmbeddingUnavailable,
 )
+from search_api.domain.paging import InvalidCursor
 
 PROBLEM_JSON = "application/problem+json"
 
@@ -85,6 +86,13 @@ def _field_name(location: Sequence[str | int], error_type: str) -> str:
     return ".".join(str(part) for part in location[1:])
 
 
+async def _cursor_problem(_: Request, __: Exception) -> JSONResponse:
+    error = FieldError(
+        field="cursor", message="Invalid or stale cursor. Restart from the first page."
+    )
+    return problem_response(INVALID_REQUEST.model_copy(update={"errors": [error]}))
+
+
 async def _validation_problem(_: Request, exc: Exception) -> JSONResponse:
     # Starlette routes only RequestValidationError here (see install_problem_handlers).
     validation_errors = cast(RequestValidationError, exc).errors()
@@ -148,6 +156,7 @@ async def _unexpected_error_problem(request: Request, exc: Exception) -> JSONRes
 
 
 def install_problem_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(InvalidCursor, _cursor_problem)
     app.add_exception_handler(HTTPException, _http_exception_problem)
     app.add_exception_handler(RequestValidationError, _validation_problem)
     app.add_exception_handler(DatabaseUnavailable, _database_unavailable_problem)
