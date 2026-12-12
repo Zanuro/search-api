@@ -5,7 +5,7 @@ assignment). Find a client by a fragment of name, email or company (`NevisWealth
 `john.doe@neviswealth.com`) and documents by what they are for (`address proof` → a utility bill).
 
 **[Open the deployed API](https://zanuro-search-api.vercel.app/docs)** and click **Authorize** with the privately supplied key. Try the [search examples](#examples).
-The [final regression](docs/development-history.md#task-020) passed all 18 golden queries.
+The [latest regression](docs/development-history.md#task-024) passed all 18 golden queries.
 Both examples from the brief ranked first.
 
 ## Deploy and reviewer access
@@ -26,7 +26,7 @@ before running `make deploy` from a clean checkout.
 | [`docs/architecture.md`](docs/architecture.md) | Components, data model, search pipeline |
 | [`docs/spikes/`](docs/spikes/) | Evidence: embedding-model test, Postgres vs Elasticsearch/OpenSearch |
 | [Requirements review](docs/requirements-review.md) | Assignment evidence, compatibility notes and interrupted seed reproduction |
-| [Hosting follow-ups](.prds/005-hosting-reliability.md) | Four planned tasks after the 20 completed assignment tasks |
+| [Reviewer demo reliability](.prds/005-hosting-reliability.md) | Four completed follow-ups covering hosted checks, interrupted imports, release recovery and regression |
 
 ## Stack
 
@@ -334,12 +334,7 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 | TASK-021 | Eight read-only checks cover reviewer access, the original examples, semantic search, summary consistency and empty results. | [Run `make test-live`](docs/deployment.md#try-the-reviewer-api) to see first and repeat search times. |
 | TASK-022 | Both [seed paths](docs/development-history.md#task-022) restore missing demo documents and stop on ambiguous records. | Run `make seed` twice on a fresh stack. The second run reports 8 clients and 18 documents already present. |
 | TASK-023 | Rehearsed a seed conflict and a failed smoke check after promotion. | Run [the local recovery drill](docs/deployment.md#rehearse-locally) with `bash scripts/rehearse.sh`. |
-
-### Planned hosting work
-
-| Task | Depends on |
-|---|---|
-| [024 · Verify the full hosting workflow](.tasks/TASK-024-broad-regression-check.md) | Ready |
+| TASK-024 | [Regression results](docs/development-history.md#task-024) confirm both seed retries, both recovery scenarios, eight hosted checks and all search targets. | Run [the checks](#testing) and [the recovery drill](docs/deployment.md#rehearse-locally). |
 
 ## Key design decisions
 

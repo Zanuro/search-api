@@ -1,6 +1,8 @@
 # PRD 005 — Reviewer demo reliability
 
-Status: planned · Follows [PRD 004](004-deploy-and-submission.md) · Base `03cfcbd`
+Status: completed 2026-12-12 · Follows [PRD 004](004-deploy-and-submission.md) · Base `03cfcbd`
+
+[Regression results](../docs/development-history.md#task-024) · Decisions D-044–D-046
 
 ## Problem Statement
 
@@ -29,8 +31,8 @@ and rehearse recovery from a failed release locally. Keep Vercel and free-tier N
 [Deployment](../docs/deployment.md) uses a bundled model, a pooled runtime connection
 and a direct connection for migrations and seeding. [Live tests](../tests/live/test_smoke.py)
 run after the release script verifies the production alias. Compose and release seeding
-share the [seed operation](../src/search_api/seed.py). A duplicate email currently skips
-the entire client. The evaluation runner expects a fresh database and must still reject
+share the [seed operation](../src/search_api/seed.py). At the base revision, a duplicate email
+skipped the entire client. The evaluation runner expects a fresh database and must still reject
 pre-existing fixtures.
 
 ## Implementation Contract

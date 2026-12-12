@@ -2,6 +2,68 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-024
+
+**2026-12-12 · Reviewer demo regression.** All [scope targets](SCOPE.md#quality-targets)
+passed on `30187ea`. The [interrupted seed](requirements-review.md#hosting-follow-ups)
+now recovers the three missing documents. The client schema caveats still apply.
+
+### Clean clone and interrupted imports
+
+In a clean local clone without a `.env` file, run `make seed` with no keys in a disposable
+Compose project. For each partial case, start with an empty database and POST the
+indicated [fixtures](../evals/datasets/search_golden.json) before running the command.
+
+| Starting fixtures | Clients added | Documents added |
+|---|---:|---:|
+| Empty | 8 | 18 |
+| Complete | 0 | 0 |
+| First client only | 7 | 18 |
+| First client and one of three documents | 7 | 17 |
+| Repeat after repair | 0 | 0 |
+
+SQL matched all 26 reported IDs to the expected fields and owners, with no duplicates.
+Each fixture document had a nonempty extractive summary and one nonzero 384-dimensional
+vector. The last two runs included another client with a document and an extra document
+under the first client, bringing totals to 9 clients, 20 documents and 20 chunks.
+All pre-existing rows, including their Postgres `xmin` values, stayed identical.
+The electricity bill ranked first after each run.
+
+### Recovery and hosted access
+
+- [Local drill](deployment.md#rehearse-locally) via `bash scripts/rehearse.sh` kept
+  `r1` active through a seed conflict on `0009_search_tags`. The retry added 6 clients
+  and 15 documents, then zero. A semantic request to `r2` returned 401. The drill
+  rejected both the retired key generation and an incompatible schema. Corrected
+  `r3` returned 200 with the current key and 401 with both unwanted keys. All eight
+  checks passed. The migration ledger and completed row hashes stayed unchanged.
+- [Hosted checks](deployment.md#try-the-reviewer-api) via `make test-live` passed
+  8/8 on the verified production alias using GET only. Health and Swagger were
+  public. Missing and invalid keys each produced a 401 problem with the `ApiKey`
+  challenge. The expected client ranked first and the bill and semantic grant
+  ranked in the top three. Both paraphrase results matched the stored grant ID
+  and summary. The unrelated query returned an empty list. First and repeat
+  semantic requests took 7.606 s and 0.125 s including network time. Worker
+  and database idle times were unknown.
+
+### Tests and search quality
+
+- `make check`, `make test`, `make docker-test` and `make test-db` passed with
+  545 unit tests per platform and 127 database tests. The keyless `make test-integration`
+  run passed both local tests and skipped two Groq tests. A separate keyed run
+  on the same revision passed all four, including both fictional uploads.
+- `make eval EVAL_OUT_DIR="$(mktemp -d)"` passed 18/18 without tags. Both brief
+  targets ranked first. Document recall@5 was 1.00, MRR 0.97 and client top-1
+  accuracy 1.00. These queries informed tuning.
+- On the clean 8-client, 18-document stack, warm up with all 18 queries once.
+  Then run ten sequential passes of `GET /search` through one local HTTP client.
+  The 171st fastest of 180 responses took **131 ms** (p95, target <300 ms).
+  Other Docker checks were running concurrently. All 180 returned 200.
+
+Reviewed the full diff from `03cfcbd` against the [rubric](../.agents/docs/review.md)
+and the design checklist. No blocking findings or new refactor deferrals.
+Decisions D-044–D-046 still apply. Use one importer at a time.
+
 ## TASK-023
 
 **2026-12-12 · Release recovery.** Ran [the disposable drill](deployment.md#rehearse-locally)

@@ -10,8 +10,8 @@ and "intelligently": by fragments of names, emails or company names, and by **wh
 is for** (e.g. *address proof*) rather than the exact words it contains (e.g. *utility bill*).
 
 The [requirements review](requirements-review.md) documents what was rerun, the
-client description schema caveat and the interrupted seed case. [PRD 005](../.prds/005-hosting-reliability.md)
-tracks hosting follow-ups separately from the original brief.
+client description schema caveat and the interrupted seed fix. The [PRD 005 regression](development-history.md#task-024)
+also verified the hosted checks and local release recovery.
 
 ## Requirement checklist
 
@@ -33,7 +33,7 @@ tracks hosting follow-ups separately from the original brief.
 
 ## Quality targets
 
-[`make eval`](evals/2026-12-12-search-no-tags.md) checks ranking. A separate [local HTTP run](development-history.md#task-020) measures latency.
+[`make eval`](evals/2026-12-12-search-no-tags.md) checks ranking. A separate [local HTTP run](development-history.md#task-024) measures latency.
 
 - Both brief examples rank their target in the **top 3** (hard assertion in tests).
 - Golden set (`evals/datasets/search_golden.json`): document recall@5 ≥ 0.9, MRR ≥ 0.7;
