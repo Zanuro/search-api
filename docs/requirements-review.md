@@ -56,6 +56,10 @@ need an adapter. Social links also have tighter validation than the sketch's str
 The [implemented contract](api.md) requires HTTP(S) URLs. Keep both differences visible
 when reviewing compatibility. Changing the published response requires a versioning decision.
 
+Path parameters are named after the resource they identify (`/clients/{client_id}/documents`)
+where the sketch uses `{id}`. URLs and payloads are unchanged; only the OpenAPI parameter name
+differs ([D-057](decision-log.md#d-057-name-path-parameters-after-the-resource-they-identify)).
+
 ## Hosting follow-ups
 
 - **Interrupted seeding, fixed in TASK-022.** On `03cfcbd`, the local stack held only the
