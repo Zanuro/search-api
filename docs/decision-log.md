@@ -610,3 +610,16 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   Keep them because they can retrieve additional documents by purpose without another call.
 - Revisit if additional candidates prove misleading, either gated metric drops on a larger
   dataset, or requiring valid tags increases summary fallback rates.
+
+### D-040 Optional reviewer keys for every data operation
+
+- Date 2026-12-12 · Accepted for TASK-018 · Confirms D-017, refines D-034
+- The clients, documents and search routers require one `X-API-Key` whenever
+  `SEARCH_API_API_KEYS` contains keys. The health check and docs stay public. Unset or
+  empty configuration leaves the API open. Local seed and eval clients use the first key.
+- Reviewers can use curl and Swagger without an identity provider. Two keys can overlap
+  during rotation. Each grants access to the same workspace without per-user auditing.
+- OAuth would require accounts. A hosting provider's browser login would complicate curl
+  access. Query parameters could expose credentials in access logs.
+- Revisit when individual attribution or per-advisor permissions are needed. Rotate a
+  leaked key by removing it from the environment and restarting the app.

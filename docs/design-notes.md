@@ -231,3 +231,17 @@ The adapter uses a fixed URL. To exercise the network error path, recreate the C
 API with a dummy key and a temporary `extra_hosts: ["api.groq.com:127.0.0.1"]` override
 on the `api` service. Confirm the log says `summary network error, using extractive fallback`
 after upload. This distinguishes a failed request from starting without a key.
+
+## TASK-018 — Reviewer keys (PRD 004, D-040)
+
+FastAPI decodes JSON before solving dependencies. For routes with bodies a route wrapper
+runs the same key check before decoding, so even malformed JSON receives the 401 challenge
+without a valid key. After authentication the normal validation errors apply.
+The router dependency declares the header for Swagger. Without keys the router omits
+both the dependency and the 401 response from OpenAPI.
+
+The app keeps the configured keys in secret fields and compares fixed-size SHA-256
+digests with `hmac.compare_digest` for every candidate. A rejection logs a single fixed
+message. A malformed key list stops startup with the setting name alone.
+Seeding sends a key only to loopback addresses, localhost and the Compose API service.
+The evaluator sends it in process. Custom remote seed URLs receive no server credentials.

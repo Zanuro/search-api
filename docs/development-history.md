@@ -2,6 +2,19 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## 2026-12-12 — TASK-018 Optional reviewer API keys
+
+Follow the [local demo](../README.md#optional-api-keys) to enable authentication and
+run `make seed`. All six data operations returned 401 with the same problem body and
+`WWW-Authenticate: ApiKey` for missing and incorrect credentials. The two POSTs rejected
+malformed JSON before validation. A valid key restored the normal 422 for the same body.
+The Compose logs contained none of the keys. Health and docs stayed public.
+
+Swagger UI in Chrome sent the second configured key after **Authorize**. Searching for
+`NevisWealth` returned John Doe first. The first key found the electricity bill for
+`address proof`. The database held 8 clients and 18 documents after two seed runs.
+Clearing the keys restored open access. The protected `make eval` run passed 18/18 queries.
+
 ## 2026-12-12 — TASK-016 Summary regression
 
 On an isolated Compose stack, upload the fictional `jd_utility` bill from the

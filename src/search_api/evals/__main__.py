@@ -25,7 +25,7 @@ from search_api.evals.metrics import QueryResult
 from search_api.evals.report import EvalReport, build_report, write_report
 from search_api.evals.runner import run_eval
 from search_api.factory import build_app
-from search_api.seed import DEFAULT_DATASET
+from search_api.seed import DEFAULT_DATASET, api_headers
 
 DEFAULT_OUT_DIR: Final = Path("docs/evals")
 DEFAULT_LABEL: Final = "current ranking"
@@ -66,6 +66,7 @@ async def evaluate(
         httpx.AsyncClient(
             transport=transport,
             base_url="http://eval",
+            headers=api_headers(settings.api_keys),
             event_hooks={"request": [_pace_tag_uploads]} if with_tags else None,
         ) as api,
     ):

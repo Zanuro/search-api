@@ -21,6 +21,7 @@ async def test_writes_both_report_files_for_the_whole_golden_set(
     empty_database, tmp_path, capsys, monkeypatch
 ):
     monkeypatch.setenv("SEARCH_API_GROQ_API_KEY", "invalid token")
+    monkeypatch.setenv("SEARCH_API_API_KEYS", "eval-example")
     code = await _main(
         ["--database-url", empty_database, "--out-dir", str(tmp_path), "--label", "t"]
     )

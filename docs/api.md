@@ -18,6 +18,22 @@ Search (`GET /search`) covers clients and documents in one ranked list.
 - **Timestamps** (`created_at`) are UTC ISO-8601, e.g. `2026-12-11T09:30:00.123456Z`.
 - **Errors** are always `application/problem+json` (see [Errors](#errors)); never a stack trace.
 
+## Authentication
+
+When `SEARCH_API_API_KEYS` is empty or unset, all examples below work as written.
+When configured, add `-H "X-API-Key: $KEY"` to each data request with one reviewer key
+in `KEY`, or use **Authorize** at `/docs`. A missing, incorrect or repeated header adds
+a possible `401` response to every operation below except `GET /health`. The docs at
+`/docs`, `/redoc` and `/openapi.json` remain public.
+
+```http
+HTTP/1.1 401 Unauthorized
+WWW-Authenticate: ApiKey
+Content-Type: application/problem+json
+
+{"type":"about:blank","title":"Unauthorized","status":401,"detail":"Missing or invalid X-API-Key."}
+```
+
 ## Endpoints
 
 | Method | Path | Success | Errors |
@@ -253,6 +269,7 @@ Every error is an RFC 9457 problem with `Content-Type: application/problem+json`
 
 | Status | `title` | When |
 |---|---|---|
+| `401` | `Unauthorized` | Missing or invalid API key when [authentication](#authentication) is enabled |
 | `404` | `Client not found` / `Document not found` / `Not Found` | Unknown or malformed id; unknown path |
 | `405` | `Method Not Allowed` | Wrong method (`Allow` header lists the right ones) |
 | `409` | `Duplicate email` | `POST /clients` with an email that exists, ignoring case |

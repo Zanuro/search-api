@@ -55,6 +55,7 @@ def build_app(settings: Settings) -> FastAPI:
                 embedder,
             ),
             InMemoryDatabaseProbe(),
+            api_keys=settings.api_keys,
         )
     pool = make_pool(settings.database_url.get_secret_value(), settings.database_timeout_s)
     client_service = ClientService(PostgresClientRepository(pool))
@@ -71,6 +72,7 @@ def build_app(settings: Settings) -> FastAPI:
         SearchService(PostgresClientCandidates(pool), PostgresDocumentCandidates(pool), embedder),
         PostgresDatabaseProbe(pool),
         lifespan=_lifespan(pool, http),
+        api_keys=settings.api_keys,
     )
 
 

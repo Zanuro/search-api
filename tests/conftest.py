@@ -27,3 +27,9 @@ async def empty_database(database_url: str) -> AsyncIterator[str]:
         await conn.execute("DROP SCHEMA public CASCADE")
         await conn.execute("CREATE SCHEMA public")
     yield database_url
+
+
+@pytest.fixture(autouse=True)
+def isolate_api_keys(monkeypatch):
+    """Keep local reviewer credentials out of every test app."""
+    monkeypatch.setenv("SEARCH_API_API_KEYS", "")

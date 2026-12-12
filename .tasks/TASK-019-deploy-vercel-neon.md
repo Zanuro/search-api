@@ -32,7 +32,7 @@ PRD 004 slice 3: Neon project (extensions enabled by migrations), `make migrate`
 
 ## Blocked by
 - [ ] TASK-017
-- [ ] TASK-018
+- [x] TASK-018
 
 ## User stories addressed
 - User stories #1, #4, #9, #10, #11, #12
