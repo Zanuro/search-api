@@ -1,7 +1,8 @@
 """`make seed`: load the golden dataset through the public API and print fixture key → id.
 
 Idempotent by email: a client the API already has (`409`) is skipped together with its documents,
-so a second run creates nothing. Run: `python -m search_api.seed [--api-url URL] [--dataset PATH]`.
+so a second run creates nothing.
+Run: `python -m search_api.seed [--api-url URL | --in-process MODEL_DIR] [--dataset PATH]`.
 """
 
 import argparse
@@ -14,9 +15,10 @@ from uuid import UUID
 import httpx
 from pydantic import BaseModel, Field, SecretStr, ValidationError, model_validator
 
-from search_api.config import load_settings
+from search_api.config import Settings, load_settings
 from search_api.domain.clients import ClientCreate
 from search_api.domain.documents import DocumentCreate
+from search_api.factory import build_app
 from search_api.summaries import SummarySource, Tags
 
 DEFAULT_API_URL: Final = "http://localhost:8000"
@@ -167,6 +169,22 @@ def _title(response: httpx.Response) -> str:
         return response.reason_phrase
 
 
+async def seed_in_process(
+    settings: Settings, dataset: SeedDataset, model_dir: Path | None = None
+) -> SeedReport:
+    """Use the deployed model and the direct database URL without sending a key over HTTP."""
+    app = build_app(settings, model_dir=model_dir)
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url="http://seed",
+            headers=api_headers(settings.api_keys),
+        ) as api,
+    ):
+        return await seed(api, dataset)
+
+
 async def _run(api_url: str, dataset: SeedDataset, keys: tuple[SecretStr, ...]) -> SeedReport:
     headers = api_headers(keys, api_url)
     async with httpx.AsyncClient(base_url=api_url, timeout=TIMEOUT_S, headers=headers) as api:
@@ -175,12 +193,18 @@ async def _run(api_url: str, dataset: SeedDataset, keys: tuple[SecretStr, ...]) 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
-    parser.add_argument("--api-url", default=DEFAULT_API_URL)
+    target = parser.add_mutually_exclusive_group()
+    target.add_argument("--api-url", default=DEFAULT_API_URL)
+    target.add_argument("--in-process", type=Path, metavar="MODEL_DIR")
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET)
     args = parser.parse_args(argv)
     try:
         dataset = load_dataset(args.dataset)  # sync file read, outside the event loop
-        report = asyncio.run(_run(args.api_url, dataset, load_settings().api_keys))
+        settings = load_settings()
+        if args.in_process:
+            report = asyncio.run(seed_in_process(settings, dataset, args.in_process))
+        else:
+            report = asyncio.run(_run(args.api_url, dataset, settings.api_keys))
     except SeedError as exc:
         print(f"seed failed: {exc}", file=sys.stderr)
         return 1

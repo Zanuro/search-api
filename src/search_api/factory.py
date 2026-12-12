@@ -5,6 +5,8 @@ The only place that chooses between real and Fake adapters (`SEARCH_API_USE_FAKE
 
 from collections.abc import AsyncGenerator
 from contextlib import AsyncExitStack, asynccontextmanager
+from functools import partial
+from pathlib import Path
 
 import httpx
 from fastapi import FastAPI
@@ -21,7 +23,7 @@ from search_api.documents.postgres import PostgresDocumentRepository
 from search_api.documents.service import DocumentService, reindex
 from search_api.embeddings import Embedder
 from search_api.embeddings.fake import FakeEmbedder
-from search_api.embeddings.fastembed import FastEmbedder
+from search_api.embeddings.fastembed import FastEmbedder, load_model
 from search_api.search.in_memory import InMemoryClientCandidates
 from search_api.search.in_memory_documents import InMemoryDocumentCandidates
 from search_api.search.postgres import PostgresClientCandidates
@@ -34,14 +36,14 @@ from search_api.summaries.groq import GroqSummarizer
 from search_api.web.app import Lifespan, create_app
 
 
-def make_embedder(settings: Settings) -> Embedder:
+def make_embedder(settings: Settings, *, model_dir: Path | None = None) -> Embedder:
     if settings.use_fakes or settings.use_fake_embeddings:
         return FakeEmbedder()
-    return FastEmbedder()
+    return FastEmbedder(partial(load_model, model_dir))
 
 
-def build_app(settings: Settings) -> FastAPI:
-    embedder = make_embedder(settings)
+def build_app(settings: Settings, *, model_dir: Path | None = None) -> FastAPI:
+    embedder = make_embedder(settings, model_dir=model_dir)
     if settings.use_fakes:
         client_repository = InMemoryClientRepository()
         document_repository = InMemoryDocumentRepository(client_repository)

@@ -171,3 +171,18 @@ def test_seed_rejects_an_invalid_target_without_printing_credentials(monkeypatch
     code = main(["--api-url", "http://localhost:bad-port"])
     assert code == 1
     assert capsys.readouterr().err == "seed failed: invalid --api-url\n"
+
+
+async def test_in_process_seed_loads_protected_app_without_an_http_server():
+    from search_api.seed import seed_in_process
+
+    report = await seed_in_process(
+        Settings(use_fakes=True, api_keys=(SecretStr("example"),)), load_dataset(GOLDEN)
+    )
+    assert (report.created_clients, report.created_documents) == (8, 18)
+
+
+def test_seed_cli_can_use_in_process_app(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("SEARCH_API_USE_FAKES", "true")
+    assert main(["--in-process", str(tmp_path)]) == 0
+    assert "8 clients and 18 documents created" in capsys.readouterr().out

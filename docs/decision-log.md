@@ -638,3 +638,17 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   bundle exceeds the platform limit or cold requests exceed 10 s. Try downloading
   to `/tmp` or trimming dependencies for size, then consider a container host
   such as Fly.io or Render with the same Neon database.
+
+### D-042 Require credentials on Vercel and seed through the in-process API
+
+- Date 2026-12-12 · Accepted for TASK-019 · Confirms D-016 and D-040
+- Only the Vercel entry point requires explicit keys and a database host. This
+  prevents an omitted production setting from exposing the shared workspace.
+  Requiring keys globally would break the local zero-configuration demo.
+- The release machine applies migrations and seeds via Neon's direct connection.
+  The in-process API uses the exact staged model and extractive summaries.
+  Posting fixtures over public HTTPS would require a running deployment, a
+  credential on every write and a separate way to verify the target first.
+  Vercel uses the pooled URL to limit pressure on Neon as workers scale.
+- Revisit for per-user permissions, concurrent releases or data imports needing
+  resumable writes. See [production verification](deployment.md#first-production-run).

@@ -1,5 +1,86 @@
 # Deployment
 
+## Try the reviewer API
+
+Open [Swagger UI](https://zanuro-search-api.vercel.app/docs), click **Authorize**
+and paste the key supplied privately. Open **GET /search**, choose **Try it out**,
+set `q` to `NevisWealth` or `address proof` and click **Execute**. Each key allows
+writes and reads across this shared workspace. Use fictional data only.
+
+For read-only checks, set `SEARCH_API_LIVE_URL=https://zanuro-search-api.vercel.app`
+and `SEARCH_API_LIVE_KEY` in your environment or ignored local `.env`. Run
+`make test-live` after `make setup`. Use only the verified project alias with
+no trailing slash. The tests reject non-HTTPS and non-Vercel origins and do
+not follow redirects. They check public database readiness, a 401 challenge,
+Swagger and its key scheme, John Doe first and the electricity bill in the top three.
+The default test lane excludes the `live` marker.
+
+## Set up a deployment
+
+1. Create a dedicated **Free** Neon database. This instance runs Postgres 18 in
+   Frankfurt. The migration role needs permission to install `vector`, `pg_trgm`
+   and `unaccent`. Retain the TLS parameters in both Neon connection strings.
+2. Create an empty Vercel project in the intended team with Python functions and
+   a production alias accessible to API clients. Keep preview protection enabled.
+   The function runs in `fra1` near Neon. Releases use the CLI from a staging
+   directory. A Git build of the repository root would omit the staged model.
+3. Set sensitive **Production** variables in the Vercel project. Use the pooled
+   Neon URL for `SEARCH_API_DATABASE_URL` and a randomly generated secret from
+   a password manager for `SEARCH_API_API_KEYS`. The Vercel entry point refuses
+   startup without both. Local and Compose auth remains optional. Leave
+   `SEARCH_API_GROQ_API_KEY` unset for this deployment to keep summaries extractive.
+   Setting it would send document text to Groq for new uploads.
+4. Install Git, Bash, Make, uv, Python 3.12, `jq`, `shasum` and the Vercel CLI
+   (tested with 50.17.1). Authenticate using `vercel login` and run `make setup`.
+   Export the following variables from a secure shell or secret manager.
+   The release script requires exported values. It does not source `.env`.
+
+| Local release variable | Value |
+|---|---|
+| `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | Team and existing project IDs from Vercel settings |
+| `SEARCH_API_DATABASE_URL` | **Direct** Neon URL for the same database and branch as production |
+| `SEARCH_API_LIVE_URL` | Production origin, e.g. `https://zanuro-search-api.vercel.app` |
+| `SEARCH_API_LIVE_KEY` | One accepted key for that deployment |
+
+Keep secrets out of shell arguments, git, logs and screenshots. Use a dedicated release
+shell. Never point a disposable test or evaluation database at Neon.
+
+## Release and rotate
+
+Run `make deploy` in a clean checkout. It archives the runtime files from HEAD,
+exports locked runtime requirements and stages the pinned model from fastembed's
+cache or Hugging Face. It checks all five SHA-256 digests before touching Neon.
+`make migrate` applies pending SQL, then `make seed` with `SEED_MODEL_DIR` set to
+the staged snapshot runs the API in process with real embeddings and local
+summaries. Plain `make seed` still targets Compose.
+
+The seed skips existing emails together with their documents. If interrupted after
+creating a client, inspect that client's documents before retrying and add missing
+ones through the API. The command never truncates the database. A release failure
+can leave committed migrations or fixtures in place. Check the failed step, fix
+forward and rerun. If smoke tests fail the new deployment may already be live.
+
+After `vercel deploy --prod`, the script checks that the new deployment is ready
+in production and owns the configured alias before running `make test-live`. A
+mismatch stops the release. Check project, team and domain assignments before
+sending any credential.
+
+To rotate, add a second key to `SEARCH_API_API_KEYS` separated by a comma, set
+the local smoke key to the new value and deploy. Distribute it privately, remove
+the old key from Vercel and deploy again. Confirm the old key now gives 401.
+For a suspected leak, remove the old value immediately and restrict or delete
+any older deployments still accepting it. Environment changes apply to new builds.
+
+## First production run
+
+On 2026-12-12 Vercel reported 265.74 MB before optimization. The first live
+health check took 0.37 s. The first authenticated search took 1.80 s and the
+next took 0.11 s. These are individual client timings from a new deployment with
+Neon recently seeded. They do not measure a simultaneous cold start. After idle,
+Neon may need to wake up and a new worker loads its bundled model on first search.
+Check [health](https://zanuro-search-api.vercel.app/health) and run a keyed
+search before a demo. If readiness returns 503, retry after a few seconds.
+
 ## Vercel embedding measurements
 
 On 2026-12-12, a FastAPI probe on Vercel in `iad1` embedded `address proof` with
@@ -24,8 +105,7 @@ excluding symlinks, with 1 MB = 1,000,000 bytes.
 
 The first HTTP request was slower with the bundle even though model initialization
 was faster. Each variant had just one first request from the client. This comparison
-cannot predict tail latency. The full API and Neon's wake-up time still need the
-live smoke test in TASK-019.
+cannot predict tail latency. See the first production run above for full API timings.
 
 ### Repeat the comparison
 

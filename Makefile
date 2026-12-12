@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down seed reindex serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration eval docker-test next-task run-tasks
+.PHONY: help setup up down seed reindex serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration test-live deploy eval docker-test next-task run-tasks
 
-PY_PATHS := src tests
+PY_PATHS := src api tests
 TEST_DB_PORT ?= 55433
 TEST_DATABASE_URL := postgresql://search:search@localhost:$(TEST_DB_PORT)/search_test
 EVAL_DB_PORT ?= 55434
@@ -22,8 +22,13 @@ up: ## Build and start the stack (db + api on :8000; api migrates on start), wai
 down: ## Stop the stack (data kept in the pgdata volume)
 	docker compose down
 
+ifdef SEED_MODEL_DIR
+seed:
+	uv run --locked python -m search_api.seed --in-process "$$SEED_MODEL_DIR"
+else
 seed: up ## Load the golden demo data (8 clients, 18 documents) through the API; safe to re-run
 	docker compose --profile seed run --rm seed
+endif
 
 reindex: ## Re-embed all stored documents in the running stack (make up first)
 	docker compose exec -T api python -m search_api.reindex
@@ -78,6 +83,12 @@ eval: ## Golden-set search quality on a fresh throwaway Postgres → docs/evals/
 	SEARCH_API_EVAL_DB_PORT=$(EVAL_DB_PORT) docker compose --profile eval up -d --wait evaldb
 	SEARCH_API_USE_FAKE_EMBEDDINGS=false uv run python -m search_api.evals $(if $(filter 1,$(EVAL_WITH_TAGS)),--with-tags) --database-url $(EVAL_DATABASE_URL) --label "$(EVAL_LABEL)" --out-dir "$(EVAL_OUT_DIR)"; \
 		status=$$?; docker compose --profile eval rm -sfv evaldb >/dev/null; exit $$status
+
+deploy: ## Release a clean HEAD to Vercel, migrate and seed Neon, run live tests
+	@bash scripts/deploy.sh
+
+test-live: ## Smoke-test the configured production URL with SEARCH_API_LIVE_KEY
+	uv run --locked pytest tests/live -q -m live --tb=short --durations=5
 
 docker-test: ## Green gate (check + unit tests) inside a clean container
 	docker compose --profile test run --rm --build test

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable, Iterable
+from pathlib import Path
 from threading import Lock
 from typing import Protocol
 
@@ -23,9 +24,17 @@ class _Model(Protocol):
     def passage_embed(self, texts: list[str], /) -> Iterable[object]: ...
 
 
-def load_model() -> _Model:
+def load_model(model_dir: Path | None = None) -> _Model:
     from fastembed import TextEmbedding
 
+    if model_dir is not None:
+        return TextEmbedding(
+            model_name=MODEL,
+            threads=2,
+            local_files_only=True,
+            specific_model_path=str(model_dir),
+            cache_dir="/tmp/fastembed_cache",
+        )
     return TextEmbedding(model_name=MODEL, threads=2)
 
 
