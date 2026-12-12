@@ -190,6 +190,18 @@ Code: [`evals/judge/scoring.py`](../evals/judge/scoring.py) (rubric, controls, p
   a passing query below 2/2 is a label gap (an omission, the order or a noisy tail that our
   labels do not check).
 
+### Strict top-five scoring
+
+Run `make eval EVAL_DATASET=evals/datasets/search_relevance.json`. The
+[frozen labels](../evals/datasets/search_relevance.json) cover 16 positive searches and
+four negatives. Each positive must return every required hit within five slots, no duplicates
+and no unlisted hits there. A listed optional owner may appear without being required.
+[Precision](../evals/metrics.py) divides distinct acceptable hits by returned slots up to five.
+Recall divides required hits found by required hits. Empty responses to positives score zero.
+Both scores are query averages. Negatives require an empty response and count separately.
+The original sets have incomplete labels, so they retain their original checks.
+[Baseline](evals/052-relevance.md) before tuning.
+
 ### Limits of these scores
 
 - **The golden set was used for tuning** (concept map, floor, ceilings), so its 18/18 shows no

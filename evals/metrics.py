@@ -28,6 +28,7 @@ class QueryResult(BaseModel):
     top: list[str]
     ranks: dict[str, int | None]
     checks: list[ExpectationCheck]
+    precision_at_5: float | None = None
     recall_at_5: float | None
     reciprocal_rank: float | None
 
@@ -48,6 +49,9 @@ class EvalSummary(BaseModel):
     document_queries: int | None = None
     ranked_queries: int | None = None
     empty_queries: int | None = None
+    exhaustive_queries: int = 0
+    precision_at_5: float | None = None
+    exhaustive_recall_at_5: float | None = None
     empty_accuracy: float | None = None
 
 
@@ -89,20 +93,33 @@ _CHECKS: dict[ExpectationName, Callable[[Sequence[str], Sequence[str]], bool]] =
 
 def evaluate_query(query: GoldenQuery, ranked: Sequence[str]) -> QueryResult:
     """Every expectation of `query` checked against its ranked result keys, plus its metrics."""
+    precision = None
     if query.expect_empty:
         checks = [ExpectationCheck(name="expect_empty", expected=[], passed=not ranked)]
     else:
         checks = [
             ExpectationCheck(name=name, expected=keys, passed=_CHECKS[name](ranked, keys))
             for name in KEYED_EXPECTATIONS
-            if (keys := query.expected(name))
+            if name != "expect_exact_top5" and (keys := query.expected(name))
         ]
+    if query.expect_exact_top5:
+        shown = ranked[:RECALL_K]
+        accepted = set(query.expect_exact_top5 + query.allow_top5)
+        precision = len(set(shown) & accepted) / len(shown) if shown else 0.0
+        checks.append(
+            ExpectationCheck(
+                name="expect_exact_top5",
+                expected=query.expect_exact_top5,
+                passed=precision == 1 and set(query.expect_exact_top5) <= set(shown),
+            )
+        )
     relevant = query.relevant
     return QueryResult(
         id=query.id,
         q=query.q,
         kind=query.kind,
         top=list(ranked[:TOP_KEPT]),
+        precision_at_5=precision,
         ranks={key: _rank(ranked, key) for key in relevant},
         checks=checks,
         recall_at_5=recall_at_k(ranked, relevant, RECALL_K) if relevant else None,
@@ -123,7 +140,14 @@ def summarize(results: Sequence[QueryResult]) -> EvalSummary:
         if r.kind == "client" and r.reciprocal_rank is not None
     ]
     empty = [float(r.passed) for r in results if r.reciprocal_rank is None]
+    precisions = [r.precision_at_5 for r in results if r.precision_at_5 is not None]
+    recalls = [
+        r.recall_at_5 for r in results if r.precision_at_5 is not None and r.recall_at_5 is not None
+    ]
     return EvalSummary(
+        exhaustive_queries=len(precisions),
+        precision_at_5=_mean(precisions),
+        exhaustive_recall_at_5=_mean(recalls),
         queries=len(results),
         queries_passed=sum(result.passed for result in results),
         document_recall_at_5=_mean(documents),

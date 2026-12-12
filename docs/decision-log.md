@@ -1680,3 +1680,7 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   the UI: randomness would make the checks flaky or blind to variety.
 - Revisit if: the playground grows more client-side logic (then a node test lane pays for
   itself), or the browser checks join CI.
+
+### D-083 Score irrelevant and missing hits
+
+Accepted 2026-12-12 for TASK-052. Require complete first-five results only for exhaustive labels. Allow named optional hits so an owner alongside a document does not count as noise. Treating every unlisted historical hit as irrelevant would punish valid results. Revisit as labels expand.

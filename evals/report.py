@@ -88,6 +88,7 @@ def render_markdown(report: EvalReport) -> str:
         f"{summary.client_queries} client. No-match accuracy "
         f"{empty} (n={summary.empty_queries}).",
         "",
+        *_exhaustive_metrics(summary),
         "## Queries",
         "",
         "| Query | Kind | q | Pass | Rank of expected | Top results |",
@@ -142,3 +143,15 @@ def _failures(results: Sequence[QueryResult]) -> list[str]:
 
 def _cell(text: str) -> str:
     return text.replace("|", "\\|")
+
+
+def _exhaustive_metrics(summary: EvalSummary) -> list[str]:
+    if summary.precision_at_5 is None or summary.exhaustive_recall_at_5 is None:
+        return []
+    return [
+        f"Exhaustively labelled queries (n={summary.exhaustive_queries}) · "
+        f"precision among returned top five {summary.precision_at_5:.3f}, "
+        f"required recall@5 {summary.exhaustive_recall_at_5:.3f}. "
+        "Optional matches count toward precision only. Empty returns score zero.",
+        "",
+    ]

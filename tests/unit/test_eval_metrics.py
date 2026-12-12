@@ -168,3 +168,31 @@ def test_no_match_is_scored_separately_from_positive_queries():
         summary.ranked_queries,
         summary.empty_queries,
     ) == (1, 0, 1, 2)
+
+
+def test_exhaustive_labels_penalize_both_omissions_and_noise():
+    query = _query(expect_exact_top5=["a", "b"], allow_top5=["owner"])
+    result = evaluate_query(query, ["a", "other", "owner"])
+    assert not result.passed
+    assert result.precision_at_5 == pytest.approx(2 / 3)
+    assert result.recall_at_5 == 0.5
+    assert not evaluate_query(query, ["a", "b", "noise"]).passed
+    assert not evaluate_query(query, ["a"]).passed
+    assert evaluate_query(query, ["owner", "b", "a"]).passed
+    assert evaluate_query(_query(expect_top=["a"]), ["a", "other"]).precision_at_5 is None
+
+
+def test_relevance_dataset_covers_the_same_corpus_and_excludes_negatives_from_precision():
+    from pathlib import Path
+
+    from evals.golden import load_eval_dataset
+
+    base = Path("evals/datasets")
+    frozen = load_eval_dataset(base / "search_relevance.json")
+    golden = load_eval_dataset(base / "search_golden.json")
+    assert frozen.clients == golden.clients and frozen.documents == golden.documents
+    assert len(frozen.queries) == 20
+    results = [evaluate_query(q, q.relevant) for q in frozen.queries]
+    summary = summarize(results)
+    assert summary.queries_passed == 20 and summary.exhaustive_queries == 16
+    assert summary.precision_at_5 == summary.exhaustive_recall_at_5 == 1
