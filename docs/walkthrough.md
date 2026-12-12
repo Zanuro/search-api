@@ -1,0 +1,1121 @@
+# Nevis Search API: presenter walkthrough
+
+A speaking guide for presenting the take-home project, answering panel questions and planning
+later improvements. Every claim points to a file in the repository. Paths are relative to the
+repo root (`search-api/`). "D-NNN" refers to an entry in `docs/decision-log.md`. "ADR NNNN"
+refers to `docs/adr/NNNN-*.md`.
+
+Live demo: https://nevis-search-api.vercel.app (playground at `/`, Swagger at `/docs`,
+`X-API-Key` header). The key is shared privately. Never put it on a slide.
+
+---
+
+## Contents
+
+1. [Pitch: 30 seconds and 2 minutes](#1-pitch)
+2. [The problem and how the brief maps to what was built](#2-the-problem-and-the-brief)
+3. [Architecture and module layout](#3-architecture)
+4. [Request flows, step by step](#4-request-flows)
+5. [Data model and Postgres features](#5-data-model-and-postgres)
+6. [Key decisions and trade-offs](#6-key-decisions-and-trade-offs)
+7. [Testing strategy, evaluation and workflow](#7-testing-evaluation-and-workflow)
+8. [Deployment and running locally](#8-deployment-and-running-locally)
+9. [Five-minute demo script](#9-demo-script)
+10. [Likely panel questions](#10-likely-panel-questions)
+11. [Known limitations and optimization roadmap](#11-limitations-and-roadmap)
+12. [Glossary](#12-glossary)
+
+---
+
+## 1. Pitch
+
+### 30-second version
+
+> Wealth advisors need one search box that finds a client from a fragment of a name, email or
+> company, and finds a document by what it is *for*, not just the words it contains. I built a
+> FastAPI service on a single Postgres that does both. Clients are matched in four tiers:
+> exact, substring, typo-tolerant trigram and description. Documents are found two ways at once:
+> keyword search expanded with a small KYC concept map, and semantic search over local
+> embeddings. The two lists are combined with reciprocal rank fusion. Both examples from the
+> brief rank first. A golden-set evaluation took document recall@5 from 0.17 to 1.00. It runs
+> offline in Docker Compose and is deployed on Vercel with Neon.
+
+### 2-minute version
+
+1. **Problem.** An advisor types `NevisWealth` and expects John Doe, whose email is
+   `john.doe@neviswealth.com`. They type `address proof` and expect a utility bill, even though
+   the bill never says "address proof" (`docs/assignment/README.md`).
+2. **Shape.** Three required endpoints from the brief (`POST /clients`,
+   `POST /clients/{id}/documents`, `GET /search`). I added reads, deletes, health, pagination,
+   Swagger and a browser playground (`docs/api.md`).
+3. **One database.** Postgres holds the records *and* every search index: `pg_trgm` for typos
+   and fragments, full-text search for keywords, `pgvector` for embeddings. A document and its
+   vectors are written in one transaction, so a new document is searchable as soon as the POST
+   returns (ADR 0007, D-002, D-024).
+4. **Search design.** Retrieval is SQL; ranking is pure Python and unit-tested (D-014).
+   Clients score 1.0 / 0.8 / 0.5–0.7 / 0.4 by tier (D-032). Documents combine a keyword channel
+   and a semantic channel with reciprocal rank fusion, k = 60, and a cosine floor of 0.67 so
+   unrelated queries return nothing (D-036, ADR 0001).
+5. **Why a concept map.** An embedding spike showed that no small local model reliably links
+   "address proof" to "utility bill" (`docs/spikes/2026-12-11-embedding-models.md`). That link
+   is compliance knowledge, so it lives in a reviewed, versioned map of six concepts
+   (`src/search_api/search/concept_map.py`). Matches are explained in `matched_terms`.
+6. **Summaries.** Optional Groq summary at upload with a 5-second deadline; any failure falls
+   back to a local extractive summary, so uploads never fail because of the LLM (ADR 0002,
+   ADR 0003).
+7. **Evidence, not anecdotes.** `make eval` replays 18 golden queries through the real API on a
+   fresh Postgres. The metrics went 0.17 → 0.89 → 1.00 recall@5 as the concept map and then the
+   semantic channel were added (`docs/evals/`). I am explicit that the same small set informed
+   tuning, so it guards against regressions rather than proving generalisation (D-036).
+8. **Delivery.** Every choice with real alternatives is in a decision log (D-001 to D-057) with
+   a "revisit if" trigger. Work went PRD → task → test-first → one PR per task
+   (`AGENTS.md`, `docs/development-history.md`).
+
+---
+
+## 2. The problem and the brief
+
+### What the brief asks (paraphrase in `docs/assignment/README.md`)
+
+| # | Brief item | Required? |
+|---|---|---|
+| 1 | Client search on email, name or description. `NevisWealth` → `john.doe@neviswealth.com` | Yes |
+| 2 | Document search by *similar terms*. `address proof` → document containing `utility bill` | Yes |
+| 3 | Quick summary of a document | Optional |
+| 4 | `POST /clients`, `POST /clients/{id}/documents`, `GET /search?q=` returning an array | Yes |
+| 5 | REST conventions, proper status codes, API docs | Yes |
+| 6 | Repo, docker-compose, tests, README with example queries and responses | Yes |
+| 7 | Deployed with credentials for reviewers | Bonus |
+| 8 | Judged on implementation **and decision-making trade-offs** | Evaluation |
+
+### Requirements → endpoints → evidence
+
+Source: `docs/SCOPE.md` (R1–R13) and `docs/requirements-review.md`.
+
+| ID | Requirement | Where it lives | Evidence |
+|---|---|---|---|
+| R1 | Create client → 201 | `POST /clients`, `src/search_api/web/clients.py` | `tests/unit/test_create_client_api.py` |
+| R2 | Create document → 201 with `created_at` | `POST /clients/{client_id}/documents`, `src/search_api/web/documents.py` | `tests/unit/test_create_document_api.py` |
+| R3 | Search returns an array of clients and documents | `GET /search`, `src/search_api/web/search.py` | `tests/db/test_search_api.py` |
+| R4 | `NevisWealth` → John Doe | client tiers, `src/search_api/search/matching.py` | `docs/evals/2026-12-12-search-no-tags.md` (rank 1) |
+| R5 | `address proof` → utility bill | concept map + hybrid, `src/search_api/search/concept_map.py`, `ranker.py` | same report (rank 1) |
+| R6 | Proper HTTP codes (201, 401, 404, 409, 422, 503) | `src/search_api/web/problems.py` | `tests/unit/test_openapi_docs.py`, `tests/unit/test_auth.py` |
+| R7 | API documented | `/docs`, `/openapi.json`, `docs/api.md` | `tests/unit/test_openapi_docs.py` validates OpenAPI 3.1 (D-030) |
+| R8 | docker-compose, offline, no keys | `compose.yaml`, `Dockerfile` | clean-clone run in `docs/development-history.md` (TASK-020) |
+| R9 | Tests for core logic and edge cases | `tests/` | 705 unit tests at TASK-034; 132 DB tests at TASK-030 (`docs/development-history.md`) |
+| R10 | README with example queries and responses | `README.md`, `docs/examples.md` | nine examples matched live and local responses (TASK-020) |
+| R11 | Optional summary | `src/search_api/summaries/` | `tests/unit/test_summaries.py`, `tests/integration/test_groq.py` |
+| R12 | Deployed with credentials | Vercel + Neon, `api/index.py` | `tests/live/test_smoke.py` (8 checks) |
+| R13 | Trade-offs documented | `docs/decision-log.md`, `docs/adr/` | 57 decisions, 9 ADRs |
+
+### Scope assumptions (state these up front)
+
+From `docs/SCOPE.md`:
+
+- One advisor workspace. Every caller sees every client. No multi-tenancy (D-017).
+- Email is unique ignoring case; a duplicate is `409` (D-012, D-027).
+- Documents are plain text in JSON. No file upload, PDF or OCR.
+- English only (D-021).
+- Demo scale: hundreds to low thousands of documents. A local load check went to 5,018 documents
+  (`docs/evals/2026-12-12-search-pages.md`).
+- Out of scope: update endpoints, uploads/OCR, multi-tenancy, multilingual, job queues.
+
+### Where the implementation deliberately differs from the sketch
+
+Say these before someone finds them (`docs/requirements-review.md`):
+
+- Path parameter is named `client_id`, not `id`. URLs and payloads are identical (D-057).
+- `description` is returned as `null` when omitted. A strict generated client may expect a string.
+- `social_links` must be http(s) URLs, stricter than the sketch's plain string array.
+- Search hits extend the response model (`type`, `score`, `matched_fields`, `matched_terms`,
+  `highlight`). The brief explicitly allows extending models.
+
+---
+
+## 3. Architecture
+
+### Diagram
+
+```mermaid
+flowchart TB
+    subgraph Callers
+        PG["Playground at /"]
+        SW["Swagger UI at /docs"]
+        CURL["curl / API clients"]
+    end
+
+    subgraph API["FastAPI app (src/search_api/web)"]
+        AUTH["auth.py: X-API-Key check + 1 MiB body bound"]
+        R1["clients.py"]
+        R2["documents.py"]
+        R3["search.py"]
+        PROB["problems.py: RFC 9457 problem+json"]
+    end
+
+    subgraph Services["Use cases"]
+        CS["ClientService"]
+        DS["DocumentService"]
+        SS["SearchService"]
+    end
+
+    subgraph Pure["Pure logic, no I/O"]
+        NORM["normalizer.py"]
+        CMAP["concept_map.py"]
+        MATCH["matching.py: client tiers"]
+        RANK["ranker.py: tiers, RRF, merge"]
+        CHUNK["chunker.py: 200 words, 40 overlap"]
+        PAGE["domain/paging.py: cursors"]
+    end
+
+    subgraph Ports["Ports with real and fake adapters"]
+        CREPO["ClientRepository"]
+        DREPO["DocumentRepository"]
+        CCAND["ClientCandidateRepository"]
+        DCAND["DocumentCandidateRepository"]
+        EMB["Embedder: fastembed bge-small"]
+        SUM["Summarizer: Groq then extractive"]
+    end
+
+    subgraph PGDB["Postgres: pg_trgm, FTS, pgvector, unaccent"]
+        T1[("clients")]
+        T2[("documents + search_tsv")]
+        T3[("document_chunks + vector(384)")]
+    end
+
+    GROQ["Groq API (optional)"]
+
+    PG --> AUTH
+    SW --> AUTH
+    CURL --> AUTH
+    AUTH --> R1 & R2 & R3
+    R1 --> CS
+    R2 --> DS
+    R3 --> SS
+    CS --> CREPO
+    DS --> CS
+    DS --> SUM
+    DS --> CHUNK
+    DS --> EMB
+    DS --> DREPO
+    SS --> NORM
+    SS --> CMAP
+    SS --> CCAND
+    SS --> DCAND
+    SS --> EMB
+    SS --> RANK
+    SS --> PAGE
+    CCAND --> MATCH
+    SUM -.-> GROQ
+    CREPO --> T1
+    DREPO --> T2 & T3
+    CCAND --> T1
+    DCAND --> T2 & T3
+```
+
+### Module layout (`src/search_api/`)
+
+| Folder / file | What it does | Read first |
+|---|---|---|
+| `config.py` | Settings from env vars with prefix `SEARCH_API_` | `Settings` |
+| `factory.py` | Composition root: the **only** place that picks real or fake adapters | `build_app` |
+| `web/` | Routers, auth, problem+json errors, OpenAPI tweaks, playground and Swagger assets | `app.py`, `search.py` |
+| `domain/` | Pydantic models (`Client`, `Document`, `SearchHit`), errors, paging cursors | `search.py`, `paging.py` |
+| `clients/` | Client service, repository port, Postgres and in-memory adapters | `service.py` |
+| `documents/` | Document service, chunker, repository port and adapters, `reindex` | `service.py` |
+| `search/` | Pure normalizer, concept map, matching, ranker; Postgres and in-memory candidate adapters | `service.py`, `ranker.py` |
+| `embeddings/` | `Embedder` port, `FastEmbedder` (ONNX, in-process), `FakeEmbedder` | `fastembed.py` |
+| `summaries/` | `Summarizer` port, Groq, extractive, fallback wrapper, fake | `groq.py`, `fallback.py` |
+| `db/` | Connection pool, SQL migration runner, health probe | `pool.py`, `migrations.py` |
+| `seed.py`, `reindex.py` | Load golden data through the API; rebuild embeddings | |
+| `evals/` | `make eval` harness, metrics, reports; optional judge and benchmarks | `metrics.py`, `runner.py` |
+
+Outside the package: `migrations/` (9 SQL files), `api/index.py` (Vercel entry point),
+`evals/datasets/search_golden.json` (8 clients, 18 documents, 18 queries), `compose.yaml`,
+`Makefile`, `Dockerfile`.
+
+### The port / adapter / fake pattern, in plain words
+
+- A **port** is an interface (a Python `Protocol`) that says *what* the code needs, for example
+  "give me client candidates for this query" (`src/search_api/search/candidates.py`).
+- An **adapter** is one way to provide it. The Postgres adapter runs SQL; the in-memory adapter
+  does the same thing with Python lists.
+- A **fake** is an adapter built for tests: deterministic, offline, fast.
+- One **factory** (`src/search_api/factory.py`) chooses which adapters to plug in, based on
+  settings.
+
+| Port | Real adapter | Fake / in-memory | Chosen by |
+|---|---|---|---|
+| `ClientRepository` | `clients/postgres.py` | `clients/in_memory.py` | `SEARCH_API_USE_FAKES` |
+| `DocumentRepository` | `documents/postgres.py` | `documents/in_memory.py` | same |
+| `ClientCandidateRepository` | `search/postgres.py` | `search/in_memory.py` | same |
+| `DocumentCandidateRepository` | `search/postgres_documents.py` | `search/in_memory_documents.py` | same |
+| `Embedder` | `embeddings/fastembed.py` | `embeddings/fake.py` | `USE_FAKES` or `USE_FAKE_EMBEDDINGS` |
+| `Summarizer` | `summaries/groq.py` wrapped in `fallback.py` | `summaries/extractive.py`, `summaries/fake.py` | presence of `SEARCH_API_GROQ_API_KEY` |
+| `DatabaseProbe` | `db/health.py` Postgres probe | in-memory probe | `USE_FAKES` |
+
+**Why it matters (say this):**
+
+1. **Fast, hermetic tests.** The unit lane runs with no Docker, network or keys
+   (`tests/unit/wiring.py` builds the whole app over in-memory adapters).
+2. **Fakes cannot drift silently.** The same contract tests in `tests/contracts/` run against
+   the in-memory adapter (unit lane) and the Postgres adapter (DB lane). Python's trigram
+   similarity is pinned against Postgres in `tests/db/test_trigram_parity.py`.
+3. **Swappable infrastructure.** An OpenSearch adapter could replace the keyword channel without
+   touching ranking or the API (D-024).
+4. **Graceful degradation.** The summarizer is a chain: Groq, then extractive. Neither the
+   service nor the router knows which one ran; `summary_source` records it.
+
+This is a project rule, not a one-off: `AGENTS.md` non-negotiable 5 ("External services behind a
+port + Fake").
+
+### Retrieval in SQL, ranking in Python (D-014)
+
+The repositories return candidate lists with raw signals. All decisions (tiers, fusion,
+thresholds, cross-type merge) are pure functions in `search/matching.py` and
+`search/ranker.py`. That makes the part that needs the most tuning the easiest to unit test and
+change, without a running database.
+
+---
+
+## 4. Request flows
+
+### 4.0 What every data request goes through
+
+`src/search_api/web/auth.py`:
+
+1. **API key** (only when `SEARCH_API_API_KEYS` is set): exactly one `X-API-Key` header; its
+   SHA-256 digest is compared in constant time against every configured key. Failure → `401` with
+   `WWW-Authenticate: ApiKey`. `/health` and docs stay public (D-040, ADR 0006).
+2. **Auth runs before the body is read.** A custom route class checks the key first, then streams
+   the body and counts bytes; over 1 MiB → `413` (D-051).
+3. **Validation** by Pydantic models in `domain/`. Every bad field is reported at once in a `422`
+   problem with `errors[]` (D-012).
+4. **Errors** are mapped once in `web/problems.py`: `ClientNotFound`/`DocumentNotFound` → 404,
+   `DuplicateEmail` → 409, `DatabaseUnavailable`/`EmbeddingUnavailable` → 503, `InvalidCursor` →
+   422, anything else → generic 500 with no stack trace.
+
+### 4.1 `POST /clients`
+
+| Step | What happens | File |
+|---|---|---|
+| 1 | Auth and body bound | `web/auth.py` |
+| 2 | Validate `ClientCreate`: names trimmed 1–100; email checked by `email-validator` (no DNS), ≤ 254, stored **as submitted**; description ≤ 2,000; ≤ 10 http(s) links; NUL rejected | `domain/clients.py` (D-027) |
+| 3 | Mint `uuid4` id and UTC `created_at` | `clients/service.py` |
+| 4 | `INSERT` (parameterised SQL) | `clients/postgres.py` |
+| 5 | Unique index `clients_email_lower_key` on `lower(email)` fires on a duplicate → `DuplicateEmail` → `409` | `migrations/0002_clients_email_unique.sql` |
+| 6 | Generated columns compute folded search fields; GIN indexes update in the same statement | `migrations/0004_client_search.sql` |
+| 7 | `201` + `Location: /clients/{id}` | `web/clients.py` |
+
+Talking point: uniqueness is enforced by the database, not by a "check then insert" race.
+
+### 4.2 `POST /clients/{client_id}/documents`
+
+```mermaid
+sequenceDiagram
+    participant C as Caller
+    participant W as web/documents.py
+    participant S as DocumentService
+    participant CS as ClientService
+    participant SUM as Summarizer
+    participant E as Embedder
+    participant DB as Postgres
+    C->>W: POST title, content
+    W->>W: auth, 1 MiB bound, validate DocumentCreate
+    W->>S: create(client_id, body)
+    S->>CS: get(client_id)
+    CS-->>S: client or 404
+    S->>SUM: summarize(content)
+    Note over SUM: Groq gpt-oss-20b, 5 s deadline, validated JSON.<br/>Timeout, error or bad output gives extractive summary.
+    SUM-->>S: summary, source, tags
+    S->>S: chunk(title, content): 200 words, 40 overlap
+    S->>E: passages(chunks)
+    E-->>S: 384-d unit vectors (or 503)
+    S->>DB: one transaction: INSERT document + INSERT chunks
+    DB-->>S: commit (FK guards a deleted client)
+    S-->>W: Document
+    W-->>C: 201, Location /documents/{id}
+```
+
+Step by step:
+
+1. **Auth, size bound, validation.** `title` trimmed 1–300 chars; `content` non-blank, ≤ 100,000
+   chars and stored **verbatim** (no trimming, D-028); NUL rejected (`domain/documents.py`).
+2. **Client check first.** `ClientService.get` parses the id; malformed or unknown → `404`
+   **before** any call to Groq (`documents/service.py`, `docs/api.md`).
+3. **Summary** (`summaries/`):
+   - No key (local default and the deployed demo): `ExtractiveSummarizer` keeps up to three
+     leading sentences within 300 characters, tags `[]` (`summaries/extractive.py`, D-037).
+   - With a key: `FallbackSummarizer` wraps `GroqSummarizer` in `asyncio.timeout(5 s)`
+     (`summaries/fallback.py`). Groq gets a system prompt with the rules and a user message that
+     is the JSON object `{"document": content[:12000]}`, `temperature: 0`, JSON output mode
+     (`summaries/groq.py`, `config.py`).
+   - The reply is validated twice: the completion envelope, then the payload with
+     `extra="forbid"`, a summary of 1–600 chars with no NUL, and 1–8 lowercase tags of ≤ 40 chars.
+   - Timeout, network error, non-2xx or invalid output → warning log (no content) → extractive
+     summary. The upload still returns `201` (D-038, ADR 0003).
+4. **Tags** (only from Groq) such as `["utility bill", "proof of address"]` are stored and indexed
+   at weight B in keyword search (ADR 0004, D-039).
+5. **Chunking.** `chunk(title, content)`: 200-word passages, 40-word overlap, each prefixed with
+   the title (`documents/chunker.py`, D-018). Reason: bge-small reads at most 512 tokens.
+6. **Embeddings.** `FastEmbedder.passages` runs the ONNX model in a worker thread
+   (`asyncio.to_thread`), loads it lazily once per process, and checks every vector: 384
+   dimensions, finite, unit length. Anything else → `EmbeddingUnavailable` → `503`
+   (`embeddings/fastembed.py`).
+7. **One transaction.** `PostgresDocumentRepository.add` inserts the document row and all chunk
+   rows on one pooled connection, committed together (`documents/postgres.py`, `db/pool.py`,
+   ADR 0007). If the client was deleted in between, the named foreign key
+   `documents_client_id_fkey` turns into a `404`.
+8. **Immediately searchable.** `search_tsv` is a generated column and the GIN and HNSW indexes
+   update on insert, so the next search sees the document (`migrations/0005`, `0007`, `0009`).
+9. `201` + `Location: /documents/{id}`.
+
+Why this order: the slow, failure-prone work (LLM, model inference) happens **before** a database
+connection is borrowed, so a slow Groq call never holds a connection or a lock.
+
+### 4.3 `GET /search`
+
+Entry: `web/search.py` → `SearchService.search` (`search/service.py`).
+
+| Step | What happens | File / constant |
+|---|---|---|
+| 1. Parse | NFKC, control chars → spaces, trim, collapse whitespace; 1–200 chars else `422` on `q`. `type` ∈ {client, document}; `limit` 1–100, default 20 | `search/normalizer.py`, `domain/search.py` |
+| 2. Guard | No letter or digit (`@@@`, `%`) → `[]` without touching the DB | `is_searchable` |
+| 3a. Client-only path | `type=client`: keyset-paged client query, no embedding call | `service.py` |
+| 3b. Hybrid path | Otherwise build a ranked **window** of up to 200 hits | `SEARCH_WINDOW = 200` |
+| 4. Client tiers | One SQL query measures signals; `to_candidate` picks the tier | `search/postgres.py`, `search/matching.py` |
+| 5. Concept expansion | Find purpose phrases; produce evidence phrases + context | `search/concept_map.py` |
+| 6. Document lexical | FTS on title (A), tags (B), content (C) + OR-ed evidence phrases | `search/postgres_documents.py` |
+| 7. Document semantic | Embed query; 120 nearest passages by cosine; best passage per doc | `_NEAREST`, `CANDIDATE_POOL = 120` |
+| 8. Context rule | If the purpose had extra words (a name, a year), semantic hits must also be lexical hits | `service.py` (D-035, D-036) |
+| 9. Fusion | Drop cosine < 0.67; RRF `1/(60 + position)` per channel; normalise | `search/ranker.py` |
+| 10. Merge | Clients and documents by score; ties → clients first, then newest | `merge` (D-011) |
+| 11. Page | Offset cursor bound to the window's ordered ids; 3 MB page budget | `domain/paging.py` (ADR 0009) |
+| 12. Respond | JSON array; headers `X-Next-Cursor`, `X-Search-Window: 200` | `web/search.py` |
+
+#### Client tiers (D-032, `search/ranker.py`)
+
+| Score | Tier | Rule | Example |
+|---|---|---|---|
+| 1.0 | exact | `q` equals email, first name, last name, or full name in either order | `Rossi Sofia` |
+| 0.8 | substring | every query word is a substring of first name, last name or email | `NevisWealth`, `tanaka-family-office` |
+| 0.5–0.7 | fuzzy | trigram similarity ≥ 0.3 on full name or email words; score = 0.5 + 0.2 × similarity | `Jon Doe` → 0.609 (`docs/examples.md`) |
+| 0.4 | description | every non-stop word of `q` is in the description (English FTS, stemmed) | `vineyard` |
+
+Bands do not overlap, so a typo can never outrank a real substring match. All text is folded
+with `search_fold` = `lower(unaccent(x))` so `maria garcia` finds María García.
+
+#### Document scoring (D-036, ADR 0001, `search/ranker.py`)
+
+- Each channel is sorted by its own score. Position *p* (from 1, ties share a position)
+  contributes `1 / (60 + p)`.
+- A document's fused score is the sum over channels; then divided by the best fused score.
+- **Ceiling rule:** if at least one document appears in *both* channels, the best document scores
+  1.0. If none does, document scores are capped at **0.4**, the same as a client description
+  match. Reason: without agreement, a document should not outrank a name or email match.
+- Lexical evidence supplies the highlight when available; a semantic-only hit shows an unmarked
+  excerpt and has `matched_terms: []`.
+
+#### Paging (ADR 0009, D-050)
+
+- **Client-only search and document inventories** use **keyset** cursors on
+  `(tier priority, similarity, created_at, id)`. Stable under inserts, can walk every match.
+- **Mixed or document search** recomputes a fixed window on each request (≤ 120 candidates per
+  channel, ≤ 200 hits). The cursor is an offset plus a SHA-256 digest of the query, filter and
+  the **ordered list of ids** in the window. If the window changed (new data), the cursor is
+  rejected with `422` and the caller restarts. No server-side session storage.
+- Cursors are checksummed, not secret-signed: they detect mistakes, they do not grant access.
+  Auth applies on every page (`domain/paging.py` docstring).
+
+### 4.4 Worked example: `NevisWealth`
+
+Expected response (`docs/examples.md`):
+
+```json
+[{"type": "client", "score": 0.8, "matched_fields": ["email"],
+  "client": {"first_name": "John", "last_name": "Doe", "email": "john.doe@neviswealth.com"}}]
+```
+
+Why exactly this:
+
+1. **Normalise:** `NevisWealth` stays as typed; it has letters, so it is searchable.
+2. **Fold in SQL:** `search_fold('NevisWealth')` → `neviswealth`; the trigram threshold is set to
+   0.3 for this transaction (`search/postgres.py`, `_PREPARE`).
+3. **Patterns:** one word → LIKE pattern `%neviswealth%` (with `%`, `_` and `\` escaped).
+4. **Signals for John Doe:** the generated column `search_identity` is
+   `john doe john.doe@neviswealth.com` (`migrations/0004_client_search.sql`).
+   - exact? No: `neviswealth` is not the email, a name or the full name.
+   - every term in name or email? **Yes**: the email contains `neviswealth`. → **substring tier,
+     0.8**.
+   - which fields hold a term? Only `email` → `matched_fields: ["email"]`.
+   - description FTS? `plainto_tsquery('neviswealth')` is one token. The description says
+     "Nevis Wealth" as two words, so it does not match, and `description` is not reported.
+5. **Near miss rejected:** Noah Wealthy's trigram similarity to `neviswealth` is 0.25, below 0.3
+   (D-032).
+6. **Documents:** no purpose phrase, so no expansion; no document contains `neviswealth`; no
+   passage clears the 0.67 cosine floor. The document list is empty (the golden eval's top
+   results show only `john_doe`, `docs/evals/2026-12-12-search-pages.md`).
+7. **Merge:** one hit. Window size 1, so no `X-Next-Cursor`.
+
+Talking point: the brief's example is satisfied by an **identifier** rule, not by AI. That is
+deliberate: names and emails are identifiers, where character matching beats semantics (D-006).
+
+### 4.5 Worked example: `address proof`
+
+Expected order (`docs/evals/2026-12-12-search-pages.md`): electricity bill (`jd_utility`), bank
+statement (`mg_bank`), tenancy agreement (`lo_lease`), water and gas invoice (`mg_water`).
+Top hit (`docs/api.md`, `docs/examples.md`):
+
+```json
+{"type": "document", "score": 0.4,
+ "matched_fields": ["title", "content"],
+ "matched_terms": ["utility bill", "electricity bill"],
+ "highlight": "<mark>Electricity</mark> <mark>bill</mark> March 2024 — Con Edison <mark>electricity</mark> <mark>utility</mark> <mark>bill</mark> for the service <mark>address</mark> …",
+ "document": {"title": "Electricity bill March 2024", "...": "..."}}
+```
+
+Why each result appears:
+
+1. **Clients:** no client has both `address` and `proof` in name/email or description; no
+   trigram match ≥ 0.3. No client hits.
+2. **Concept expansion** (`expand` in `search/concept_map.py`): `address proof` is a trigger of
+   the *proof of address* concept. It yields 11 evidence phrases: utility bill, electricity bill,
+   gas bill, water bill, gas invoice, council tax bill, bank statement, mortgage statement,
+   tenancy agreement, lease agreement, rental agreement. Context is empty because every query
+   word belongs to the trigger.
+3. **Keyword channel** (`search/postgres_documents.py`):
+   - The plain query `address & proof` matches **no** document (none contains "proof"). That is
+     why `matched_terms` lists only evidence phrases, not `address proof` itself. The API never
+     claims the document contains words it does not (D-035).
+   - Evidence phrases are matched as **adjacent words** (`phraseto_tsquery`), OR-ed into one
+     query with the custom `tsquery_or_agg` aggregate so the GIN index still serves it
+     (`migrations/0006_tsquery_or_agg.sql`).
+   - Rank = 0.5 × the **sum** of `ts_rank` over each matched phrase (`EXPANSION_WEIGHT = 0.5`).
+   - **Electricity bill:** title has "electricity bill", content has "utility bill" → two
+     phrases → highest rank. Summing was chosen because one `ts_rank` over the OR-ed query let
+     the water and gas invoice beat it (D-035).
+   - **Bank statement**, **tenancy agreement**, **water and gas invoice**: one phrase each,
+     ordered by `ts_rank` (title weight A counts most).
+4. **Semantic channel:** the query is embedded and the 120 nearest passages fetched, but none
+   clears the 0.67 floor. On the spike's toy documents bge-small scored only 0.57–0.59 for its
+   top hits on `address proof` (`docs/spikes/2026-12-11-embedding-models.md`), and D-036
+   deliberately "leaves the weaker purpose associations to the curated phrases". The 0.4 top
+   score in `docs/api.md` confirms that no document matched in both channels.
+5. **Fusion:** only one channel, so the best fused score is `1/61` and the **0.4 ceiling**
+   applies. Derived from the formula in `ranker.py` (not a recorded measurement): positions 1–4
+   give 0.4, 0.4 × 61/62, 0.4 × 61/63, 0.4 × 61/64, about 0.40, 0.39, 0.39, 0.38.
+6. **Highlight:** `ts_headline` marks both the query words and evidence words, which is why
+   `address` is marked in the bill's content.
+
+Variations worth showing (D-035):
+
+- `proof of income 2023` → only the 2023 tax return; `2023` becomes required context.
+- `Rossi address proof` → nothing, rather than everyone's bills.
+- `utility bill` → the bill only. Expansion is one-way: evidence never expands back to purposes.
+
+Talking point: the brief's second example is solved by **explainable domain knowledge**, and the
+response tells the advisor why the bill matched. Embeddings are the safety net for paraphrases
+like `employee shares vesting` → RSU grant letter (cosine 0.756 in D-036).
+
+---
+
+## 5. Data model and Postgres
+
+### Tables (`migrations/`)
+
+| Table | Columns | Notes |
+|---|---|---|
+| `clients` | `id uuid pk`, `first_name`, `last_name`, `email`, `description`, `social_links text[]`, `created_at` | unique index on `lower(email)` (0002) |
+| | generated: `search_name`, `search_identity`, `search_email_words` (text), `search_description` (tsvector) | all folded by `search_fold`; 3 trigram GIN + 1 FTS GIN index (0004) |
+| `documents` | `id`, `client_id fk → clients ON DELETE CASCADE`, `title`, `content`, `created_at`, `summary`, `summary_source ('extractive'\|'llm')`, `tags text[]` | index `(client_id, created_at DESC, id DESC)` for listing and cascades (0003, 0008) |
+| | generated: `search_tsv` = title (A) ‖ content (C) ‖ tags (B) | GIN index (0005, 0009) |
+| `document_chunks` | `(document_id, ordinal) pk`, `text`, `embedding vector(384)` | FK cascade; HNSW index with cosine ops (0007) |
+| `schema_migrations` | `version`, `applied_at` | migration ledger (`db/migrations.py`) |
+
+Deleting a client cascades to documents and chunks in one statement (D-052).
+
+### Postgres features used
+
+| Feature | Used for | Where |
+|---|---|---|
+| `pg_trgm` | typo tolerance (`similarity`, `%` operator) and fast `LIKE '%term%'` via `gin_trgm_ops` | `0004_client_search.sql`, `search/postgres.py` |
+| `unaccent` | accent folding in an `IMMUTABLE` wrapper `search_fold` so it can feed generated columns and indexes | `0004` |
+| Full-text search (`tsvector`, `tsquery`) | stemmed keyword search with per-field weights, `ts_rank`, `ts_headline` snippets | `0005`, `search/postgres_documents.py` |
+| Custom text search config `search_english` | English stemmer with `unaccent` in front, so `ts_headline` can still mark `María` for `maria` | `0005` (D-033) |
+| `plainto_tsquery` / `phraseto_tsquery` | user text is always plain words; operators like `&`, `\|`, `!` are never interpreted | `search/postgres_documents.py` |
+| Custom aggregate `tsquery_or_agg` | OR many evidence phrases into one indexable tsquery | `0006` |
+| `pgvector` + HNSW (`vector_cosine_ops`) | nearest-passage search; `hnsw.ef_search` set per query | `0007`, `_NEAREST` |
+| Generated `STORED` columns | indexes always in step with writes, no triggers or reindex jobs | `0004`, `0005`, `0009` |
+| Transaction-local `set_config` | trigram threshold and `ef_search` scoped to one query | `search/postgres.py`, `postgres_documents.py` |
+| Foreign keys with `ON DELETE CASCADE` | no orphans; atomic deletes | `0003`, `0007` |
+
+Measured index behaviour: on 20k synthetic clients every client WHERE branch was a bitmap index
+scan at about 0.1 ms; the evidence OR query was a BitmapOr of two GIN scans at 0.15 ms on 20k
+documents (D-032, D-035).
+
+### Why Postgres over Elasticsearch / OpenSearch
+
+Source: `docs/spikes/2026-12-11-search-engine-options.md`, D-002, D-024, ADR 0007.
+
+| | Postgres (chosen) | Elasticsearch / OpenSearch |
+|---|---|---|
+| Lexical relevance | `ts_rank`, no true BM25 | BM25, analyzers: **better** |
+| Synonyms | concept map in code | `synonym_graph`: native |
+| Highlighting | `ts_headline` | built-in: better |
+| Source of truth | same DB: FKs, unique email, transactions | needs a primary store too → dual write |
+| Compose for reviewers | one light container | JVM, roughly 1–2 GB RAM, plus Postgres |
+| Hosting next to Vercel | Neon free tier with pgvector and pg_trgm | paid (OpenSearch Serverless, Elastic Cloud) or tiny sandbox |
+| Build time in a 10–14 h budget | lowest | estimated +2–4 h |
+
+The one-line answer: **ES would win on relevance tooling, but costs a second system, dual-write
+consistency and a heavy, paid deploy. Postgres covers every required behaviour with one service,
+and retrieval sits behind ports so an OpenSearch adapter can replace the keyword channel later.**
+Revisit triggers: more than about 1M chunks, p95 over 300 ms, need for BM25F / learning to rank,
+or the company already runs Elastic (D-024).
+
+---
+
+## 6. Key decisions and trade-offs
+
+| Decision | Alternatives | Why | Revisit if | D-# |
+|---|---|---|---|---|
+| Python 3.12 + FastAPI | Flask, Django REST, Litestar | OpenAPI and typed 422s for free; async I/O | n/a | D-001 |
+| One Postgres for data and all search | ES/OpenSearch; SQLite | one container, transactions, managed equivalent on Neon | > ~1M chunks, p95 > 300 ms, BM25F needed | D-002, D-024 |
+| Hybrid: lexical + semantic, fused by RRF | vectors only; lexical only; weighted sum; cross-encoder | spike: vectors miss `address proof`; lexical misses paraphrases; RRF needs no score calibration | eval shows a channel hurting MRR | D-003, D-036 |
+| Local fastembed `bge-small-en-v1.5` (384-d, quantized, 67 MB) | hosted embeddings; bigger local models | offline, no keys, deterministic, fits Vercel; bigger models were not better in the spike | paraphrase recall stalls | D-004, D-041 |
+| Curated KYC concept map (6 concepts) | LLM query expansion at search time; embeddings only; generic synonyms | domain knowledge, deterministic, explainable in `matched_terms` | map too big to review → generate candidates offline with an LLM | D-005, D-035 |
+| Client tiers: exact > substring > trigram > description | embed client profiles; `ILIKE` only | identifiers need character matching; typos via trigram | many shared names truncate the pool | D-006, D-032 |
+| Cosine floor 0.67 + 0.4 ceiling without agreement | lower floor; always normalise to 1.0 | empty result for nonsense; documents not above exact client matches | held-out paraphrases fall below floor | D-036 |
+| Retrieval in SQL, ranking in pure Python | one big SQL ranking query | ranking unit-testable without a DB | candidate pools must be huge | D-014 |
+| psycopg 3 + plain SQL migrations, no ORM | SQLAlchemy + Alembic | search SQL is the core; ORM would hide it | > ~10 tables | D-013 |
+| Summaries at ingest, synchronously, 5 s deadline | on read with cache; queue + worker | serverless can't run reliable background work; free at read time | bulk uploads / ingest latency matters | D-008, ADR 0002 |
+| Groq `openai/gpt-oss-20b` + extractive fallback | Claude/OpenAI; local Ollama; no summary | owner wanted an open model; fallback keeps offline and reliable | quality poor on long docs; fallback rate high | D-007, D-038, ADR 0003 |
+| LLM tags indexed at weight B | concept map only; second classifier call | free from the same call; generalises beyond the map | tags prove misleading | D-009, D-039 |
+| Typed hits in a top-level array | envelope `{results,total}`; two endpoints | keeps the brief's array contract; self-describing union | n/a | D-010 |
+| One merged list by score, clients first on ties | fixed sections; RRF across types | advisor typing a name expects the client first | documents buried under weak clients | D-011 |
+| RFC 9457 problem+json for all errors | FastAPI default `{detail}` | one stable error shape; docs generated from the same objects | house error format exists | D-012, D-030 |
+| Malformed id → 404, not 422 | 422 for bad UUID | either way no such resource exists | n/a | D-028, `docs/api.md` |
+| Static `X-API-Key`, off locally, required on Vercel | OAuth/JWT; Vercel password | works in curl and Swagger; fails closed in prod | per-advisor isolation needed | D-017, D-040, D-042 |
+| Keyset paging + fixed 200-hit window for hybrid | offset paging; server-side sessions | stable pages; fusion independent of page size; stateless | deeper relevance browsing needed | D-050, ADR 0009 |
+| Vercel + Neon, model bundled | container host; download model at cold start | free, HTTPS; bundle fit and loaded in 0.34 s | bundle over limit or cold start > 10 s | D-016, D-041, ADR 0005 |
+| Permanent delete by id with FK cascade | soft delete | soft delete would need filtering in every channel | real customer data, retention rules | D-052 |
+| Access logs disabled | custom redacting formatter | `q` can contain names and emails | per-route metrics needed | D-043 |
+| Golden-set eval on the mixed list | per-type ranks; hit@k; eyeballing | measures what the advisor sees, catches burial | > ~200 queries; graded relevance | D-015, D-034 |
+| Agentic delivery: PRD → tasks → PR per task | ad-hoc commits | traceable decisions; `main` always green | overhead dominates small fixes | D-020 |
+
+---
+
+## 7. Testing, evaluation and workflow
+
+### Test lanes
+
+| Lane | Command | What it covers | Infrastructure | Latest recorded count |
+|---|---|---|---|---|
+| Unit | `make test` | API contracts, validation, ranking, paging, auth, summaries, fakes | none: in-memory adapters, no network | 705 passed, local and Docker (TASK-034) |
+| Contract | inside unit and DB lanes | same behaviour suite for in-memory and Postgres adapters | `tests/contracts/` | |
+| Database | `make test-db` | SQL, migrations, rollback, search over real Postgres | throwaway pgvector container on port 55433, tmpfs | 132 passed (TASK-030) |
+| Integration | `make test-integration` | real ONNX model over golden data; real Groq when keyed | testdb + model; Groq optional | 4 passed keyed (TASK-024) |
+| E2E local | `make test-e2e-local` | full walkthrough incl. creates, paging, deletes, outage | disposable Compose | 43 cases (TASK-030) |
+| E2E hosted | `make test-e2e` | reads and expected rejections on the reviewer alias | live deployment | 40 checks (`docs/demo.md`) |
+| Live smoke | `make test-live` | health, Swagger, 401s, both examples, semantic, no-match | live deployment, GET only | 8 checks (TASK-024) |
+| Browser | `make test-playground` | Chromium flows, mobile layout, Swagger with third-party requests blocked | disposable stack | (TASK-031, TASK-034) |
+| Green gate | `make check && make test`, `make docker-test` | ruff format, ruff lint, `ty` types, unit tests | local + clean container; CI runs check, test and test-db | `.github/workflows/ci.yml` |
+
+Defaults exclude `integration` and `live` markers (`pyproject.toml`).
+
+### Golden-set evaluation (`make eval`)
+
+How it works (D-034, `src/search_api/evals/`):
+
+1. Recreate an empty Postgres (`evaldb`, tmpfs, port 55434).
+2. Migrate, then seed 8 clients and 18 documents **through the API**, in process, with the real
+   model.
+3. Run 18 golden queries through `GET /search?limit=100`. Score the **one mixed list** the advisor
+   sees.
+4. Write `docs/evals/<date>-search.{md,json}`. The CLI refuses a non-empty database.
+
+Metrics and targets (`docs/SCOPE.md`):
+
+| Metric | Meaning | Target |
+|---|---|---|
+| Document recall@5 | share of expected documents in the first 5 results, averaged over document queries | ≥ 0.90 |
+| MRR | 1 / rank of the first relevant result, averaged over queries with expectations | ≥ 0.70 |
+| Client top-1 | share of client queries whose first result is the expected client | ≥ 0.90 |
+| Brief examples | both targets in the top 3 | hard assertion |
+| Latency | `GET /search` p95 < 300 ms locally, warm model | |
+
+How the numbers evolved (all in `docs/evals/`):
+
+| Stage | Report | Recall@5 | MRR | Client top-1 | Passing |
+|---|---|---:|---:|---:|---:|
+| Lexical only (baseline) | `2026-12-12-search.md` | 0.17 | 0.56 | 0.86 | 11/18 |
+| + concept map | `2026-12-12-search-concept-map.md` | 0.89 | 0.91 | 0.86 | 17/18 |
+| + semantic channel + RRF | `2026-12-12-search-hybrid.md` | 1.00 | 0.97 | 1.00 | 18/18 |
+| No tags vs full Groq tags | `2026-12-12-search-no-tags.md`, `-tags.md` | 1.00 / 1.00 | 0.970588 both | 1.00 | 18/18 |
+| After pagination (dataset v2) | `2026-12-12-search-pages.md` | 1.00 | 0.97 | 1.00 | 18/18 |
+
+What to say about each step:
+
+- Baseline failures were exactly the purpose and paraphrase queries, as the spike predicted.
+- The concept map fixed six of the seven; only `employee shares vesting` still failed.
+- The semantic channel fixed the paraphrase; the 0.4 ceiling fixed `vineyard` (Sofia Rossi now
+  first on the client-first tie).
+- The remaining MRR gap (0.9706, not 1.0) is entirely `source of wealth`, where the first relevant
+  document ranks second behind Sofia's client description (`docs/evals/2026-12-12-scorers.md`).
+- Tags tied on metrics but changed the list: with tags the pension statement entered the
+  `address proof` results (`docs/evals/2026-12-12-search-tags.md`). Kept because they can surface
+  unseen document types at no extra call (D-039).
+
+Latency (warm, local, single client, so not capacity claims): p95 7.7 ms at TASK-011 (D-036),
+18.5 ms at TASK-012, 23.0 ms at TASK-020, and 131 ms at TASK-024 while other Docker checks ran
+(`docs/development-history.md`). All under the 300 ms target. A local scale check with 3,000 extra
+clients and 5,000 extra documents measured `address proof` at 30.5 ms p95
+(`docs/evals/2026-12-12-search-pages.md`).
+
+Beyond ranking (optional, not gates):
+
+- **Scorer audit** (TASK-026): deliberately broken inputs to prove the metrics catch errors
+  (`docs/evals/2026-12-12-scorers.md`).
+- **Held-out summary benchmark** (TASK-027): 96 Groq calls, 12 new fictional documents, two
+  prompts × two models. All variants kept the required facts; the 120B model showed no advantage,
+  so the 20B default stayed (`docs/evals/2026-12-12-holdout.md`).
+- **Advisory LLM judge** (TASK-025, ADR 0008): opt-in Opus grading with positive and negative
+  controls. It found the most important summary issue: a superseded payment amount
+  (`docs/evals/2026-12-12-judge.md`). Never a CI gate, because grades vary run to run.
+
+**Honest caveat (say it before you are asked):** 18 queries on 18 documents, and the same set
+informed tuning. These numbers detect regressions; they do not prove generalisation (D-036,
+ADR 0001).
+
+### Workflow
+
+- **Plan:** 5 PRDs in `.prds/` (core API, hybrid search, summaries, deploy, hosting reliability).
+- **Slice:** 34 tasks in `.tasks/`, each a vertical slice with acceptance criteria.
+- **Build:** one task = one branch = one PR, test-first (red → green → refactor), green gate
+  locally and in Docker, `Verified:` block listing unit, runtime, storage and external layers
+  (`AGENTS.md`).
+- **Record:** every real choice goes into the decision log with alternatives and a "revisit if";
+  history is never edited, only superseded (e.g. D-031 → D-032, D-029 → D-045). Cross-cutting
+  choices also get an ADR.
+- **Measure:** any ranking change runs `make eval` and commits the report.
+- **Agents:** built with coding agents under these rules (D-020). The rules, not the agent, are
+  what keep quality: failing test first, fakes for external services, no `Any`, no PII in logs.
+
+---
+
+## 8. Deployment and running locally
+
+### Hosted (ADR 0005, D-016, D-041, D-042, `docs/deployment.md`)
+
+| Piece | Detail |
+|---|---|
+| Compute | Vercel Python function, region `fra1`, `maxDuration` 60 s, all paths rewritten to `api/index.py` (`vercel.json`) |
+| Database | Neon Postgres 18 (Frankfurt) with `vector`, `pg_trgm`, `unaccent`. Runtime uses the **pooled** URL; release uses the **direct** URL |
+| Model | `bge-small` snapshot bundled with the function (`includeFiles: model/**`); five SHA-256 digests checked before release |
+| Fail-closed start | `api/index.py` exits unless API keys are set, the DB URL has a real host and the bundled model exists |
+| Summaries | Extractive only in the shared demo (no Groq key), so no document text leaves the deployment |
+| Release | `make deploy` (`scripts/deploy.sh`): clean tree → stage runtime and model → verify digests → `make migrate` → in-process `make seed` → `vercel deploy --prod` → verify alias → `make test-live` |
+| Migrations | Plain SQL files, each in its own transaction, recorded in `schema_migrations`; idempotent re-runs |
+| Rotation | add a second comma-separated key, deploy, distribute, remove the old one, deploy, confirm 401 |
+| Recovery | manual, fix forward by default; Instant Rollback could restore retired keys (D-046) |
+
+**Cold start, recorded numbers only:**
+
+| Observation | Value | Source |
+|---|---|---|
+| Bundled model load (preview) | 0.34 s | D-041 |
+| First HTTP request (preview) | 3.36 s | D-041 |
+| Warm embedding median (preview) | 17.04 ms | D-041 |
+| First production health check | 0.37 s | `docs/deployment.md` |
+| First authenticated search / next | 1.80 s / 0.11 s | `docs/deployment.md` |
+| First / repeat semantic search after idle (TASK-024) | 7.606 s / 0.125 s | `docs/development-history.md` |
+
+Two things can be cold: the Vercel worker (loads the model on first search) and Neon (scales to
+zero after 5 minutes idle on the free tier, per the spike). **Before a demo, open `/health` and
+run one keyed search.**
+
+### Local (no keys, no `.env`)
+
+```sh
+make up       # build API image (model downloaded at build), start Postgres + API on :8000, migrate
+make seed     # 8 fictional clients + 18 documents through the API; safe to re-run
+open http://localhost:8000/        # playground, no key needed locally
+open http://localhost:8000/docs    # Swagger
+make down     # stop, keep data
+```
+
+Developer commands (`Makefile`):
+
+| Command | Purpose |
+|---|---|
+| `make setup` | `uv sync` |
+| `make check` / `make test` / `make docker-test` | green gate |
+| `make test-db` / `make test-integration` | DB lane / real model and optional Groq |
+| `make eval` | golden-set report into `docs/evals/` |
+| `make serve` | local uvicorn with reload (after `make db-up && make migrate`) |
+| `make reindex` | re-embed stored documents after a model or chunking change |
+| `make db-psql` | psql shell |
+
+Optional: set `SEARCH_API_GROQ_API_KEY` to get LLM summaries and tags locally; set
+`SEARCH_API_API_KEYS` to try authentication (`.env.example`).
+
+---
+
+## 9. Demo script
+
+About five minutes. Use the playground for the story and Swagger for the contract.
+
+### Before you start (2 minutes beforehand)
+
+- Open https://nevis-search-api.vercel.app/health. Expect `{"status":"ok","database":"ok"}`.
+  If `503`, wait a few seconds and retry (Neon waking up).
+- In the playground, **Connect** with the reviewer key and run one search to warm the model.
+- Have the repo open at `docs/decision-log.md` and `docs/evals/2026-12-12-search-hybrid.md`.
+- Use fictional data only; the hosted workspace is shared and every key can delete.
+
+### Script
+
+| Time | Action | What to point out |
+|---|---|---|
+| 0:00 | Playground, search `NevisWealth` | John Doe, score 0.8, `matched_fields: ["email"]`. Substring tier on the email domain. Identifiers use character matching, not AI. |
+| 0:40 | Search `Jon Doe`, then `maria garcia` | Typo → fuzzy tier 0.609. Accents folded → María García at 1.0. |
+| 1:10 | Search `address proof`, open the electricity bill, **View JSON** | `matched_terms: ["utility bill", "electricity bill"]`, highlight with `<mark>`. The query words are *not* in the bill; the concept map explains the match. Four documents: bill, bank statement, tenancy agreement, water and gas invoice. |
+| 2:00 | Search `employee shares vesting` | RSU grant letter with `matched_terms: []`: semantic-only hit. This is what embeddings add. |
+| 2:30 | Search `Rossi`, then filter to documents | Mixed list: Sofia Rossi (client, 1.0) then her certificate of inheritance (0.4). `type=document` keeps only the certificate. |
+| 3:00 | Search `quantum chromodynamics` | `[]`. The 0.67 floor stops "vectors always return something". |
+| 3:20 | Swagger `/docs`: **Authorize**, show `GET /search` responses and `POST /clients` errors | Typed union `ClientHit \| DocumentHit`; every error is `application/problem+json`. Try `q` blank → 422 with `field: "q"`. Optionally POST John Doe's email again → 409. |
+| 4:00 | Optional write: playground **Create sample**, search for it, delete the client | Document is searchable immediately after POST (one transaction, generated columns). Delete cascades. |
+| 4:30 | Repo: eval table and decision log | 0.17 → 0.89 → 1.00 recall@5; every decision has alternatives and a revisit trigger. |
+
+### The same requests with curl
+
+Keep the key in an environment variable; never type it on screen. Pattern from
+`docs/examples.md`:
+
+```bash
+BASE=https://nevis-search-api.vercel.app
+key() { printf 'X-API-Key: %s\n' "$SEARCH_API_LIVE_KEY"; }
+
+curl -s "$BASE/health"
+key | curl -s -H @- "$BASE/search?q=NevisWealth"
+key | curl -s -H @- "$BASE/search?q=address+proof"
+key | curl -s -H @- "$BASE/search?q=employee+shares+vesting"
+key | curl -s -H @- "$BASE/search?q=Rossi"
+key | curl -s -H @- "$BASE/search?q=Rossi&type=document"
+key | curl -s -H @- "$BASE/search?q=quantum+chromodynamics"
+key | curl -si -H @- "$BASE/search?q="                      # 422 problem+json
+curl -si "$BASE/search?q=NevisWealth"                        # 401, WWW-Authenticate: ApiKey
+key | curl -si -H @- "$BASE/search?q=Rossi&limit=1"          # note X-Next-Cursor header
+```
+
+For writes, prefer a local stack (`make up && make seed`, no key) so shared data stays intact
+(`docs/demo.md` section 4).
+
+### Backup plan
+
+If the hosted demo is slow or down, play `docs/demos/search.mp4` (18 s) and
+`docs/demos/error-recovery.mp4` (31 s), or run locally with `make up && make seed`.
+
+---
+
+## 10. Likely panel questions
+
+**1. How would this scale to millions of documents?**
+The design holds to roughly a million chunks; past that or past 300 ms p95 is the documented
+trigger to revisit (D-024). The steps, in order: (a) move summarisation and embedding off the
+request into a queue so ingest scales independently (D-008 revisit); (b) tune HNSW and partition
+by tenant so each index stays small; (c) run the client, keyword and semantic queries
+concurrently, they are currently sequential (`search/service.py`); (d) add read replicas for
+search; (e) if keyword relevance needs BM25 or the corpus is very large, swap the keyword channel
+for an OpenSearch adapter behind the existing port. The ranker and API do not change. Evidence so
+far: 5,018 documents locally at 30.5 ms p95 for `address proof`, a small warm sample only
+(`docs/evals/2026-12-12-search-pages.md`).
+
+**2. How would you add multi-tenancy, so an advisor only sees their clients?**
+Today it is one shared workspace by design (`docs/SCOPE.md`, ADR 0006). I would add an
+`advisor_id` (or firm id) to `clients`, derive it from a real identity (OAuth/OIDC instead of
+shared keys), and enforce it twice: in every repository query and with Postgres row-level
+security as a backstop. Documents and chunks inherit it via the client FK. Cursors already
+re-apply authorisation on every page (ADR 0009), so paging would not leak.
+
+**3. What about PII and GDPR?**
+What exists: access logs are off because `q` can hold names or emails (D-043); migration errors
+log only the message and SQLSTATE, not row values (`db/migrations.py`); secrets are `SecretStr`
+and never logged (`config.py`); delete is real and cascades to chunks (D-052), which supports the
+right to erasure; the deployed demo uses extractive summaries so no document text goes to Groq
+(`docs/deployment.md`). What is missing for real data: per-advisor access, audit logs, retention
+policy, a DPA with any LLM vendor (or a self-hosted model), encryption-at-rest review, and
+redaction before any LLM call.
+
+**4. Why not Elasticsearch or OpenSearch?**
+ES is better at BM25, synonyms and highlighting. But it is a second system: it still needs a
+primary store for FKs and unique emails, so dual writes; a 1–2 GB JVM in reviewers' Compose; and
+no free hosting next to Vercel. Postgres covers every required behaviour in one service. I
+borrowed ES ideas inside Postgres (synonym map, email tokenising, RRF, `ts_headline`) and kept
+retrieval behind ports so the swap stays possible (D-024, spike).
+
+**5. Why reciprocal rank fusion?**
+Keyword scores (`ts_rank`) and cosine similarities are on unrelated scales. A weighted sum needs
+calibration that breaks when data changes. RRF uses only positions, `1/(60 + rank)`, so both
+channels contribute without a shared scale. It is about ten lines of pure Python and easy to test
+(D-003, ADR 0001). k = 60 is the commonly used default; it damps the gap between rank 1 and 2.
+
+**6. How do you evaluate relevance?**
+`make eval` replays golden queries through the real API on a fresh database and scores the mixed
+list: recall@5, MRR, client top-1, plus per-query expectations like "this key in the top 3" or
+"empty" (D-034). Every ranking change commits a before/after report. An optional LLM judge with
+controls gives a second opinion but is never a gate (ADR 0008).
+
+**7. Isn't the eval overfit to 18 queries?**
+Yes, and I say so in the docs: the set informed tuning, so it is a regression guard, not proof of
+generalisation (D-036). Next steps: a held-out query set written by someone else, graded
+relevance and nDCG (D-034 revisit), and click or feedback logs from advisors.
+
+**8. Why is "address proof" handled by a hand-written map? Doesn't that scale badly?**
+The spike showed 8 small embedding models, including larger ones, failed to reliably put utility
+bills first (`docs/spikes/2026-12-11-embedding-models.md`). The link is compliance knowledge.
+The KYC vocabulary is small and high value, so a reviewed, versioned map is predictable and
+explainable. It scales by generating candidates offline with an LLM and reviewing them in, not by
+calling an LLM per search (D-005). LLM tags at ingest also generalise beyond the map (D-039).
+
+**9. What are the LLM failure modes and how are they handled?**
+Timeout, network error, non-2xx, malformed JSON, schema violation, oversize output, NUL
+characters: all become `SummaryUnavailable` or a timeout and fall back to the extractive summary
+within the 5-second deadline; the upload still succeeds (`summaries/fallback.py`,
+`summaries/groq.py`). Harder: plausible but wrong content. The judge found a superseded payment
+amount presented first (`docs/evals/2026-12-12-judge.md`). Mitigations: `summary_source` is
+returned, the original is always kept, tags are documented as suggestions, and there is **no LLM
+at search time**, so ranking is deterministic.
+
+**10. Prompt injection?**
+The document goes in the user role as a JSON-encoded value; instructions live in the system role
+and say the document is untrusted data. Output must match a strict schema (`extra="forbid"`,
+length and tag limits) and the source is set by our code, not the model. The worst a successful
+injection can do is a wrong summary or tags on that one document; it cannot call tools, reach
+other records or change the schema. Tests cover injection, truncation and log privacy
+(`tests/unit/test_groq.py`, ADR 0003). The held-out benchmark included two embedded requests to
+fabricate income (`docs/evals/2026-12-12-holdout.md`).
+
+**11. How does pagination work, and why two schemes?**
+Client-only search and document lists use keyset cursors, stable under inserts. Hybrid search
+cannot page a fused list by slicing, because fusion scores depend on the whole list, so it
+recomputes a fixed window (≤ 120 per channel, ≤ 200 hits) and binds the offset to a digest of the
+ordered ids; if the window changes, the cursor gets `422` and you restart (ADR 0009, D-050). No
+server sessions, works on serverless.
+
+**12. Consistency: is a new document searchable immediately? What if something fails halfway?**
+Yes. The document and its chunks commit in one transaction; FTS vectors are generated columns and
+the GIN and HNSW indexes update on insert (ADR 0007). The LLM and embedding run *before* the
+transaction, so failure there writes nothing. The FK catches a client deleted in between. Reindex
+locks a row only after inference and skips deleted documents (D-052).
+
+**13. What does it cost to run?**
+Embeddings are local, so no per-call cost. Search makes no LLM call. The demo runs on Neon's free
+tier and Vercel (spike, D-016) with Groq disabled. With Groq on, cost is one bounded chat
+completion per upload (input capped at 12,000 characters). I did not record a dollar figure, so
+I would not quote one.
+
+**14. Why local embeddings rather than OpenAI or Voyage?**
+Reviewers run `docker compose up` with no keys and fully offline; no network in the write path;
+deterministic; small enough for Vercel (D-004). Hosted embeddings may be better quality; the port
+makes that a one-adapter change plus `make reindex`.
+
+**15. Where does 0.67 come from? What if a real paraphrase scores below it?**
+Measured on the golden passages: the closest match to `quantum chromodynamics` was 0.533, an
+unrelated cap table scored 0.637 for `employee shares vesting`, the RSU letter 0.756 (D-036).
+0.67 sits between. It is model- and corpus-specific; the revisit trigger is exactly "held-out
+paraphrases fall below the floor". A reranker or a better model are the next levers.
+
+**16. Why can a document never beat an exact client match unless both channels agree?**
+Without agreement between keyword and semantic, document scores are capped at 0.4, equal to the
+client description tier (D-036). An advisor who types a name expects the client first; a document
+gets to 1.0 only when two independent signals agree. This fixed `vineyard`, where a sale
+agreement had outranked Sofia Rossi.
+
+**17. Why compute summaries synchronously at upload?**
+Vercel functions cannot reliably run work after the response. Doing it at ingest makes the
+summary free at read and search time, and the 5-second deadline bounds the cost (D-008, ADR 0002).
+For bulk uploads I would move it to a queue.
+
+**18. Why no ORM?**
+The core of the service is search SQL: tsvector, trigram and pgvector operators, CTEs, custom
+aggregates. An ORM would hide or fight it. Three tables did not justify SQLAlchemy and Alembic
+(D-013). All SQL is parameterised; no user text is spliced into queries.
+
+**19. What about SQL injection and weird input like `' OR '1'='1`?**
+Every value is a bound parameter; LIKE wildcards are escaped; FTS uses `plainto_tsquery` so
+operators are plain text. Client matching requires *every* term, so `' OR '1'='1` cannot match
+everyone; symbol-only queries return `[]` without a DB call (D-031, D-032, D-033).
+
+**20. Why a 404 for a malformed id instead of 422?**
+Either way, no such resource exists (`docs/api.md`, D-028). The routers take ids as plain
+strings on purpose so a bad id never becomes a validation error (`web/clients.py`). Deletes accept only
+canonical hyphenated UUIDs because Python's UUID parser ignores stray hyphens (D-052).
+
+**21. How does auth work, and what if a key leaks?**
+Static `X-API-Key`, compared as SHA-256 digests in constant time, exactly one header, checked
+before the body is read. Production refuses to start without keys. Rotation supports two
+overlapping keys; for a leak, remove the key and redeploy, and check older deployments that might
+still accept it (D-040, `docs/deployment.md`). It is a reviewer credential, not user auth.
+
+**22. Cold starts?**
+Observed 7.6 s for a first semantic search after idle, 0.125 s on repeat (TASK-024). Causes: a
+new worker loading the model and Neon resuming. Mitigations: warm-up ping, Neon minimum compute,
+or a container host where the model stays loaded (D-041 revisit).
+
+**23. Why Groq `gpt-oss-20b`?**
+Owner preference for an open model on fast hosted inference (D-007). The held-out benchmark
+compared 20B and 120B with two prompts: both kept all required facts; 120B showed no advantage on
+these rules and had higher p95 latency, so 20B stayed (`docs/evals/2026-12-12-holdout.md`).
+
+**24. What if the embedding model fails?**
+Vectors are validated; failure raises `EmbeddingUnavailable` → `503` for document creation and
+document or mixed search. Client-only search skips the model and keeps working (`docs/api.md`).
+
+**25. Why not use an LLM at query time to rewrite the query?**
+Latency and a key on every search, and non-deterministic ranking (D-005). The concept map gives
+the same benefit for the known vocabulary, offline and explainably.
+
+**26. What would you do with more time?**
+In order: a held-out, independently labelled query set with nDCG; multi-tenancy with real auth
+and RLS; concurrent channel queries and a query-embedding cache; async ingest; a cross-encoder
+reranker on the top 20; rate limiting and observability without PII; offline LLM-assisted growth
+of the concept map. See section 11.
+
+**27. What would you cut if you had half the time?**
+The plan named the order: LLM enrichment tags first, then the Groq summary (keep extractive),
+then deployment (keep Compose) (`docs/SCOPE.md` time budget). I would keep the concept map, the
+hybrid channel and the eval harness, because they are what satisfy and prove the brief.
+
+**28. How did you use AI coding agents without losing quality?**
+Agents worked one task per PR under explicit rules in `AGENTS.md`: failing test first, fakes for
+every external service, typed models only, green gate in Docker, a `Verified:` block per layer,
+and a decision log entry for every real choice. The development history records what each task
+verified (`docs/development-history.md`).
+
+**29. Multilingual clients?**
+Out of scope; English FTS and an English model (D-021). Path: `simple` FTS config plus a
+multilingual embedding model; accents are already folded for names.
+
+**30. Why are delete endpoints there if the brief did not ask for them?**
+The shared demo needed a way to clean up sample data, and permanent delete with cascade is simpler
+and safer than a soft delete that every search channel must filter (D-052).
+
+---
+
+## 11. Limitations and roadmap
+
+### Known limitations and weak spots (be upfront)
+
+| Area | Limitation | Source |
+|---|---|---|
+| Evaluation | 18 queries, 18 documents; the set informed tuning. No precision labels. One no-match query | D-036, `docs/evals/2026-12-12-scorers.md` |
+| Access control | One shared workspace; every key can read, write and delete everything; no per-user audit | ADR 0006, D-052 |
+| Abuse protection | No rate limiting in the code; only pool limits (10 connections, 40 waiting, then 503) | `db/pool.py`, D-051 |
+| Cold starts | First semantic search after idle took 7.606 s | `docs/development-history.md` |
+| Keyword relevance | `ts_rank`, not BM25; no field-length normalisation | spike |
+| Concept map | 6 concepts, English, hand-curated; extra filler words like `address proof documents` become required context | D-035 revisit |
+| Semantic floor | 0.67 tuned to this model and corpus | D-036 |
+| Long documents | can fill several of the 120 nearest-passage slots | ADR 0001, ADR 0009 |
+| Hybrid paging | at most 200 hits; any write that changes the window invalidates cursors (422) | ADR 0009 |
+| Latency path | client, keyword, embedding and vector queries run one after another; each hybrid page re-embeds the query | `search/service.py`, `docs/evals/2026-12-12-search-pages.md` |
+| Summaries | extractive takes lead sentences and can miss later corrections; Groq input capped at 12,000 chars; a superseded amount can appear first | `docs/evals/2026-12-12-judge.md`, ADR 0003 |
+| LLM tags | can change rankings (pension statement entered `address proof` with tags) | `docs/evals/2026-12-12-search-tags.md` |
+| Ingest | synchronous; upload latency includes up to 5 s of Groq plus embedding; no bulk endpoint | D-008, D-053 |
+| Short client queries | inference from how `pg_trgm` works, not measured here: one- or two-character terms cannot use trigram indexes | `search/postgres.py` |
+| Contract | `description: null`, stricter `social_links`, `client_id` path name vs sketch | `docs/requirements-review.md`, D-057 |
+| Scope | no update endpoints, no file upload or OCR, English only | `docs/SCOPE.md` |
+| Docs nit | `docs/demo.md` error table says "432 with field errors"; it should be 422 | `docs/demo.md` |
+
+### Optimization roadmap
+
+**Quick wins (hours)**
+
+1. Run the client query, keyword query and query embedding concurrently with `asyncio.gather` in
+   `SearchService._ranked_window`; they are independent until fusion.
+2. Cache query embeddings (small LRU keyed by normalised query) so paging a hybrid search does not
+   re-run inference.
+3. `type=client` already skips the model. Consider also skipping the semantic channel for mixed
+   queries that are clearly identifiers (an email, or an exact name hit), but measure with
+   `make eval` first.
+4. Warm-up: a scheduled `/health` plus one search, and Neon minimum compute during review windows.
+5. Add rate limiting per key and a request timeout budget for search.
+6. Fix the `432` typo in `docs/demo.md`.
+7. Grow the golden set with held-out queries written by someone else; add a few more no-match
+   queries to estimate false positives.
+
+**Medium (days)**
+
+1. Multi-tenancy: `advisor_id`, OIDC identities, repository filters plus row-level security, audit
+   log of reads and deletes.
+2. Async ingest: queue + worker for summary and embedding with a `pending` state; enables bulk
+   upload and longer documents (map-reduce summaries over chunks).
+3. Cross-encoder reranker on the fused top 20, gated by eval gains and latency.
+4. Graded relevance and nDCG in the eval; track the summary fallback rate and tag precision.
+5. Concept map growth: generate candidate phrases offline with an LLM, review them in, bump
+   `CONCEPT_MAP_VERSION`, run `make eval` (D-005).
+6. Diversity in the semantic pool: cap passages per document before the 120-slot cut.
+7. Observability: per-route latency and error metrics without query strings (D-043 revisit).
+
+**Bigger changes (weeks, triggered by evidence)**
+
+1. Keyword channel on BM25 (OpenSearch adapter, or a Postgres BM25 extension) when relevance or
+   scale requires it (D-024 triggers).
+2. Learning to rank from advisor click and feedback signals.
+3. Multilingual: `simple` FTS config plus a multilingual embedding model (D-021).
+4. File upload with OCR and per-page chunking.
+5. Container hosting or provisioned compute to remove cold starts if a latency objective is set.
+
+---
+
+## 12. Glossary
+
+| Term | Plain explanation |
+|---|---|
+| **Advisor / client / document** | The advisor is the user. A client is a person the advisor serves. A document belongs to one client. |
+| **Lexical / keyword search** | Finding text that contains the same words as the query. |
+| **Semantic search** | Finding text with a similar *meaning*, even with different words, by comparing embeddings. |
+| **Hybrid search** | Running keyword and semantic search together and combining the results. |
+| **Embedding** | A list of numbers (here 384) that represents the meaning of a piece of text. Similar meanings give nearby lists. |
+| **Cosine similarity** | A score from about -1 to 1 for how closely two embeddings point in the same direction. 1 means same direction. Here, results below 0.67 are dropped. |
+| **Chunk / passage** | A slice of a long document (200 words, overlapping by 40) embedded on its own, because the model reads limited text at once. |
+| **bge-small** | The small open embedding model used here (`BAAI/bge-small-en-v1.5`), run locally with ONNX. |
+| **ONNX** | A portable format for running machine-learning models without the original training framework. |
+| **pgvector** | A Postgres extension that stores embeddings and finds the nearest ones. |
+| **HNSW** | "Hierarchical Navigable Small World": an index that finds approximately nearest vectors fast by hopping through a layered graph, instead of comparing against every vector. |
+| **FTS (full-text search)** | Postgres's built-in keyword search with stemming and stop words. |
+| **tsvector** | Postgres's stored, searchable form of a text: normalised words with positions and weights. |
+| **tsquery** | Postgres's form of a search query (words joined by AND, OR, phrase operators). |
+| **Stemming** | Reducing words to a root so `tables` matches `table`. |
+| **Stop words** | Very common words (the, of, and) ignored by search. |
+| **ts_rank** | Postgres's relevance score for how well a tsvector matches a tsquery. |
+| **ts_headline** | Postgres function that cuts a snippet and wraps matched words in `<mark>` tags. |
+| **Weights A / B / C** | Field importance in the search vector: title A (highest), tags B, content C. |
+| **Trigram** | A sequence of three characters. `john` has trigrams like `joh`, `ohn`. Comparing shared trigrams measures how alike two strings are, which tolerates typos. |
+| **pg_trgm** | Postgres extension for trigram similarity and fast substring search. |
+| **unaccent** | Postgres extension that strips accents, so `García` matches `garcia`. |
+| **GIN index** | "Generalized Inverted Index": like a book's index, maps each word or trigram to the rows containing it. Used for FTS and trigram search. |
+| **Generated column** | A column Postgres computes from other columns on every write, so search fields never go stale. |
+| **Concept map** | Our curated list linking purposes (proof of address) to the document types that serve them (utility bill). |
+| **Query expansion** | Adding related phrases to a search; here, evidence phrases from the concept map. |
+| **RRF (reciprocal rank fusion)** | A way to merge ranked lists: each list gives an item `1/(60 + its position)`, and the totals decide the final order. Uses positions only, so the lists don't need comparable scores. |
+| **Recall@5** | Of the documents that should be found, the share that appear in the top 5. |
+| **MRR (mean reciprocal rank)** | Average of 1 / (position of the first correct result). First place = 1.0, second = 0.5. |
+| **Top-1 accuracy** | Share of queries where the very first result is correct. |
+| **nDCG** | A ranking metric that uses graded relevance (very / somewhat / not relevant) and rewards good results near the top. Not used yet; a planned next step. |
+| **Golden set** | A fixed list of queries with known correct answers, used to measure search quality repeatably. |
+| **Held-out set** | Test examples not used for tuning, which give a fairer estimate of real performance. |
+| **Cross-encoder / reranker** | A model that reads the query and a candidate together and rescores it; more accurate than embeddings but slower. Not used yet. |
+| **BM25** | The standard keyword relevance formula used by Elasticsearch, accounting for word rarity and document length. |
+| **Keyset pagination** | Paging by "give me items after this last key" rather than "skip N rows"; stable when new rows are inserted. |
+| **Cursor** | An opaque token returned in `X-Next-Cursor` that you send back to get the next page. |
+| **Port / adapter / fake** | An interface, a real implementation of it, and a test implementation of it. |
+| **Composition root** | The single place (`factory.py`) where the app's parts are wired together. |
+| **RFC 9457 problem+json** | A standard JSON shape for HTTP errors: `type`, `title`, `status`, `detail`. |
+| **Extractive summary** | A summary made by copying the first sentences, with no model. |
+| **Groq** | A hosted inference provider; here it runs the open model `openai/gpt-oss-20b`. |
+| **Prompt injection** | Text inside a document that tries to give the LLM new instructions. |
+| **Cold start** | Extra delay when a serverless worker or a scaled-to-zero database starts from idle. |
+| **Neon** | Managed serverless Postgres, here with pgvector and pg_trgm. |
+| **Vercel** | Serverless hosting platform; the API runs as a Python function. |
+| **ADR** | Architecture Decision Record: a short document for one significant decision. |
+| **PRD** | Product Requirements Document: the plan for a feature area, sliced into tasks. |

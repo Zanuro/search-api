@@ -67,5 +67,5 @@ on a disposable local stack with Docker Compose, uv and FFmpeg.
 
 - [API reference](docs/api.md) · [Development and testing](docs/development.md) · [Vercel and Neon setup](docs/deployment.md)
 - [Assignment](docs/assignment/README.md) · [Requirements review](docs/requirements-review.md) · [Evaluation results](docs/evals/)
-- [Architecture](docs/architecture.md) · [Decisions](docs/decision-log.md) · [Architecture records](docs/adr/README.md)
+- [Project walkthrough](docs/walkthrough.md) · [Architecture](docs/architecture.md) · [Decisions](docs/decision-log.md) · [Architecture records](docs/adr/README.md)
 - [PRDs](.prds/) · [Tasks](.tasks/) · [Development history](docs/development-history.md) · [Agent workflow](AGENTS.md)
