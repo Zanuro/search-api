@@ -623,3 +623,18 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   access. Query parameters could expose credentials in access logs.
 - Revisit when individual attribution or per-advisor permissions are needed. Rotate a
   leaked key by removing it from the environment and restarting the app.
+
+### D-041 Bundle bge-small for Vercel
+
+- Date 2026-12-12 · Accepted for TASK-017 · Refines D-016
+- Stage a pinned quantized model snapshot alongside the application at deploy time.
+  Load it locally once per worker. Keep the weights out of version control.
+- The [preview measurements](deployment.md#vercel-embedding-measurements) showed
+  265.62 MB uncompressed before optimization, a 3.36 s first HTTP request and
+  17.04 ms median warm embedding. Downloading into `/tmp` took 2.75 s for the
+  first request and 17.58 ms warm. Bundling removes a network dependency during
+  cold starts and cut model loading from 0.98 s to 0.34 s in this sample.
+- Both fit the budget. Retain Vercel and Neon for the demo. Revisit if the full
+  bundle exceeds the platform limit or cold requests exceed 10 s. Try downloading
+  to `/tmp` or trimming dependencies for size, then consider a container host
+  such as Fly.io or Render with the same Neon database.

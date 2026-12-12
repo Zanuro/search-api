@@ -245,3 +245,10 @@ digests with `hmac.compare_digest` for every candidate. A rejection logs a singl
 message. A malformed key list stops startup with the setting name alone.
 Seeding sends a key only to loopback addresses, localhost and the Compose API service.
 The evaluator sends it in process. Custom remote seed URLs receive no server credentials.
+
+## TASK-017 — Model files in the deployment (PRD 004, D-041)
+
+Stage the five [snapshot files](deployment.md#repeat-the-comparison) as ordinary
+files. The Hugging Face cache stores symlinks into a separate blob directory.
+Passing the staged folder as `specific_model_path` with `local_files_only=True`
+worked with an empty writable cache and with `HF_HUB_OFFLINE=1` locally.
