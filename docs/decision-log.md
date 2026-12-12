@@ -939,7 +939,7 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
 
 - Date: 2026-12-12 · Status: accepted · Source: rec + spike (TASK-038, PRD 006; search-lab E1 and
   [the before/after report](evals/2026-12-12-search-word-starts.md)) · Refines: D-006, the
-  substring tier of D-032
+  substring tier of D-032 · The Fake part is superseded by D-063 (the Fake no longer matches)
 - Decision: a query term counts toward the substring tier (`0.8`) only when it **starts a word**
   of the first name, last name or email. A word starts at the beginning of the field or right
   after a character that is not a letter or digit. `ann` matches Ann and Annabel, not Joanna or
@@ -1077,6 +1077,55 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
 - Revisit if: something starts rendering links as anchors (then validate or sanitise the scheme
   on output, e.g. allow only `http(s)` hrefs), an update endpoint needs to tell "clear" from
   "unchanged" (`null` vs omitted), or the hosted data should be backfilled (alternative 2).
+
+### D-063 Search matching is tested only against Postgres; the search Fakes are scripted
+
+- Date: 2026-12-12 · Status: accepted · Source: rec (TASK-040, PRD 006 item 6) · Refines: D-015
+  (test lanes) · Supersedes: "matching lives twice, one contract" (TASK-006/007 notes in
+  [design-notes](design-notes.md)) and the sentence of D-061 that the Fake builds the same
+  word-start patterns.
+- Decision: the two candidate ports and their in-memory Fakes stay (AGENTS.md non-negotiable 5),
+  but the Fakes no longer imitate Postgres. A test scripts what a query returns
+  (`InMemoryClientCandidates.script(query, *candidates)`, same for documents), so unit tests drive
+  ranking, fusion, paging, the concept-map wiring and the HTTP layer with the candidates Postgres
+  would return. `search/trigram.py`, the Python word-start patterns, the FTS word lists, ranks and
+  snippet builder are deleted. A query nobody scripted gets a plain case-insensitive substring
+  match over the stored rows (names, email and description for clients; title, content and tags,
+  plus any concept-map phrase whose context is present, for documents). That keeps fakes mode
+  (`SEARCH_API_USE_FAKES`, `make serve` without a database, the in-process seed) usable for a
+  local demo: on the golden seed `NevisWealth` lists John Doe and `address proof` lists the utility
+  bill first. It has no typo tolerance, word starts, stemming or `<mark>` snippets, and no test
+  asserts more than "the obvious row is found".
+  The shared contract suites (`tests/contracts/client_candidates.py`,
+  `document_candidates.py`) now hold only what a scripted Fake can honour: a blank query finds no
+  client, client candidates are ordered strongest tier, closest typo, newest and then capped,
+  document candidates best rank then newest and capped, and semantic search scores each document by
+  its best stored chunk. Each lane supplies a `script` hook: the Fake records the candidates,
+  Postgres ignores it and matches its rows. Every matching case (which rows a query finds, with
+  which tier, fields, terms, ranks and snippets, odd input, accents, word starts, top-level domains,
+  expansions and their context) moved into the Postgres test classes in `tests/db`, where it already
+  ran; app-level matching cases from `tests/unit/test_search_api.py` moved to
+  `tests/db/test_search_api.py`. The brief's two examples are pinned at unit level through scripted
+  candidates (with the concept-map phrases the service passed asserted), in the db lane over the
+  golden seed, and in the e2e walkthrough.
+- Why: two implementations of one matcher meant every matching change (D-061 word starts, D-033
+  FTS) was built twice, and the Fake's docstrings listed where it still differed (`unaccent` vs
+  NFKD, no stemming, word counts instead of `ts_rank`, one snippet window instead of
+  `ts_headline`). A unit test that passed against the Fake could therefore pin behaviour that
+  Postgres does not have, while Postgres was already running every contract case. Scripting makes
+  each unit test state the candidates it depends on and removes ~130 lines of Python that existed
+  only to agree with SQL. The deleted trigram parity test checked a module that no longer exists;
+  `pg_trgm` itself is the only similarity now (`Jon Doe` = 6/11 and the Noah Wealthy near miss,
+  0.25 < 0.3, are asserted in `tests/db`).
+- Alternatives: (1) keep the parity Fakes and the shared suite: honest coverage in both lanes, but
+  the double implementation and its documented gaps stay, and the cost grows with every matching
+  rule. (2) Scripted-only Fakes, empty results for any unscripted query: the purest test double,
+  but fakes mode would return `[]` for every search, so `make serve` with fakes and the in-process
+  demo stop being useful. (3) Run unit-lane search tests against a Postgres container: one matcher,
+  but the unit lane would need Docker, which D-015 rules out.
+- Revisit if: fakes-mode demos need typo tolerance or highlights (then point the demo at Postgres,
+  `make up`, rather than growing the Fake again), or a unit test starts asserting substring-fallback
+  details beyond "the obvious row is found" (script it instead).
 
 ### D-069 Each reviewer key has a request budget counted in Postgres
 

@@ -95,7 +95,7 @@ per client repository and perform the same cascade without yielding.
 |---|---|---|---|---|
 | Embeddings | `Embedder` | fastembed bge-small (in-process ONNX) | scripted unit vectors | document create, search, reindex |
 | Summaries | `Summarizer` | Groq `openai/gpt-oss-20b` (OpenAI-compatible) | scripted | document create (optional) |
-| Database | repositories | psycopg 3 async pool | in-memory | everything |
+| Database | repositories | psycopg 3 async pool | in-memory (search candidates: scripted per query, plain substring match otherwise; D-063) | everything |
 | Database | `RequestCounter` | one upsert per keyed request | in-memory | per-key rate limits |
 
 ## Runtime topologies

@@ -238,7 +238,8 @@ Outside the package: `migrations/` (9 SQL files), `api/index.py` (Vercel entry p
 - A **port** is an interface (a Python `Protocol`) that says *what* the code needs, for example
   "give me client candidates for this query" (`src/search_api/search/candidates.py`).
 - An **adapter** is one way to provide it. The Postgres adapter runs SQL; the in-memory adapter
-  does the same thing with Python lists.
+  does the same thing with Python lists (for search, it returns scripted candidates instead of
+  re-implementing the SQL matching, D-063).
 - A **fake** is an adapter built for tests: deterministic, offline, fast.
 - One **factory** (`src/search_api/factory.py`) chooses which adapters to plug in, based on
   settings.
@@ -258,8 +259,9 @@ Outside the package: `migrations/` (9 SQL files), `api/index.py` (Vercel entry p
 1. **Fast, hermetic tests.** The unit lane runs with no Docker, network or keys
    (`tests/unit/wiring.py` builds the whole app over in-memory adapters).
 2. **Fakes cannot drift silently.** The same contract tests in `tests/contracts/` run against
-   the in-memory adapter (unit lane) and the Postgres adapter (DB lane). Python's trigram
-   similarity is pinned against Postgres in `tests/db/test_trigram_parity.py`.
+   the in-memory adapter (unit lane) and the Postgres adapter (DB lane). The search Fakes do not
+   imitate Postgres matching: a test scripts the candidates a query returns, and matching is
+   tested only against Postgres in `tests/db` (D-063).
 3. **Swappable infrastructure.** An OpenSearch adapter could replace the keyword channel without
    touching ranking or the API (D-024).
 4. **Graceful degradation.** The summarizer is a chain: Groq, then extractive. Neither the
@@ -613,7 +615,7 @@ or the company already runs Elastic (D-024).
 | Lane | Command | What it covers | Infrastructure | Latest recorded count |
 |---|---|---|---|---|
 | Unit | `make test` | API contracts, validation, ranking, paging, auth, summaries, fakes | none: in-memory adapters, no network | 705 passed, local and Docker (TASK-034) |
-| Contract | inside unit and DB lanes | same behaviour suite for in-memory and Postgres adapters | `tests/contracts/` | |
+| Contract | inside unit and DB lanes | same behaviour suite for in-memory and Postgres adapters (search: ordering and caps only; matching is DB-only, D-063) | `tests/contracts/` | |
 | Database | `make test-db` | SQL, migrations, rollback, search over real Postgres | throwaway pgvector container on port 55433, tmpfs | 132 passed (TASK-030) |
 | Integration | `make test-integration` | real ONNX model over golden data; real Groq when keyed | testdb + model; Groq optional | 4 passed keyed (TASK-024) |
 | E2E local | `make test-e2e-local` | full walkthrough incl. creates, paging, deletes, outage | disposable Compose | 43 cases (TASK-030) |

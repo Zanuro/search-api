@@ -1,8 +1,8 @@
 """Client match rules (pure, D-006): what an adapter measured → tier and matched fields.
 
-Both candidate adapters measure the same `MatchSignals` (Postgres in SQL, the Fake in Python)
-and classify them here, so the tier rules live in one place. All text is compared folded:
-lower case, accents removed (`unaccent`).
+The Postgres adapter measures `MatchSignals` in SQL and classifies them here, so the tier rules
+live in one place (the in-memory Fake's plain substring fallback reuses them, D-063). All text
+is compared folded: lower case, accents removed (`unaccent`).
 """
 
 from pydantic import BaseModel, Field
