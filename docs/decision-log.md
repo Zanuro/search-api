@@ -1724,3 +1724,7 @@ Accepted 2026-12-13 for TASK-061. Keep the hybrid default. The opt-in keyword mo
 ### D-093 Refresh reviewer demos and quick start
 
 Accepted 2026-12-13 for TASK-062. Separate the read-only advisor review from edge cases so reviewers can try the central workflow without creating shared records. Verify that every recorded clip appears in the README. Keep longer architecture explanations in the linked guide. Revisit the walkthroughs when UI actions or example results change.
+
+### D-094 Check search against a fresh fictional portfolio
+
+Accepted 2026-12-13 for TASK-063. Use a disjoint portfolio with explicit negatives and exhaustive positives. Freeze labels in a separate commit and keep the first results unchanged. A query-only split still shares the development corpus. This check is synthetic and the author knows the product. Revisit with independently reviewed cases before changing thresholds.

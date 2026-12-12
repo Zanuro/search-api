@@ -2,6 +2,12 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-063
+
+**2026-12-13 · Check search against a fresh fictional portfolio.** Froze a [new portfolio](evals/063-independent.md) before running either retrieval mode. All 12 client queries ranked a correct client first. Document recall was lower than on the regression sets.
+
+Checkpoint — 873 unit tests locally and in Docker. Two runs each of hybrid and keyword produced identical reports per mode. Hybrid met 26/38 strict cases and keyword met 27/38.
+
 ## TASK-062
 
 **2026-12-13 · Refresh reviewer demos and quick start.** Start with the 21-second [advisor review](demos/advisor-review.mp4). It follows an owner-scoped query to a highlighted source and compares the same request across retrieval modes. The [README](../README.md) links all five journeys, local setup, example responses and design records.

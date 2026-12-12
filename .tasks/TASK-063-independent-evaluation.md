@@ -4,10 +4,10 @@
 Independent verification follow-up to PRD 006.
 
 ## Status
-- [x] Todo
+- [ ] Todo
 - [ ] In Progress
-- [ ] Done
+- [x] Done
 
 ## Acceptance criteria
-- [ ] Freeze new fixtures and strict relevance labels before the first run. Verify isolation from prior suites, run keyword and hybrid with the existing scorers, and retain every miss.
-- [ ] Run the local and Docker gates, then record the evidence and limitations.
+- [x] Freeze new fixtures and strict relevance labels before the first run. Verify isolation from prior suites, run keyword and hybrid with the existing scorers, and retain every miss.
+- [x] Run the local and Docker gates, then record the evidence and limitations.

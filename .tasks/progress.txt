@@ -423,3 +423,6 @@ TASK-061 — Compare keyword and hybrid search
 
 TASK-062 — Refresh reviewer demos and quick start
 - Start with the 21-second [advisor review](demos/advisor-review.mp4). It follows an owner-scoped query to a highlighted source and compares the same request across retrieval modes. The [README](../README.md) links all five journeys, local setup, example responses and design records.
+
+TASK-063 — Check search against a fresh fictional portfolio
+- Froze a [new portfolio](evals/063-independent.md) before running either retrieval mode. All 12 client queries ranked a correct client first. Document recall was lower than on the regression sets.
