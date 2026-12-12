@@ -41,7 +41,8 @@ window invalidates the cursor. Narrow the query to look deeper. [Design](adr/000
 
 In 0.2 both POST bodies are limited to 1 MiB of JSON, including whitespace
 and escapes. Stored text may not contain NUL. Authentication runs before body
-validation. A full database wait queue returns the same 503 as a timeout.
+validation. A full database wait queue returns the same 503 as a timeout. Only a lost
+or unobtainable database connection is a 503; a SQL, schema or data error is a 500 (D-058).
 
 - **Base URL**: `http://localhost:8000` after `make up`.
 - **Bodies** are JSON sent with `Content-Type: application/json` (`curl --json …`). A form-encoded
@@ -345,8 +346,8 @@ Every error is an RFC 9457 problem with `Content-Type: application/problem+json`
 | `409` | `Duplicate email` | `POST /clients` with an email that exists, ignoring case |
 | `413` | `Request Entity Too Large` | JSON body exceeds 1 MiB |
 | `422` | `Invalid request` | Missing/invalid fields, unparseable JSON, or a non-JSON content type |
-| `500` | `Internal server error` | Anything unexpected (logged server-side; generic body) |
-| `503` | `Service unavailable` | Database unavailable, or the embedding model failed during document creation or search. Client-only search skips embeddings. |
+| `500` | `Internal server error` | Anything unexpected, including a SQL, schema or data error in the database (logged server-side with its type; generic body) |
+| `503` | `Service unavailable` | Database connection lost, refused or timed out, or the embedding model failed during document creation or search. Client-only search skips embeddings. |
 
 `422` lists every bad field at once. `field` is a dotted path into the body (`social_links.0`), or
 `body` when the body as a whole is unusable:

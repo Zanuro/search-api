@@ -9,7 +9,7 @@ from psycopg_pool import AsyncConnectionPool
 from search_api.db.pool import pooled_connection
 from search_api.documents.repository import Chunks
 from search_api.domain.documents import Document
-from search_api.domain.errors import ClientNotFound, DatabaseUnavailable
+from search_api.domain.errors import ClientNotFound
 from search_api.domain.paging import DocumentPosition
 
 CLIENT_FOREIGN_KEY = "documents_client_id_fkey"  # migrations/0003_documents.sql
@@ -35,15 +35,12 @@ ORDER BY created_at DESC, id DESC LIMIT %s
 
 
 async def _insert_chunks(conn: psycopg.AsyncConnection, document_id: UUID, chunks: Chunks) -> None:
-    try:
-        async with conn.cursor() as cursor:
-            await cursor.executemany(
-                "INSERT INTO document_chunks (document_id, ordinal, text, embedding) "
-                "VALUES (%s, %s, %s, %s::vector)",
-                [(document_id, i, text, str(vector)) for i, (text, vector) in enumerate(chunks)],
-            )
-    except psycopg.Error as exc:
-        raise DatabaseUnavailable from exc
+    async with conn.cursor() as cursor:
+        await cursor.executemany(
+            "INSERT INTO document_chunks (document_id, ordinal, text, embedding) "
+            "VALUES (%s, %s, %s, %s::vector)",
+            [(document_id, i, text, str(vector)) for i, (text, vector) in enumerate(chunks)],
+        )
 
 
 class PostgresDocumentRepository:

@@ -850,3 +850,30 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   match with the sketch, but the parameter name is less clear once routes nest.
 - Revisit if the reviewers generate a client from the original sketch and need the
   exact parameter names.
+
+### D-058 Only a lost database connection is a 503; other database errors are a 500
+
+- Date: 2026-12-12 · Status: accepted · Source: rec (TASK-035, PRD 006) · Refines: D-012
+- Decision: [`pooled_connection`](../src/search_api/db/pool.py) is the only place that maps
+  database errors. `psycopg.OperationalError` becomes `DatabaseUnavailable` → `503`. That class
+  covers a refused or dropped connection, `PoolTimeout`, a full wait queue (`TooManyRequests`),
+  a terminated backend and a cancelled statement. Every other `psycopg.Error` (bad SQL, a missing
+  table or column, rejected data, an unexpected constraint) propagates unchanged. The generic
+  handler answers `500` with a fixed body and logs `unexpected <ExceptionType> during <METHOD>
+  <path>`. Uvicorn then logs the traceback. The three adapter blocks that turned every
+  `psycopg.Error` into `DatabaseUnavailable` are gone. A schema that is not migrated is now a
+  `500`, not a `503`.
+- Why: a `503` with "Try again shortly" tells the client to retry. A SQL bug or a schema drift
+  fails the same way on every retry and looks like an outage on dashboards. A `500` with a typed
+  log line and a traceback points at the bug. The pool helper already wrapped every query, so
+  removing the broad blocks made it the single mapping without new code.
+- Alternatives: (1) keep every `psycopg.Error` as `503`, which hides bugs as outages. (2) Wrap
+  non-connection errors in a new `DatabaseError` with its own `500` handler that logs only the
+  type and SQLSTATE. The server log would then carry no psycopg message at all, but it would also
+  lose the traceback and add an exception and a handler that duplicate the generic one. (3) Map by
+  SQLSTATE class in our code. psycopg's `OperationalError` already groups classes 08, 40, 53–58
+  and F0.
+- Revisit if: the server log must never hold a psycopg message. Uvicorn's traceback includes it,
+  and an integrity error's `DETAIL` names the rejected values. Take alternative (2) then. Also
+  revisit if a non-transient `OperationalError` such as `ProgramLimitExceeded` shows up as a
+  `503`.

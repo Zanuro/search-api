@@ -10,12 +10,10 @@ one query (`tsquery_or_agg`, `migrations/0006_tsquery_or_agg.sql`) so the GIN in
 
 from collections.abc import Mapping, Sequence
 
-import psycopg
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
 from search_api.db.pool import pooled_connection
-from search_api.domain.errors import DatabaseUnavailable
 from search_api.domain.search import (
     CONTENT_PREVIEW_CHARS,
     DocumentCandidate,
@@ -136,14 +134,10 @@ class PostgresDocumentCandidates:
         params = {"vector": str(vector), "preview": CONTENT_PREVIEW_CHARS, "limit": limit}
         async with pooled_connection(self._pool) as conn:
             cursor = conn.cursor(row_factory=dict_row)
-            try:
-                await cursor.execute(
-                    "SELECT set_config('hnsw.ef_search', %s, true)",
-                    (str(min(1000, max(40, limit))),),
-                )
-                rows = await (await cursor.execute(_NEAREST, params)).fetchall()
-            except psycopg.Error as exc:
-                raise DatabaseUnavailable from exc
+            await cursor.execute(
+                "SELECT set_config('hnsw.ef_search', %s, true)", (str(min(1000, max(40, limit))),)
+            )
+            rows = await (await cursor.execute(_NEAREST, params)).fetchall()
         return [
             semantic_candidate(DocumentSummary.model_validate(row), row["text"], row["similarity"])
             for row in rows
@@ -168,10 +162,7 @@ class PostgresDocumentCandidates:
         }
         async with pooled_connection(self._pool) as conn:
             cursor = conn.cursor(row_factory=dict_row)
-            try:
-                rows = await (await cursor.execute(_SELECT_CANDIDATES, params)).fetchall()
-            except psycopg.Error as exc:
-                raise DatabaseUnavailable from exc
+            rows = await (await cursor.execute(_SELECT_CANDIDATES, params)).fetchall()
         return [_candidate(row) for row in rows]
 
 
