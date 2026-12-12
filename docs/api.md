@@ -190,8 +190,11 @@ curl -i localhost:8000/clients/abc          # 404 Client not found (malformed id
 | `content` | string, **required** | not blank; ≤ 100,000 chars; stored exactly as sent (no trim) |
 
 A successful response includes `id`, `client_id`, `title`, `content`, `created_at`, `summary`,
-`summary_source` and `tags`. The offline extractor returns up to three leading sentences
-within 300 characters. It collapses whitespace and clips an overlong first sentence.
+`summary_source` and `tags`. The offline extractor scans the full upload and selects up to
+three sentences within 300 characters. It favors amounts, deadlines and named holders, and
+recognizes explicit English revisions such as “Corrected rent” or “Updated deadline”.
+If no sentence fits, it clips the first. Check the original for context, especially when
+a correction concerns only part of the document. Existing summaries stay as stored.
 Its source is `extractive`. With [Groq enabled](development.md#optional-groq-summaries), the API
 first sends a bounded prefix of `content` to Groq. It returns a validated summary of up to
 600 characters with source `llm` and 1–8 lowercase tags of 1–40 characters each. These
@@ -401,7 +404,7 @@ curl -G --data-urlencode "q=address proof" localhost:8000/search
     "matched_terms": ["utility bill", "electricity bill"],
     "highlight": "<mark>Electricity</mark> <mark>bill</mark> March 2024 — Con Edison <mark>electricity</mark> <mark>utility</mark> <mark>bill</mark> for the service <mark>address</mark> …",
     "document": {"id": "…", "client_id": "…", "title": "Electricity bill March 2024",
-                 "summary": "Con Edison electricity utility bill for the service address 12 Main Street, New York, NY. Billing period 1 March 2024 to 31 March 2024. Amount due $84.20 by 20 April 2024.",
+                 "summary": "Con Edison electricity utility bill for the service address 12 Main Street, New York, NY. Amount due $84.20 by 20 April 2024. Account holder: John Doe.",
                  "content_preview": "Con Edison electricity utility bill for the service address …",
                  "created_at": "…"}
   }

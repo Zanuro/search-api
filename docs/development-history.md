@@ -2,6 +2,10 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-058
+
+**2026-12-12 · Improve long document summaries.** The offline extractor now scans the whole upload, favors explicit corrections, amounts and deadlines, and skips common embedded instructions. All six fact cases pass, up from three, with zero diagnostic flags. Stored summaries are unchanged.
+
 ## TASK-057
 
 **2026-12-12 · Run Playwright in CI.** CI runs the Chromium walkthrough on pull requests and main. Added the owner search journey. The local browser suite passed against a fresh seeded stack.

@@ -1704,3 +1704,7 @@ Accepted 2026-12-12 for TASK-056. Let psycopg validate each connection before us
 ### D-088 Run Playwright in CI
 
 Accepted 2026-12-12 for TASK-057. Run the same disposable-stack Playwright command locally and on GitHub Actions. Keep the job read-only on GitHub, with no deployed credentials or network calls to the hosted API. Revisit browser and model caching if CI duration becomes excessive.
+
+### D-089 Improve long document summaries
+
+Accepted 2026-12-12 for TASK-058. Supersedes D-037 for new extraction. Pick up to three complete sentences in source order within 300 characters, using explicit English revisions to remove stale amounts. Lead sentences missed later facts in three of six cases. A model call would add latency and send document text externally. Keep existing summaries and the optional Groq path unchanged. Revisit if fresh cases show lost context, especially partial updates or other languages. See the [offline regression report](evals/058-summaries.md).

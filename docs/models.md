@@ -76,7 +76,7 @@ Facts, tags and distractor mentions are defined under [Summaries and tags](#summ
 | Groq `openai/gpt-oss-20b` | Summary and tags at upload when `SEARCH_API_GROQ_API_KEY` is set; 5 s deadline, one request | [D-007](decision-log.md#d-007-summaries-groq-hosted-open-model-openaigpt-oss-20b--extractive-fallback), [holdout](evals/2026-12-12-holdout.md) | **current, optional**; off on the hosted demo, so no document text leaves it |
 | Groq `openai/gpt-oss-120b` | Compared with 20B in the summary holdout benchmark (12 fictional documents, 96 calls) | [holdout](evals/2026-12-12-holdout.md), [D-049](decision-log.md#d-049-freeze-cases-and-alternate-the-order-of-prompt-and-model-comparisons) | rejected: facts 24/24 like 20B, tags 22/24 with the current prompt, p95 2724 ms vs 1120 ms |
 | Current vs revised Groq prompt (`b15f62109c7c`, `beaad02c5259`) | Same benchmark, both models | [holdout](evals/2026-12-12-holdout.md), [judge](evals/2026-12-12-judge.md#prompt-experiment) | current kept: the revision cut distractor mentions (10 → 8 on 20B) but still quoted withdrawn amounts |
-| Extractive fallback | Up to three lead sentences within 300 characters, used without a key or when Groq fails | [D-037](decision-log.md#d-037-offline-summaries-and-upgrading-existing-documents), [Opus judge](evals/2026-12-12-judge-opus.md#summary-quality) | **current** default; misses late corrections (faithfulness 1.33 of 2) |
+| Extractive fallback | Up to three selected sentences within 300 characters, used without a key or when Groq fails | [Current fact checks](evals/058-summaries.md), [earlier Opus judge](evals/2026-12-12-judge-opus.md#summary-quality) | **current** default, 6/6 fact cases. The earlier judge evaluated lead sentences. |
 
 ## Judging
 

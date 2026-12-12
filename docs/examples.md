@@ -4,6 +4,9 @@ These nine response excerpts come from the [deployed API](https://nevis-search-a
 on 2026-12-12. They preserve result order and all values shown. Only the last request
 returns an error. For the complete field list see the [API reference](api.md).
 
+The bill below retains its original stored summary. New uploads prioritize the account holder
+over the billing period. See the [summary checks](evals/058-summaries.md).
+
 Run the commands as written after `make seed` on a fresh local stack with no keys.
 To replay them online, enter the same query parameters in Swagger after **Authorize**.
 For curl, supply the reviewer key in `SEARCH_API_LIVE_KEY` through your environment
