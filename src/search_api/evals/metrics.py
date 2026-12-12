@@ -43,6 +43,12 @@ class EvalSummary(BaseModel):
     document_recall_at_5: float | None
     mrr: float | None
     client_top_1: float | None
+    # Reports before dataset v2 omitted the denominators.
+    client_queries: int | None = None
+    document_queries: int | None = None
+    ranked_queries: int | None = None
+    empty_queries: int | None = None
+    empty_accuracy: float | None = None
 
 
 def recall_at_k(ranked: Sequence[str], relevant: Sequence[str], k: int) -> float:
@@ -111,13 +117,23 @@ def summarize(results: Sequence[QueryResult]) -> EvalSummary:
         r.recall_at_5 for r in results if r.kind == "document" and r.recall_at_5 is not None
     ]
     ranked = [r.reciprocal_rank for r in results if r.reciprocal_rank is not None]
-    clients = [r.reciprocal_rank == 1.0 for r in results if r.kind == "client"]
+    clients = [
+        float(r.reciprocal_rank == 1.0)
+        for r in results
+        if r.kind == "client" and r.reciprocal_rank is not None
+    ]
+    empty = [float(r.passed) for r in results if r.reciprocal_rank is None]
     return EvalSummary(
         queries=len(results),
         queries_passed=sum(result.passed for result in results),
         document_recall_at_5=_mean(documents),
         mrr=_mean(ranked),
-        client_top_1=_mean([float(hit) for hit in clients]),
+        client_top_1=_mean(clients),
+        client_queries=len(clients),
+        document_queries=len(documents),
+        ranked_queries=len(ranked),
+        empty_queries=len(empty),
+        empty_accuracy=_mean(empty),
     )
 
 

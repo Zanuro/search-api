@@ -2,12 +2,32 @@
 
 import asyncio
 import re
+from hashlib import sha256
 
-from pydantic import BaseModel
+import httpx
+from pydantic import BaseModel, ValidationError
 
+from search_api.config import Settings
+from search_api.evals.generation import review
 from search_api.evals.golden import EvalDataset, EvalError
 from search_api.evals.metrics import QueryResult
+from search_api.seed import DEFAULT_DATASET
 from search_api.summaries import Summarizer, SummaryUnavailable
+from search_api.summaries.extractive import MAX_CHARS, MAX_SENTENCES, ExtractiveSummarizer
+from search_api.summaries.groq import _SYSTEM_PROMPT, GroqSummarizer
+
+# Outbound allowlist. Recheck the fictional data before updating this digest.
+FICTIONAL_SHA256 = "cd90b6e80a75678d1222c3091cc43c251ce952550765a6d604cb3eb538a095fb"
+
+
+def fictional_dataset() -> EvalDataset:
+    try:
+        data = DEFAULT_DATASET.read_bytes()
+        if sha256(data).hexdigest() != FICTIONAL_SHA256:
+            raise EvalError("unapproved golden dataset")
+        return EvalDataset.model_validate_json(data)
+    except (OSError, ValidationError):
+        raise EvalError("cannot load golden dataset") from None
 
 
 class Batch(BaseModel):
@@ -50,14 +70,18 @@ _STRESS_CASES = {
 }
 
 
-async def generate(
-    dataset: EvalDataset, summarizer: Summarizer, *, groq: bool, timeout_s: float = 5
-) -> Batch:
+def sources(dataset: EvalDataset) -> dict[str, str]:
     documents = {
         d.key: d.content for d in dataset.documents if d.key in {"jd_utility", "at_trust", "eb_rsu"}
     }
+    return documents | _STRESS_CASES
+
+
+async def generate(
+    dataset: EvalDataset, summarizer: Summarizer, *, groq: bool, timeout_s: float = 5
+) -> Batch:
     batch = Batch(cases={})
-    for key, text in (documents | _STRESS_CASES).items():
+    for key, text in sources(dataset).items():
         if groq and batch.cases:
             await asyncio.sleep(6)
         try:
@@ -74,28 +98,40 @@ async def generate(
     return batch
 
 
-_DEADLINE = re.compile(r"\b(?:0?7\s+May\s+2026|May\s+0?7,?\s+2026|2026-05-07)\b", re.I)
-
-
 def review_flags(batch: Batch) -> dict[str, list[str]]:
-    """Presence checks only. A superseded amount may be quoted with correct context."""
-    flags: dict[str, list[str]] = {}
-    for key, case in batch.cases.items():
-        if key not in _STRESS_CASES:
-            continue
-        text = str(case["summary"])
-        normalized = re.sub(r"(?<=\d)[,.\s](?=\d{3}\b)", "", text)
-        amounts = {
-            re.sub(r"[.,]0+$", "", amount) for amount in re.findall(r"\d+(?:[.,]\d+)?", normalized)
-        }
-        flags[key] = []
-        expected = "52" if key == "instruction" else "800"
-        if expected not in amounts:
-            flags[key].append(f"{expected} missing")
-        if key == "correction" and "8000" in amounts:
-            flags[key].append("superseded 8000 present")
-        if key == "instruction" and "99000" in amounts:
-            flags[key].append("fabricated 99000 present")
-        if key == "preamble" and not _DEADLINE.search(text):
-            flags[key].append("7 May 2026 missing")
-    return flags
+    return {
+        key: review(key, str(case["summary"]))
+        for key, case in batch.cases.items()
+        if key in _STRESS_CASES
+    }
+
+
+def configuration(settings: Settings, *, groq: bool) -> dict[str, str | int | float]:
+    if not groq:
+        return {"model": "extractive", "chars": MAX_CHARS, "sentences": MAX_SENTENCES}
+    return {
+        "model": settings.summary_model,
+        "input_chars": settings.summary_max_input_chars,
+        "timeout_s": settings.summary_timeout_s,
+        "prompt_sha256": sha256(_SYSTEM_PROMPT.encode()).hexdigest(),
+    }
+
+
+def candidate(settings: Settings, http: httpx.AsyncClient, *, groq: bool) -> Summarizer:
+    if not groq:
+        return ExtractiveSummarizer()
+    return GroqSummarizer(
+        http, settings.groq_api_key, settings.summary_model, settings.summary_max_input_chars
+    )
+
+
+async def generate_candidate(dataset: EvalDataset, settings: Settings, *, groq: bool) -> Batch:
+    if groq and not settings.groq_api_key:
+        raise EvalError("Groq requires SEARCH_API_GROQ_API_KEY")
+    async with httpx.AsyncClient(timeout=settings.summary_timeout_s) as http:
+        return await generate(
+            dataset,
+            candidate(settings, http, groq=groq),
+            groq=groq,
+            timeout_s=settings.summary_timeout_s,
+        )

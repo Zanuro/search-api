@@ -8,7 +8,6 @@ from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path
 
-import httpx
 import psycopg
 from pydantic import SecretStr, ValidationError
 
@@ -17,45 +16,16 @@ from search_api.domain.errors import DatabaseUnavailable
 from search_api.embeddings.fastembed import MODEL as EMBEDDING
 from search_api.evals.__main__ import evaluate
 from search_api.evals.golden import EvalDataset, EvalError
-from search_api.evals.judge.cases import Batch, generate, review_flags, search_cases
+from search_api.evals.judge.cases import (
+    Batch,
+    configuration,
+    fictional_dataset,
+    generate_candidate,
+    review_flags,
+    search_cases,
+)
 from search_api.evals.judge.claude import MODEL, make_judge
 from search_api.evals.judge.scoring import GENERATION, RUBRIC, SEARCH, Assessment, assess
-from search_api.seed import DEFAULT_DATASET
-from search_api.summaries import Summarizer
-from search_api.summaries.extractive import MAX_CHARS, MAX_SENTENCES, ExtractiveSummarizer
-from search_api.summaries.groq import _SYSTEM_PROMPT, GroqSummarizer
-
-# Outbound allowlist. Recheck the fictional data before updating this digest.
-FICTIONAL_SHA256 = "59755b7920532e826baf904902a358ea6db3d8ab06b2c625ea1a8c14df81c0e0"
-
-
-def fictional_dataset() -> EvalDataset:
-    try:
-        data = DEFAULT_DATASET.read_bytes()
-        if sha256(data).hexdigest() != FICTIONAL_SHA256:
-            raise EvalError("unapproved golden dataset")
-        return EvalDataset.model_validate_json(data)
-    except (OSError, ValidationError):
-        raise EvalError("cannot load golden dataset") from None
-
-
-def configuration(settings: Settings, *, groq: bool) -> dict[str, str | int | float]:
-    if not groq:
-        return {"model": "extractive", "chars": MAX_CHARS, "sentences": MAX_SENTENCES}
-    return {
-        "model": settings.summary_model,
-        "input_chars": settings.summary_max_input_chars,
-        "timeout_s": settings.summary_timeout_s,
-        "prompt_sha256": sha256(_SYSTEM_PROMPT.encode()).hexdigest(),
-    }
-
-
-def candidate(settings: Settings, http: httpx.AsyncClient, *, groq: bool) -> Summarizer:
-    if not groq:
-        return ExtractiveSummarizer()
-    return GroqSummarizer(
-        http, settings.groq_api_key, settings.summary_model, settings.summary_max_input_chars
-    )
 
 
 async def collect(
@@ -67,11 +37,7 @@ async def collect(
     except (EvalError, DatabaseUnavailable, psycopg.Error):
         raise EvalError("fresh search failed: check evaldb and the embedding model") from None
     retrieval = search_cases(dataset, results)
-    async with httpx.AsyncClient(timeout=settings.summary_timeout_s) as http:
-        summarizer = candidate(settings, http, groq=groq)
-        generated = await generate(
-            dataset, summarizer, groq=groq, timeout_s=settings.summary_timeout_s
-        )
+    generated = await generate_candidate(dataset, settings, groq=groq)
     return retrieval, generated
 
 

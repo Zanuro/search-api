@@ -90,3 +90,19 @@ def test_same_day_reports_preserve_the_baseline(tmp_path):
     assert hybrid_data.name == "2026-12-12-search-2.json"
     assert baseline.read_text() == render_markdown(_report())
     assert EvalReport.model_validate_json(data.read_text()) == _report()
+
+
+def test_passing_ranking_targets_do_not_hide_a_false_positive():
+    query = GoldenQuery(id="none", q="unrelated", kind="client", expect_empty=True)
+    results = [
+        _report().results[0],
+        evaluate_query(
+            GoldenQuery(id="bill", q="bill", kind="document", expect_top=["bill"]), ["bill"]
+        ),
+        evaluate_query(query, ["jo"]),
+    ]
+    report = build_report(results, day=DAY, label="test", dataset=Path("test"), version=2)
+    assert all(t.met for t in report.targets)
+    md = render_markdown(report)
+    assert "No-match accuracy 0.00 (n=1)" in md
+    assert "2 ranked, 1 document, 1 client" in md

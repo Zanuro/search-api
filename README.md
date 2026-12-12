@@ -275,6 +275,7 @@ make test-db        # repository + SQL tests on a throwaway Postgres (port 55433
 make test-integration  # real embeddings + Postgres, also two fictional Groq uploads if keyed
 make eval           # golden metrics without Groq, even if a key is configured
 make eval EVAL_WITH_TAGS=1  # opt in to sending all 18 fictional documents to Groq
+make eval-scorers   # check six extractive summaries locally, no judge or database
 make eval-judge     # opt in to Opus judging of fictional search and summary cases
 make docker-test    # check + unit tests in a clean container
 make test-live      # read-only checks with SEARCH_API_LIVE_URL and SEARCH_API_LIVE_KEY
@@ -286,6 +287,12 @@ numbered filenames under `docs/evals/`. Set `EVAL_OUT_DIR` to direct reports els
 The optional tag run needs `SEARCH_API_GROQ_API_KEY` and takes about two minutes. It spaces
 out uploads to reduce rate limiting, prints coverage and refuses to write a comparison
 if any document falls back or lacks tags.
+
+[Deterministic scorers](docs/evals/2026-12-12-scorers.md) check facts, tag rules
+and amounts worth reviewing. Run `make eval-scorers EVAL_REPORT=path/to/report.json`
+to re-score saved judge inputs locally. Use `make eval-scorers EVAL_GROQ=1` for six
+fresh summaries and tag sets. This sends the six fictional documents to Groq with
+`SEARCH_API_GROQ_API_KEY` and consumes quota. Both modes print JSON and skip Claude.
 
 The [advisory judge](docs/evals/2026-12-12-judge.md) needs Docker, a signed-in local
 `claude` CLI and access to `claude-opus-5-5`. It sends the fixed fictional corpus,
@@ -344,6 +351,7 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 | TASK-023 | Rehearsed a seed conflict and a failed smoke check after promotion. | Run [the local recovery drill](docs/deployment.md#rehearse-locally) with `bash scripts/rehearse.sh`. |
 | TASK-024 | [Regression results](docs/development-history.md#task-024) confirm both seed retries, both recovery scenarios, eight hosted checks and all search targets. | Run [the checks](#testing) and [the recovery drill](docs/deployment.md#rehearse-locally). |
 | TASK-025 | [Opus review](docs/evals/2026-12-12-judge.md) of 18 rankings and six summary cases, with separate tag scores when available. | Run `make eval-judge` or opt in to Groq as well with `EVAL_GROQ=1`. |
+| TASK-026 | [Audited search and generation scores](docs/evals/2026-12-12-scorers.md) with real rankings and corrupted controls. | Run `make eval` and `make eval-scorers`. |
 
 ## Key design decisions
 
@@ -378,3 +386,4 @@ Full reasoning and revisit triggers in [`docs/decision-log.md`](docs/decision-lo
 | [Reciprocal rank fusion](docs/adr/0001-hybrid-document-search.md) with k=60 and a cosine floor of 0.67 (D-036) | The RSU grant matches a paraphrase. Weak similarities drop out. When no document matches both channels, the best document ties a description hit, keeping the client first. |
 | [Summarize once during upload](docs/adr/0002-summaries-at-ingest.md) and backfill on upgrade (D-008, D-037) | Document reads and search hits share the same summary immediately, even offline. |
 | [Advisory quality checks](docs/adr/0008-advisory-judge.md) stay outside CI (D-047) | A judge can flag omitted corrections and noisy hits. Its grades vary between runs. |
+| Separate no-match, fact and tag checks from model grades (D-048) | A high average can hide false positives, omitted amounts and incorrect tags. |

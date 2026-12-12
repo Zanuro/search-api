@@ -4,8 +4,9 @@ import json
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
-from search_api.evals.golden import EvalError, load_eval_dataset
+from search_api.evals.golden import EvalError, GoldenQuery, load_eval_dataset
 from search_api.seed import DEFAULT_DATASET
 
 CLIENT = {"key": "jo", "first_name": "Jo", "last_name": "Doe", "email": "jo@example.com"}
@@ -63,3 +64,32 @@ def test_a_dataset_that_is_not_json_is_refused(tmp_path):
 
     with pytest.raises(EvalError, match="invalid dataset"):
         load_eval_dataset(path)
+
+
+@pytest.mark.parametrize(
+    "kind, field, keys",
+    [
+        ("client", "expect_top", ["bill"]),
+        ("document", "expect_any_top3", ["jo"]),
+        ("client", "expect_top", ["jo", "jo"]),
+    ],
+)
+def test_bad_labels_cannot_inflate_search_metrics(tmp_path, kind, field, keys):
+    with pytest.raises(EvalError, match="query bad"):
+        load_eval_dataset(_write(tmp_path, [{"id": "bad", "q": "x", "kind": kind, field: keys}]))
+
+
+def test_a_benchmark_without_queries_is_not_a_valid_run(tmp_path):
+    with pytest.raises(EvalError, match="queries"):
+        load_eval_dataset(_write(tmp_path, []))
+
+
+def test_top_three_cannot_require_four_distinct_results():
+    query = {
+        "id": "bad",
+        "q": "x",
+        "kind": "any",
+        "expect_top3_include": ["one", "two", "three", "four"],
+    }
+    with pytest.raises(ValidationError, match="expect_top3_include"):
+        GoldenQuery.model_validate(query)

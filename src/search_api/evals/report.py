@@ -70,6 +70,7 @@ def build_report(
 
 def render_markdown(report: EvalReport) -> str:
     summary = report.summary
+    empty = NOT_AVAILABLE if summary.empty_accuracy is None else f"{summary.empty_accuracy:.2f}"
     lines = [
         f"# Search eval — {report.day.isoformat()} — {report.label}",
         "",
@@ -82,6 +83,10 @@ def render_markdown(report: EvalReport) -> str:
         *(_target_row(target) for target in report.targets),
         "",
         f"{summary.queries_passed} of {summary.queries} queries pass all their expectations.",
+        "",
+        f"Counts include {summary.ranked_queries} ranked, {summary.document_queries} document, "
+        f"{summary.client_queries} client. No-match accuracy "
+        f"{empty} (n={summary.empty_queries}).",
         "",
         "## Queries",
         "",

@@ -126,3 +126,26 @@ async def test_eval_stops_at_existing_client_without_repairing_or_continuing(api
 
     assert (await api.get(f"/clients/{owner['id']}/documents")).json() == []
     assert (await api.post("/clients", json=second.model_dump())).status_code == 201
+
+
+@pytest.mark.parametrize("defect", ["unknown", "duplicate"])
+async def test_invalid_result_lists_cannot_receive_credit(defect):
+    transport = httpx.ASGITransport(app=make_app())
+
+    async def handler(request):
+        result = await transport.handle_async_request(request)
+        if request.url.path != "/search":
+            return result
+        await result.aread()
+        hits = result.json()
+        if defect == "duplicate":
+            hits.append(hits[0])
+        else:
+            hits[0]["client"]["id"] = "bda1bbaa-cf90-497c-979e-ff86047ab555"
+        return httpx.Response(200, json=hits)
+
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(handler), base_url="http://test"
+    ) as api:
+        with pytest.raises(EvalError, match=f"brief-client: {defect}"):
+            await run_eval(api, DATASET.model_copy(update={"queries": DATASET.queries[:1]}))

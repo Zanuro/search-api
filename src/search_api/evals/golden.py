@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from search_api.seed import SeedDataset
 
@@ -39,11 +39,15 @@ class GoldenQuery(BaseModel):
     expect_top: list[str] = []
     expect_any_top3: list[str] = []
     expect_any_top5: list[str] = []
-    expect_top3_include: list[str] = []
+    expect_top3_include: list[str] = Field(default_factory=list, max_length=3)
     expect_empty: bool = False
 
     @model_validator(mode="after")
     def _has_one_kind_of_expectation(self) -> Self:
+        for name in KEYED_EXPECTATIONS:
+            keys = self.expected(name)
+            if len(set(keys)) != len(keys):
+                raise ValueError(f"query {self.id}: duplicate key in {name}")
         keyed = any(self.expected(name) for name in KEYED_EXPECTATIONS)
         if self.expect_empty and keyed:
             raise ValueError(f"query {self.id}: expect_empty excludes other expectations")
@@ -66,19 +70,22 @@ class EvalDataset(SeedDataset):
     """The seed data plus the golden queries; every key a query names is a seeded fixture."""
 
     version: int
-    queries: list[GoldenQuery]
+    queries: list[GoldenQuery] = Field(min_length=1)
 
     @model_validator(mode="after")
     def _queries_are_scorable(self) -> Self:
-        known = {item.key for item in [*self.clients, *self.documents]}
+        types = {client.key: "client" for client in self.clients}
+        types.update({document.key: "document" for document in self.documents})
         seen: set[str] = set()
         for query in self.queries:
             if query.id in seen:
                 raise ValueError(f"duplicate query id {query.id}")
             seen.add(query.id)
-            unknown = [key for key in query.relevant if key not in known]
-            if unknown:
-                raise ValueError(f"query {query.id} names unknown key {', '.join(unknown)}")
+            for key in query.relevant:
+                if key not in types:
+                    raise ValueError(f"query {query.id} names unknown key {key}")
+                if query.kind != "any" and types[key] != query.kind:
+                    raise ValueError(f"query {query.id}: expected a {query.kind} key, got {key}")
         return self
 
 
