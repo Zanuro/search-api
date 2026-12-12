@@ -1,6 +1,7 @@
 """The eval reads the golden dataset into typed queries and refuses one it cannot score."""
 
 import json
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -11,6 +12,7 @@ from search_api.seed import DEFAULT_DATASET
 
 HELDOUT_DATASET = Path("evals/datasets/search_heldout.json")
 MULTILINGUAL_DATASET = Path("evals/datasets/search_multilingual.json")
+EXTENDED_DATASET = Path("evals/datasets/search_extended.json")
 
 CLIENT = {"key": "jo", "first_name": "Jo", "last_name": "Doe", "email": "jo@example.com"}
 DOCUMENT = {"key": "bill", "client": "jo", "title": "Utility bill", "content": "Electricity."}
@@ -40,6 +42,26 @@ def test_the_heldout_set_scores_new_queries_over_the_golden_seed():
     assert (heldout.clients, heldout.documents) == (golden.clients, golden.documents)
     golden_texts = {query.q.casefold() for query in golden.queries}
     assert not [query.q for query in heldout.queries if query.q.casefold() in golden_texts]
+
+
+def test_the_extended_set_mixes_every_query_family_over_the_golden_seed():
+    # TASK-050: written before measuring v0.4.0 and never used to tune ranking or matching.
+    golden = load_eval_dataset(DEFAULT_DATASET)
+    heldout = load_eval_dataset(HELDOUT_DATASET)
+    extended = load_eval_dataset(EXTENDED_DATASET)
+
+    assert 30 <= len(extended.queries) <= 40
+    assert (extended.clients, extended.documents) == (golden.clients, golden.documents)
+    earlier = {query.q.casefold() for query in golden.queries + heldout.queries}
+    assert not [query.q for query in extended.queries if query.q.casefold() in earlier]
+    families = Counter(query.id.split("-")[1] for query in extended.queries)
+    assert families.keys() == {"client", "doc", "mixed", "neg"}
+    assert min(families.values()) >= 4
+    negatives = [query for query in extended.queries if query.id.startswith("x-neg-")]
+    assert all(query.expect_empty for query in negatives)
+    clients = {client.key for client in golden.clients}
+    mixed = [query for query in extended.queries if query.id.startswith("x-mixed-")]
+    assert all(set(query.relevant) - clients for query in mixed), "mixed queries ask for a document"
 
 
 def test_the_multilingual_set_asks_four_languages_over_the_golden_seed():
