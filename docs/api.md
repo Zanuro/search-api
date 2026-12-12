@@ -6,7 +6,7 @@ once the stack runs. The brief's original sketch is in
 [`assignment/openapi-original.yaml`](assignment/openapi-original.yaml); field names and required
 fields match it.
 
-This reference describes API 0.3. Check the [live OpenAPI 3.1.0 schema](https://nevis-search-api.vercel.app/openapi.json)
+This reference describes API 0.4. Check the [live OpenAPI 3.1.0 schema](https://nevis-search-api.vercel.app/openapi.json)
 for the deployed version. [Try it in Swagger](https://nevis-search-api.vercel.app/docs)
 using the key supplied privately. The deployed workspace uses extractive summaries.
 Use fictional records and search terms only.
@@ -99,11 +99,17 @@ In the `Location` column, `{id}` is the `id` field of the created resource.
 |---|---|---|
 | `first_name` | string, **required** | trimmed; 1–100 chars |
 | `last_name` | string, **required** | trimmed; 1–100 chars |
-| `email` | string, **required** | trimmed, valid address (syntax only, no DNS), ≤ 254 chars; unique **ignoring case**; stored and returned as submitted |
-| `description` | string or `null` | ≤ 2,000 chars; default `null` |
-| `social_links` | string[] | ≤ 10 http(s) URLs (each trimmed, ≤ 2,048 chars); default `[]` |
+| `email` | string (`format: email`), **required** | trimmed, valid address (syntax only, no DNS), ≤ 254 chars; unique **ignoring case**; stored and returned as submitted |
+| `description` | string | ≤ 2,000 chars; omitted or `null` → `""` |
+| `social_links` | string[] | ≤ 10 links; each any non-blank text (a URL, `linkedin.com/in/jd`, `@jd`), trimmed, ≤ 2,048 chars; omitted or `null` → `[]` |
 
-Response: the Client — the fields above plus `id` (UUID) and `created_at`.
+Response: the Client — the fields above plus `id` (UUID) and `created_at`. `description` is always
+a string and `social_links` always an array, as in the brief's sketch.
+
+**Changed in API 0.4 (D-068).** A client without a description is returned with
+`"description": ""` (0.3 returned `null`) on create, read and search. Clients stored before 0.4
+with no description read the same way. `social_links` no longer has to be an http(s) URL, and
+`null` is accepted for both fields.
 
 ```bash
 curl -i --json '{

@@ -120,6 +120,19 @@ def test_document_hit_summary_has_no_full_content(spec):
     assert summary["properties"]["content_preview"]["maxLength"] == 300
 
 
+async def test_client_schemas_match_the_brief_field_shapes(spec):
+    schemas = spec["components"]["schemas"]
+    request, client = schemas["ClientCreate"]["properties"], schemas["Client"]["properties"]
+
+    assert request["email"]["format"] == client["email"]["format"] == "email"
+    assert {"type": "null"} in request["social_links"]["anyOf"]
+    links = next(s for s in request["social_links"]["anyOf"] if s.get("type") == "array")
+    assert (links["maxItems"], links["items"]["minLength"]) == (10, 1)
+    assert client["social_links"]["type"] == "array"
+    assert {"type": "null"} in request["description"]["anyOf"]
+    assert client["description"]["type"] == "string"
+
+
 async def test_framework_validation_error_schema_is_not_advertised(spec):
     # Every 422 is our problem+json; FastAPI's default {detail: [...]} shape is never sent.
     assert "HTTPValidationError" not in spec["components"]["schemas"]

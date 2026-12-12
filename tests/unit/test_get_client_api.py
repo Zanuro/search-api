@@ -20,6 +20,14 @@ NOT_FOUND = {
 }
 
 
+async def test_client_without_description_reads_back_an_empty_string(api):
+    created = (await api.post("/clients", json={**JOHN, "description": None})).json()
+
+    body = (await api.get(f"/clients/{created['id']}")).json()
+
+    assert body["description"] == ""
+
+
 async def test_existing_client_reads_back_exactly_as_created(api):
     created = (await api.post("/clients", json=JOHN)).json()
 

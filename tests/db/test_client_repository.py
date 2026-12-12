@@ -18,6 +18,23 @@ class TestPostgresClientRepository(ClientRepositoryContract):
             yield PostgresClientRepository(pool)
 
 
+async def test_a_null_description_stored_before_d068_reads_back_as_an_empty_string(
+    empty_database,
+):
+    await migrate(empty_database, discover_migrations(MIGRATIONS_DIR))
+    async with make_pool(empty_database) as pool:
+        repository = PostgresClientRepository(pool)
+        client = make_client()
+        await repository.add(client)
+        async with pool.connection() as conn:
+            await conn.execute("UPDATE clients SET description = NULL WHERE id = %s", (client.id,))
+
+        stored = await repository.get(client.id)
+
+    assert stored is not None
+    assert stored.description == ""
+
+
 async def test_unreachable_database_raises_database_unavailable():
     # Port 1 on localhost refuses connections: the pool times out waiting for one.
     async with make_pool("postgresql://search:search@127.0.0.1:1/search", timeout_s=0.5) as pool:

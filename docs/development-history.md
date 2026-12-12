@@ -2,6 +2,22 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-043
+
+**2026-12-12 · Client fields take the brief's shapes (API 0.4).** A social link is now any
+non-blank string, trimmed, ≤ 2,048 chars: `linkedin.com/in/jd`, `@jd` and `https://x.com/jd` are
+all `201` and returned as sent. `null` or an omitted list is `[]`. Blank and over-long links are
+still `422` naming `social_links.N`. `/openapi.json` shows `format: email` on `email`. A client
+without a description is returned with `"description": ""` on create, read and search, where 0.3
+returned `null`. That is a contract change, so the version is 0.4.0 (D-068). Rows stored with a
+NULL description read as `""` through the same domain type, so no migration was needed. The
+request schema documents `null` as accepted; the response schema types `description` as a
+string. Runtime check (uvicorn on Postgres, fake embeddings): the three link shapes were stored
+verbatim in `clients.social_links`. A null-only POST stored `''` and `{}`. A row set back to
+NULL by hand read as `""` from `GET /clients/{id}` and `/search`. The golden data uses only
+URLs, and the playground and seed need no change: the playground never shows links and treats
+an empty description like a missing one.
+
 ## TASK-038
 
 **2026-12-12 · Client substrings match at word starts.** A query term now counts toward the

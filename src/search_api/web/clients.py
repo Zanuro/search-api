@@ -53,8 +53,9 @@ def build_clients_router(service: ClientService, api_keys: tuple[SecretStr, ...]
         response: Response,
     ) -> Client:
         """`first_name`, `last_name` (trimmed, 1-100 chars) and `email` are required. `email` must
-        be unique ignoring case and is returned as submitted. `description` ≤ 2,000 chars;
-        `social_links` ≤ 10 http(s) URLs."""
+        be unique ignoring case and is returned as submitted. `description` ≤ 2,000 chars,
+        omitted or `null` → `""`. `social_links` ≤ 10 non-blank strings (trimmed, ≤ 2,048 chars),
+        omitted or `null` → `[]`."""
         client = await service.create(body)
         response.headers["Location"] = f"/clients/{client.id}"
         return client

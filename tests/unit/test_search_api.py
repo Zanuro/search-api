@@ -51,6 +51,13 @@ async def test_company_name_finds_the_client_by_email_domain(api, seeded):
     assert 0 < hit["score"] <= 1
 
 
+async def test_client_without_description_is_returned_with_an_empty_string(api, seeded):
+    response = await api.get("/search", params={"q": "jane.d@outlook.com", "type": "client"})
+
+    [hit] = response.json()
+    assert hit["client"]["description"] == ""
+
+
 async def test_query_is_trimmed_and_case_insensitive(api, seeded):
     response = await api.get("/search", params={"q": "  VINEYARD \t"})
 

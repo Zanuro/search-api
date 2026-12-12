@@ -25,8 +25,8 @@ def _fields(response) -> set[str]:
         ({"email": "john@localhost"}, "email"),
         ({"email": EMAIL_255}, "email"),
         ({"description": "x" * 2001}, "description"),
-        ({"social_links": ["ftp://files.example.com/john"]}, "social_links.0"),
-        ({"social_links": ["not a url"]}, "social_links.0"),
+        ({"social_links": ["   "]}, "social_links.0"),
+        ({"social_links": ["https://example.com/" + "x" * 2029]}, "social_links.0"),
         ({"social_links": [f"https://example.com/{i}" for i in range(11)]}, "social_links"),
     ],
     ids=[
@@ -38,8 +38,8 @@ def _fields(response) -> set[str]:
         "email-no-dot-domain",
         "email-over-254",
         "long-description",
-        "non-http-link",
-        "garbage-link",
+        "blank-link",
+        "link-over-2048",
         "eleven-links",
     ],
 )
@@ -51,7 +51,7 @@ async def test_invalid_field_is_a_422_problem_naming_it(api, override, field):
 
 async def test_every_invalid_field_is_reported_at_once(api):
     response = await api.post(
-        "/clients", json={"first_name": " ", "email": "nope", "social_links": ["mailto:x@y.z"]}
+        "/clients", json={"first_name": " ", "email": "nope", "social_links": [""]}
     )
 
     assert _fields(response) == {"first_name", "last_name", "email", "social_links.0"}
@@ -69,6 +69,23 @@ async def test_values_at_the_limits_are_accepted(api):
     response = await api.post("/clients", json=payload)
 
     assert response.status_code == 201
+
+
+async def test_social_links_are_any_non_blank_text_trimmed_otherwise_as_sent(api):
+    # The brief types social_links as plain strings: handles and bare hosts are links too.
+    links = ["  linkedin.com/in/jd ", "@jd", "https://x.com/jd"]
+
+    response = await api.post("/clients", json={**JOHN, "social_links": links})
+
+    assert response.status_code == 201
+    assert response.json()["social_links"] == ["linkedin.com/in/jd", "@jd", "https://x.com/jd"]
+
+
+async def test_null_social_links_are_an_empty_list(api):
+    response = await api.post("/clients", json={**JOHN, "social_links": None})
+
+    assert response.status_code == 201
+    assert response.json()["social_links"] == []
 
 
 async def test_names_are_trimmed_and_links_kept_as_submitted(api):
@@ -93,10 +110,8 @@ async def test_email_is_returned_as_submitted_not_normalised(api):
 
 
 async def test_messages_say_what_is_wrong_without_parser_prefixes(api):
-    response = await api.post(
-        "/clients", json={**JOHN, "email": "nope", "social_links": ["ftp://x.example.com"]}
-    )
+    response = await api.post("/clients", json={**JOHN, "email": "nope", "social_links": [" "]})
 
     messages = {error["field"]: error["message"] for error in response.json()["errors"]}
     assert messages["email"].startswith("Not a valid email address: ")
-    assert messages["social_links.0"] == "Must be an http(s) URL"
+    assert messages["social_links.0"] == "String should have at least 1 character"
