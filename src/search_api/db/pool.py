@@ -17,7 +17,9 @@ def make_pool(database_url: str, timeout_s: float = 5.0) -> AsyncConnectionPool:
     answers 503 until it is reachable. `timeout_s` bounds how long a request waits for a
     connection.
     """
-    return AsyncConnectionPool(database_url, open=False, min_size=1, max_size=10, timeout=timeout_s)
+    return AsyncConnectionPool(
+        database_url, open=False, min_size=1, max_size=10, max_waiting=40, timeout=timeout_s
+    )
 
 
 @asynccontextmanager
@@ -26,5 +28,5 @@ async def pooled_connection(pool: AsyncConnectionPool) -> AsyncGenerator[AsyncCo
     try:
         async with pool.connection() as conn:
             yield conn
-    except psycopg.OperationalError as exc:  # includes PoolTimeout
+    except psycopg.OperationalError as exc:  # includes PoolTimeout and TooManyRequests
         raise DatabaseUnavailable from exc

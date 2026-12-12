@@ -2,6 +2,13 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-029
+
+**2026-12-12 · Hosted assignment walkthrough and error recovery.** [Demo paths](demo.md) cover 40 cases on Vercel 0.1.0 and 42 on isolated Docker
+0.2.0. Local SQL confirmed the new record and index. Health and client search
+returned 503 during the local outage and 200 after reconnecting. Passed 686 unit
+tests locally and in Docker, 130 database tests and four keyed integrations.
+
 ## TASK-028
 
 **2026-12-12 · Bounded paging and assignment recheck.** The [original brief review](requirements-review.md) and [load check](evals/2026-12-12-search-pages.md#scale-check)

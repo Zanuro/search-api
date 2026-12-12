@@ -34,6 +34,10 @@ window invalidates the cursor. Narrow the query to look deeper. [Design](adr/000
 
 ## Conventions
 
+In 0.2 both POST bodies are limited to 1 MiB of JSON, including whitespace
+and escapes. Stored text may not contain NUL. Authentication runs before body
+validation. A full database wait queue returns the same 503 as a timeout.
+
 - **Base URL**: `http://localhost:8000` after `make up`.
 - **Bodies** are JSON sent with `Content-Type: application/json` (`curl --json …`). A form-encoded
   body (`curl -d`) is a `422` (D-026). Unknown fields are ignored.
@@ -66,9 +70,9 @@ The table includes the live `401` responses for the six operations using the
 
 | Method | Path | Success | Errors |
 |---|---|---|---|
-| `POST` | `/clients` | `201` Client, `Location: /clients/{id}` | `401`, `409`, `422`, `503`, `500` |
+| `POST` | `/clients` | `201` Client, `Location: /clients/{id}` | `400`, `401`, `409`, `413`, `422`, `503`, `500` |
 | `GET` | `/clients/{client_id}` | `200` Client | `401`, `404`, `503`, `500` |
-| `POST` | `/clients/{client_id}/documents` | `201` Document, `Location: /documents/{id}` | `401`, `404`, `422`, `503`, `500` |
+| `POST` | `/clients/{client_id}/documents` | `201` Document, `Location: /documents/{id}` | `400`, `401`, `404`, `413`, `422`, `503`, `500` |
 | `GET` | `/clients/{client_id}/documents` | `200` Document[] (newest first) | `401`, `404`, `422`, `503`, `500` |
 | `GET` | `/documents/{document_id}` | `200` Document | `401`, `404`, `503`, `500` |
 | `GET` | `/health` | `200` `{"status":"ok","database":"ok"}` | `503`, `500` |
@@ -300,10 +304,12 @@ Every error is an RFC 9457 problem with `Content-Type: application/problem+json`
 
 | Status | `title` | When |
 |---|---|---|
+| `400` | `Bad Request` | Body decoding failed, for example invalid byte encoding |
 | `401` | `Unauthorized` | Missing or invalid API key when [authentication](#authentication) is enabled |
 | `404` | `Client not found` / `Document not found` / `Not Found` | Unknown or malformed id; unknown path |
 | `405` | `Method Not Allowed` | Wrong method (`Allow` header lists the right ones) |
 | `409` | `Duplicate email` | `POST /clients` with an email that exists, ignoring case |
+| `413` | `Request Entity Too Large` | JSON body exceeds 1 MiB |
 | `422` | `Invalid request` | Missing/invalid fields, unparseable JSON, or a non-JSON content type |
 | `500` | `Internal server error` | Anything unexpected (logged server-side; generic body) |
 | `503` | `Service unavailable` | Database unavailable, or the embedding model failed during document creation or search. Client-only search skips embeddings. |

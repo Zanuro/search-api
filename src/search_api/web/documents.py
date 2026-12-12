@@ -18,6 +18,8 @@ from search_api.web.openapi import (
     success_response,
 )
 from search_api.web.problems import (
+    BAD_BODY,
+    BODY_TOO_LARGE,
     CLIENT_NOT_FOUND,
     DATABASE_UNAVAILABLE,
     DOCUMENT_NOT_FOUND,
@@ -37,7 +39,12 @@ def build_documents_router(service: DocumentService, api_keys: tuple[SecretStr, 
         responses={
             **success_response(201, "Created; `Location: /documents/{id}`.", DOCUMENT_EXAMPLE),
             **problem_responses(
-                CLIENT_NOT_FOUND, INVALID_REQUEST_EXAMPLE, DATABASE_UNAVAILABLE, INTERNAL_ERROR
+                CLIENT_NOT_FOUND,
+                INVALID_REQUEST_EXAMPLE,
+                BAD_BODY,
+                BODY_TOO_LARGE,
+                DATABASE_UNAVAILABLE,
+                INTERNAL_ERROR,
             ),
         },
     )

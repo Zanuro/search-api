@@ -17,6 +17,8 @@ from search_api.web.openapi import (
     success_response,
 )
 from search_api.web.problems import (
+    BAD_BODY,
+    BODY_TOO_LARGE,
     CLIENT_NOT_FOUND,
     DATABASE_UNAVAILABLE,
     DUPLICATE_EMAIL,
@@ -35,7 +37,12 @@ def build_clients_router(service: ClientService, api_keys: tuple[SecretStr, ...]
         responses={
             **success_response(201, "Created; `Location: /clients/{id}`.", CLIENT_EXAMPLE),
             **problem_responses(
-                DUPLICATE_EMAIL, INVALID_REQUEST_EXAMPLE, DATABASE_UNAVAILABLE, INTERNAL_ERROR
+                DUPLICATE_EMAIL,
+                INVALID_REQUEST_EXAMPLE,
+                BAD_BODY,
+                BODY_TOO_LARGE,
+                DATABASE_UNAVAILABLE,
+                INTERNAL_ERROR,
             ),
         },
     )

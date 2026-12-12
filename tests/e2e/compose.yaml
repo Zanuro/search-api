@@ -1,0 +1,9 @@
+# Merge with the root Compose file. Publish only the API on a random loopback port.
+services:
+  db:
+    ports: !reset []
+  api:
+    image: ${COMPOSE_PROJECT_NAME}:demo
+    ports: !override ["127.0.0.1::8000"]
+  seed:
+    image: ${COMPOSE_PROJECT_NAME}:demo

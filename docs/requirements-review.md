@@ -6,8 +6,7 @@ reject a missing description returned as `null`. The partial seed issue found he
 
 Reviewed [the brief](assignment/README.md), its [original API sketch](assignment/openapi-original.yaml)
 and [R1–R13](SCOPE.md) against [03cfcbd](https://github.com/Zanuro/search-api/commit/03cfcbd41120a6fa36d2dc2d6f05d7c311efc831).
-The repo contains the paraphrased assignment and verbatim API sketch. TASK-028 subsequently checked the original PDF directly, including the final deliverables and evaluation criteria. All requests to the deployed search API were reads. Database writes
-and release failures ran on disposable local Postgres databases.
+The repo contains the paraphrased assignment and verbatim API sketch. TASK-028 subsequently checked the original PDF directly, including the final deliverables and evaluation criteria. The initial review used hosted reads. The [TASK-029 walkthrough](demo.md) added hosted rejection tests, including malformed and duplicate POSTs. Successful creates and outages ran on disposable local databases.
 
 ## PDF recheck in TASK-028
 

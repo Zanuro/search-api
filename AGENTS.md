@@ -12,7 +12,7 @@ summaries, deploy on Vercel + Neon.
 - **Why** every choice was made: [`docs/decision-log.md`](docs/decision-log.md) (D-NNN entries) —
   read the entries your task touches; evidence in [`docs/spikes/`](docs/spikes/).
 - Architecture: [`docs/architecture.md`](docs/architecture.md); accepted ADRs in [`docs/adr/`](docs/adr/).
-- Plans: `.prds/001`–`005`; tasks `.tasks/TASK-001`–`028` (`make next-task`).
+- Plans: `.prds/001`–`005`; tasks `.tasks/TASK-001`–`029` (`make next-task`).
 - Golden data (seed + eval): `evals/datasets/search_golden.json`. The brief's two examples
   (`NevisWealth` → john.doe client; `address proof` → utility bill) must never regress.
 
@@ -106,6 +106,7 @@ Python 3.12, `uv` + `ruff` + `ty` + `pytest`. All commands from the repo root.
 | `make test` / `make test-unit` | hermetic unit lane (**green gate**) |
 | `make docker-test` | the green gate (check + unit) inside a clean Linux container (**green gate**) |
 | `make test-db` | repository/search SQL against a throwaway pgvector Postgres (added by TASK-001) |
+| `make test-e2e-local` / `make test-e2e` | disposable creates and paging / hosted reads and rejections |
 | `make test-integration` | real fastembed model; real Groq when `SEARCH_API_GROQ_API_KEY` is set |
 | `make eval` | golden-set search quality report → `docs/evals/` (added by TASK-009) |
 | `make eval-holdout` | compare two prompts and models on 12 fictional inputs (96 Groq calls) |
