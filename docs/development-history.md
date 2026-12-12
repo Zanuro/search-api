@@ -2,6 +2,16 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-035
+
+**2026-12-12 · Database errors: 503 only for a lost connection.** A connection failure on
+create, read or search still answers `503`. A SQL, schema or data error now answers the generic
+`500` and logs its type, e.g. `unexpected UndefinedColumn during GET /search`. Before, it was a
+retryable `503`. [`pooled_connection`](../src/search_api/db/pool.py) is the one mapping (D-058).
+Runtime check against Postgres: a dropped `search_tsv` column gave `500` on `/search`, and a
+stopped database gave `503` on search, list and create. Passed 708 unit and 137 database tests
+locally and in Docker.
+
 ## TASK-034
 
 **2026-12-12 · Self-hosted Swagger UI.** The API serves the Swagger scripts and stylesheet on the same origin.

@@ -3,7 +3,7 @@ from collections.abc import AsyncIterator
 from uuid import uuid4
 
 import pytest
-from psycopg.errors import UniqueViolation
+from psycopg.errors import DataException, UniqueViolation
 from psycopg_pool import AsyncConnectionPool
 from pydantic import SecretStr
 
@@ -71,6 +71,8 @@ async def test_unreachable_database_raises_database_unavailable():
         repository = PostgresDocumentRepository(pool)
         with pytest.raises(DatabaseUnavailable):
             await repository.list_for_client(uuid4())
+        with pytest.raises(DatabaseUnavailable):
+            await repository.add(make_document(uuid4()), [("first", [1.0] + [0.0] * 383)])
 
 
 async def test_document_and_its_index_are_stored_atomically(pool):
@@ -80,8 +82,9 @@ async def test_document_and_its_index_are_stored_atomically(pool):
     document = make_document(john.id)
     vector = [1.0] + [0.0] * 383
 
-    # A rejected second vector must roll back even the document and its first chunk.
-    with pytest.raises(DatabaseUnavailable):
+    # A rejected second vector is a data bug (500, D-058, not a retryable 503), and it must
+    # roll back even the document and its first chunk.
+    with pytest.raises(DataException):
         await repository.add(document, [("first", vector), ("second", [1.0])])
     assert await repository.get(document.id) is None
 

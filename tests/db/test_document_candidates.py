@@ -1,6 +1,7 @@
 from collections.abc import AsyncIterator
 from uuid import UUID
 
+import psycopg
 import pytest
 from psycopg_pool import AsyncConnectionPool
 
@@ -70,15 +71,23 @@ async def test_unreachable_database_raises_database_unavailable():
             await PostgresDocumentCandidates(pool).find("cap table", limit=10)
 
 
-async def test_missing_chunk_index_is_reported_as_database_unavailable(pool):
+async def test_unreachable_database_raises_database_unavailable_for_semantic_search():
+    async with make_pool("postgresql://search:search@127.0.0.1:1/search", timeout_s=0.5) as pool:
+        with pytest.raises(DatabaseUnavailable):
+            await PostgresDocumentCandidates(pool).nearest([1.0] + [0.0] * 383, limit=1)
+
+
+# A schema or SQL error is a bug, not an outage: it must reach the 500 handler unchanged
+# instead of a retryable 503 (D-058).
+async def test_missing_chunk_index_is_a_database_bug_not_unavailable(pool):
     async with pool.connection() as conn:
         await conn.execute("DROP TABLE document_chunks")
-    with pytest.raises(DatabaseUnavailable):
+    with pytest.raises(psycopg.errors.UndefinedTable):
         await PostgresDocumentCandidates(pool).nearest([1.0] + [0.0] * 383, limit=1)
 
 
-async def test_missing_tag_index_column_is_reported_as_database_unavailable(pool):
+async def test_missing_tag_index_column_is_a_database_bug_not_unavailable(pool):
     async with pool.connection() as conn:
         await conn.execute("ALTER TABLE documents DROP COLUMN search_tsv")
-    with pytest.raises(DatabaseUnavailable):
+    with pytest.raises(psycopg.errors.UndefinedColumn):
         await PostgresDocumentCandidates(pool).find("residency", limit=1)

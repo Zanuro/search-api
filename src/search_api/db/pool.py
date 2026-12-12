@@ -24,7 +24,14 @@ def make_pool(database_url: str, timeout_s: float = 5.0) -> AsyncConnectionPool:
 
 @asynccontextmanager
 async def pooled_connection(pool: AsyncConnectionPool) -> AsyncGenerator[AsyncConnection]:
-    """A pooled connection (committed on success); connectivity errors → DatabaseUnavailable."""
+    """A pooled connection (committed on success, rolled back on error).
+
+    The one place that decides which database errors are an outage (D-058): a lost or
+    unobtainable connection (`OperationalError`, including `PoolTimeout`, `TooManyRequests`,
+    a terminated backend or a cancelled statement) becomes `DatabaseUnavailable` → 503. Every
+    other `psycopg.Error` (bad SQL, missing schema, rejected data) propagates unchanged to the
+    generic 500 handler, because retrying will not fix it.
+    """
     try:
         async with pool.connection() as conn:
             yield conn
