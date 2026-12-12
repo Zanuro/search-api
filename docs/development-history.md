@@ -2,6 +2,12 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-059
+
+**2026-12-12 · Explain search results and show document owners.** Document results identify the owner. Open **Why this matched** for matched fields, phrases, highlighted text or the closest semantic passage. Only explicit marker pairs get styling. All other content stays text.
+
+Checkpoint — 869 unit tests locally and in Docker, 176 PostgreSQL tests, plus desktop and mobile Playwright passed. The browser checks include the owner, matched phrases and literal HTML in a snippet.
+
 ## TASK-058
 
 **2026-12-12 · Improve long document summaries.** The offline extractor now scans the whole upload, favors explicit corrections, amounts and deadlines, and skips common embedded instructions. All six fact cases pass, up from three, with zero diagnostic flags. Stored summaries are unchanged.

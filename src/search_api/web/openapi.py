@@ -101,6 +101,7 @@ SEARCH_HITS_EXAMPLE: Final[list[JsonValue]] = [
         "document": {
             "id": DOCUMENT_EXAMPLE["id"],
             "client_id": DOCUMENT_EXAMPLE["client_id"],
+            "owner_name": "John Doe",
             "title": DOCUMENT_EXAMPLE["title"],
             "content_preview": DOCUMENT_CREATE_EXAMPLE["content"],
             "summary": _BILL_SUMMARY,

@@ -32,7 +32,16 @@ class InMemoryDocumentCandidates:
 
     def script(self, query: str, *candidates: DocumentCandidate) -> None:
         """`find(query)` returns these candidates, ordered and capped like Postgres."""
-        self._scripted[query] = list(candidates)
+        self._scripted[query] = [
+            c.model_copy(
+                update={
+                    "document": c.document.model_copy(
+                        update={"owner_name": self._documents.owner_name(c.document.id)}
+                    )
+                }
+            )
+            for c in candidates
+        ]
 
     async def nearest(
         self, vector: Vector, limit: int, *, owners: list[UUID] | None = None
@@ -40,7 +49,9 @@ class InMemoryDocumentCandidates:
         # Both inputs are unit vectors, so their dot product is cosine similarity.
         matches = [
             semantic_candidate(
-                _summary(doc), text, sum(a * b for a, b in zip(vector, row, strict=True))
+                _summary(doc, self._documents.owner_name(doc.id)),
+                text,
+                sum(a * b for a, b in zip(vector, row, strict=True)),
             )
             for doc in self._documents.list_all()
             if owners is None or doc.client_id in owners
@@ -63,7 +74,11 @@ class InMemoryDocumentCandidates:
         found = self._scripted.get(query)
         if found is None:
             docs = self._documents.list_all()
-            found = [c for doc in docs if (c := _substring(doc, query, expansions))]
+            found = [
+                c
+                for doc in docs
+                if (c := _substring(doc, query, expansions, self._documents.owner_name(doc.id)))
+            ]
         if owners is not None:
             found = [c for c in found if c.document.client_id in owners]
         return sorted(found, key=_rank_key, reverse=True)[:limit]
@@ -74,14 +89,16 @@ def _rank_key(candidate: DocumentCandidate) -> tuple[float, datetime, UUID]:
     return candidate.rank, candidate.document.created_at, candidate.document.id
 
 
-def _summary(document: Document) -> DocumentSummary:
+def _summary(document: Document, owner_name: str) -> DocumentSummary:
     return DocumentSummary(
-        content_preview=document.content[:CONTENT_PREVIEW_CHARS], **document.model_dump()
+        owner_name=owner_name,
+        content_preview=document.content[:CONTENT_PREVIEW_CHARS],
+        **document.model_dump(),
     )
 
 
 def _substring(
-    document: Document, query: str, expansions: Sequence[QueryExpansion]
+    document: Document, query: str, expansions: Sequence[QueryExpansion], owner_name: str
 ) -> DocumentCandidate | None:
     text: dict[DocumentField, str] = {
         "title": fold(document.title),
@@ -93,7 +110,7 @@ def _substring(
     if not terms:
         return None
     return DocumentCandidate(
-        document=_summary(document),
+        document=_summary(document, owner_name),
         matched_fields=[f for f, value in text.items() if any(fold(t) in value for t in terms)],
         matched_terms=terms,
         rank=sum(1.0 if term == query else EXPANSION_WEIGHT for term in terms),

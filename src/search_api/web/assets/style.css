@@ -77,8 +77,19 @@ input::placeholder {color:#7d8aa1}
 small,.hint {font-size:13px;color:var(--sub)}
 .grow small {margin-top:2px}
 .row small {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.score,.mono,#activity,pre {font-family:"SFMono-Regular",Consolas,monospace;font-size:12px}
-.score {color:var(--blue);background:var(--light);padding:3px 7px;border-radius:5px}
+.mono,#activity,pre {font-family:"SFMono-Regular",Consolas,monospace;font-size:12px}
+.hit {border-top:1px solid var(--line);padding:12px 0}
+.hit .row {border:0;padding:2px 0}
+.hit .row small {white-space:normal}
+.why,.abstract {margin:6px 0 0 52px;font-size:13px;overflow-wrap:anywhere}
+.abstract {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+summary {cursor:pointer;color:var(--blue);font-weight:550;padding:4px 0}
+summary:focus-visible {outline:3px solid #859afa;outline-offset:2px}
+.why[open] {background:#f5f7fc;padding:6px 12px 10px;border-radius:10px}
+.why small {font-size:12px}
+.basis {color:#46577a;font-weight:550;margin:5px 0}
+.passage {color:var(--ink);margin:4px 0 7px;overflow-wrap:anywhere}
+mark {background:#ffedab;color:#493714;border-radius:3px}
 .identity {background:linear-gradient(108deg,#edf0ff,#f5f2ff);border-radius:12px;margin:20px 0 12px;padding:19px 16px;gap:13px}
 .avatar {width:46px;height:46px;border-radius:50%;background:#d9ddff;color:#3a40ad;font-weight:630}
 .identity strong {font-size:16px}
@@ -129,6 +140,7 @@ pre {white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;max-height:55vh;ov
   #search button {margin-left:auto;height:40px}
   .card {padding:17px 16px}
   .row {gap:10px}
+  .why,.abstract {margin-left:0}
   .row small {font-size:12px}
   .names {display:block}
   #activity {font-size:11px}

@@ -21,7 +21,7 @@ The hosted API needs a key. **The key is sent to you privately with the submissi
 in this repository.** Use it in any of three places:
 
 - **Playground:** select **Connect** and paste the key. Choose **NevisWealth**, open **John Doe**,
-  select a document and **View JSON** to see the response.
+  or try **address proof** and expand **Why this matched** to see the words behind a result.
 - **Swagger UI:** select **Authorize**, paste the key, then **Try it out** on any operation.
 - **curl:** keep the key in a variable, then send it as the `X-API-Key` header:
   `curl -H "X-API-Key: $NEVIS_KEY" 'https://nevis-search-api.vercel.app/search?q=NevisWealth'`

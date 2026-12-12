@@ -92,7 +92,8 @@ WITH query AS (
                AS tags_hit
     FROM hits, query
 )
-SELECT fields.id, fields.client_id, fields.title, fields.summary, fields.created_at, fields.rank,
+SELECT owner.first_name || ' ' || owner.last_name AS owner_name,
+       fields.id, fields.client_id, fields.title, fields.summary, fields.created_at, fields.rank,
        CASE WHEN fields.query_hit THEN ARRAY[%(query)s] ELSE '{}' END || fields.phrases
            AS matched_terms,
        fields.title_hit, fields.content_hit, fields.tags_hit,
@@ -105,7 +106,7 @@ SELECT fields.id, fields.client_id, fields.title, fields.summary, fields.created
                    CASE WHEN expanded.evidence IS NULL THEN query.whole
                         ELSE query.whole || expanded.evidence END,
                    %(headline_options)s) AS highlight
-FROM fields, query, expanded
+FROM fields JOIN clients owner ON owner.id = fields.client_id, query, expanded
 ORDER BY fields.rank DESC, fields.created_at DESC, fields.id DESC
 """
 
@@ -116,10 +117,12 @@ _BEST = """
     SELECT DISTINCT ON (document_id) document_id, text, distance
     FROM nearest ORDER BY document_id, distance, ordinal
 )
-SELECT d.id, d.client_id, d.title, d.summary, d.created_at,
+SELECT owner.first_name || ' ' || owner.last_name AS owner_name,
+       d.id, d.client_id, d.title, d.summary, d.created_at,
        left(d.content, %(preview)s) AS content_preview,
        best.text, 1 - best.distance AS similarity
 FROM best JOIN documents d ON d.id = best.document_id
+JOIN clients owner ON owner.id = d.client_id
 ORDER BY best.distance, d.created_at DESC, d.id DESC
 """
 

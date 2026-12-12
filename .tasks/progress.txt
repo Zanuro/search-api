@@ -411,3 +411,6 @@ TASK-057 — Run Playwright in CI
 
 TASK-058 — Improve long document summaries
 - The offline extractor now scans the whole upload, favors explicit corrections, amounts and deadlines, and skips common embedded instructions. All six fact cases pass, up from three, with zero diagnostic flags. Stored summaries are unchanged.
+
+TASK-059 — Explain search results and show document owners
+- Document results identify the owner. Open **Why this matched** for matched fields, phrases, highlighted text or the closest semantic passage. Only explicit marker pairs get styling. All other content stays text.

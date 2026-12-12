@@ -1708,3 +1708,7 @@ Accepted 2026-12-12 for TASK-057. Run the same disposable-stack Playwright comma
 ### D-089 Improve long document summaries
 
 Accepted 2026-12-12 for TASK-058. Supersedes D-037 for new extraction. Pick up to three complete sentences in source order within 300 characters, using explicit English revisions to remove stale amounts. Lead sentences missed later facts in three of six cases. A model call would add latency and send document text externally. Keep existing summaries and the optional Groq path unchanged. Revisit if fresh cases show lost context, especially partial updates or other languages. See the [offline regression report](evals/058-summaries.md).
+
+### D-090 Explain search results and show document owners
+
+Accepted 2026-12-12 for TASK-059. Join the client after limiting each candidate pool. This supplies a display name without a request per hit. Retain the client ID for navigation because names can collide. Show the API’s actual evidence and leave relative ranking scores inside the disclosure. Revisit the join cost if candidate pools grow.

@@ -93,6 +93,7 @@ class DocumentSummary(BaseModel):
 
     id: UUID
     client_id: UUID
+    owner_name: str = Field(description="Display name only. Use client_id to identify the owner.")
     title: str
     summary: SummaryText
     content_preview: str = Field(

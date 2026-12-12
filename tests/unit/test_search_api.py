@@ -302,6 +302,7 @@ async def test_document_hits_carry_client_id_and_a_preview_not_the_content(
     assert hit["document"] == {
         "id": filed["cap_table"]["id"],
         "client_id": seeded["john"]["id"],
+        "owner_name": "John Doe",
         "title": CAP_TABLE["title"],
         "content_preview": CAP_TABLE["content"][:300],
         "summary": filed["cap_table"]["summary"],
