@@ -2,6 +2,13 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## Hosting review and planning · 12 December 2026
+
+[Rechecked the assignment](requirements-review.md) against `03cfcbd`. A clean seed
+worked. A retry after creating only the first client omitted three documents.
+[PRD 005](../.prds/005-hosting-reliability.md) adds four planned tasks, 021–024.
+The review changed no application code, hosted data or deployment settings.
+
 ## TASK-020
 
 **2026-12-12 · Submission and regression.** The [scope checklist](SCOPE.md)

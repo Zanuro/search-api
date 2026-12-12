@@ -288,3 +288,8 @@ TASK-020 — Submission and broad regression (2026-12-12)
 - Fixed local access logs exposing search queries (D-043). No API changes.
 - 483 unit tests each locally and in Docker, 127 DB, 4 real integrations,
   5 live checks and 18/18 golden queries passed. All four PRDs complete.
+
+PRD 005 — Hosting reliability plan (2026-12-12)
+- TASK-021 and TASK-022 are ready. TASK-023 waits for both. TASK-024 closes the PRD.
+- See docs/requirements-review.md for the reproduced seed issue and live evidence.
+- All four tasks remain Todo. No production changes during planning.
