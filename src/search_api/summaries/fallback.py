@@ -3,7 +3,7 @@
 import asyncio
 import logging
 
-from search_api.summaries import Summarizer, SummaryResult
+from search_api.summaries import Summarizer, SummaryResult, SummaryUnavailable
 
 logger = logging.getLogger(__name__)
 
@@ -20,4 +20,6 @@ class FallbackSummarizer:
                 return await self._primary.summarize(content)
         except TimeoutError:
             logger.warning("summary timeout, using extractive fallback")
-            return await self._fallback.summarize(content)
+        except SummaryUnavailable as exc:
+            logger.warning("summary %s, using extractive fallback", exc)
+        return await self._fallback.summarize(content)

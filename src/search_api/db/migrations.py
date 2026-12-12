@@ -17,7 +17,7 @@ from pathlib import Path
 import psycopg
 from psycopg import AsyncConnection
 
-from search_api.config import Settings
+from search_api.config import Settings, load_settings
 from search_api.domain.errors import DatabaseUnavailable
 
 logger = logging.getLogger(__name__)
@@ -84,7 +84,7 @@ async def migrate(database_url: str, migrations: Sequence[Migration]) -> list[st
 def main(settings: Settings | None = None, directory: Path = MIGRATIONS_DIR) -> int:
     """CLI entry point. Returns the process exit code; failures get a labelled log line."""
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    settings = settings or Settings()
+    settings = settings or load_settings()
     migrations = discover_migrations(directory)
     try:
         applied = asyncio.run(migrate(settings.database_url.get_secret_value(), migrations))

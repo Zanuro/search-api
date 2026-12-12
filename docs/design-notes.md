@@ -195,3 +195,14 @@ an overlong sentence. It spells out Python's whitespace set because Postgres can
 classify a nonbreaking space differently. The upgrade test compares both extractors.
 Search projects the stored summary alongside its existing preview and highlight.
 Neither summary text nor tags affect ranking in this slice.
+
+## TASK-014 — Groq summaries (PRD 003, D-038)
+
+One HTTP client shares the app's lifespan with the Postgres pool. The adapter validates both
+the chat envelope and the JSON object in its first message, rejecting NUL before Postgres
+could reject the write. Only a fixed reason or HTTP status reaches the fallback log.
+The summarizer receives only content. Its input limit leaves stored content untouched.
+
+The in-memory app, database test target and ranking evaluation stay offline for summaries,
+even when the API has a key. The integration lane opts into Groq for two selected examples.
+Tags remain empty until the enrichment experiment in TASK-015.

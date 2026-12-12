@@ -34,7 +34,9 @@ DEFAULT_LABEL: Final = "current ranking"
 async def evaluate(database_url: str, dataset: EvalDataset) -> list[QueryResult]:
     """Migrate, then seed and query through the app over `database_url` (real adapters)."""
     await migrate(database_url, discover_migrations(MIGRATIONS_DIR))
-    app = build_app(Settings(database_url=SecretStr(database_url), use_fakes=False))
+    app = build_app(
+        Settings(database_url=SecretStr(database_url), use_fakes=False, groq_api_key=SecretStr(""))
+    )
     transport = httpx.ASGITransport(app=app)
     async with (
         app.router.lifespan_context(app),

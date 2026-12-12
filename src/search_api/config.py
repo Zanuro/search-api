@@ -1,13 +1,15 @@
 """Settings from the environment (`SEARCH_API_` prefix, optional `.env`)."""
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LOCAL_DATABASE_URL = "postgresql://search:search@localhost:55432/search"
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="SEARCH_API_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_prefix="SEARCH_API_", env_file=".env", extra="ignore", hide_input_in_errors=True
+    )
 
     # SecretStr: the URL carries the password, so it never shows up in a repr or log line.
     database_url: SecretStr = SecretStr(LOCAL_DATABASE_URL)
@@ -16,3 +18,24 @@ class Settings(BaseSettings):
     use_fakes: bool = False
     # Database test lane: real Postgres with deterministic vectors.
     use_fake_embeddings: bool = False
+    groq_api_key: SecretStr = SecretStr("")
+    summary_model: str = Field(default="openai/gpt-oss-20b", pattern=r"^\S+$")
+    summary_timeout_s: float = Field(default=5.0, gt=0, allow_inf_nan=False)
+    summary_max_input_chars: int = Field(default=12_000, gt=0)
+
+    @field_validator("groq_api_key")
+    @classmethod
+    def _bearer_token(cls, value: SecretStr) -> SecretStr:
+        token = value.get_secret_value().strip()
+        if not token.isascii() or not token.isprintable() or " " in token:
+            raise ValueError("SEARCH_API_GROQ_API_KEY must be an ASCII token")
+        return SecretStr(token)
+
+
+def load_settings() -> Settings:
+    """Startup diagnostic shared by the API and its migration step."""
+    try:
+        return Settings()
+    except ValidationError as exc:
+        fields = ", ".join(f"SEARCH_API_{str(error['loc'][0]).upper()}" for error in exc.errors())
+        raise SystemExit(f"Invalid configuration. Check {fields}.") from None

@@ -24,6 +24,10 @@ services:
     image: search-api:runtime
     environment:
       SEARCH_API_DATABASE_URL: postgresql://search:search@db:5432/search
+      SEARCH_API_GROQ_API_KEY: "${SEARCH_API_GROQ_API_KEY:-}"
+      SEARCH_API_SUMMARY_MODEL: ${SEARCH_API_SUMMARY_MODEL:-openai/gpt-oss-20b}
+      SEARCH_API_SUMMARY_TIMEOUT_S: ${SEARCH_API_SUMMARY_TIMEOUT_S:-5}
+      SEARCH_API_SUMMARY_MAX_INPUT_CHARS: ${SEARCH_API_SUMMARY_MAX_INPUT_CHARS:-12000}
     ports:
       - "${SEARCH_API_PORT:-8000}:8000"
     depends_on:

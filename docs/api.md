@@ -85,8 +85,11 @@ curl -i localhost:8000/clients/abc          # 404 Client not found (malformed id
 A successful response includes `id`, `client_id`, `title`, `content`, `created_at`, `summary`,
 `summary_source` and `tags`. The offline extractor returns up to three leading sentences
 within 300 characters. It collapses whitespace and clips an overlong first sentence.
-The source is `extractive` and the tags are empty. An unknown or malformed `client_id`
-returns `404 Client not found`.
+Its source is `extractive`. With [Groq enabled](../README.md#optional-groq-summaries), the API
+first sends a bounded prefix of `content` to Groq. It returns a validated summary of up to
+600 characters with source `llm` on success. A timeout, request failure or invalid model
+output still returns 201 with the extractive summary. Tags are empty in both cases.
+An unknown or malformed `client_id` returns `404 Client not found` before any call to Groq.
 
 ```bash
 CLIENT_ID=$(curl -s --json '{"first_name":"Ada","last_name":"Lovelace","email":"ada@example.org"}' \
