@@ -20,3 +20,7 @@ class SummaryResult(BaseModel):
 
 class Summarizer(Protocol):
     async def summarize(self, content: str) -> SummaryResult: ...
+
+
+class SummaryUnavailable(Exception):
+    """The primary could not produce a summary. Only supply safe diagnostic labels."""

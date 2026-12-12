@@ -64,10 +64,10 @@ test-unit: ## Hermetic tests: Fake adapters, no network, no keys
 
 test-db: ## Repository + SQL tests against a throwaway pgvector Postgres (port $(TEST_DB_PORT))
 	SEARCH_API_TEST_DB_PORT=$(TEST_DB_PORT) docker compose --profile testdb up -d --wait testdb
-	SEARCH_API_USE_FAKE_EMBEDDINGS=true SEARCH_API_TEST_DATABASE_URL=$(TEST_DATABASE_URL) uv run pytest tests/db -q; \
+	SEARCH_API_GROQ_API_KEY= SEARCH_API_USE_FAKE_EMBEDDINGS=true SEARCH_API_TEST_DATABASE_URL=$(TEST_DATABASE_URL) uv run pytest tests/db -q; \
 		status=$$?; docker compose --profile testdb rm -sfv testdb >/dev/null; exit $$status
 
-test-integration: ## Real embeddings and API over throwaway Postgres
+test-integration: ## Real embeddings and Postgres, plus two Groq uploads if keyed
 	SEARCH_API_TEST_DB_PORT=$(TEST_DB_PORT) docker compose --profile testdb up -d --wait testdb
 	SEARCH_API_USE_FAKE_EMBEDDINGS=false SEARCH_API_TEST_DATABASE_URL=$(TEST_DATABASE_URL) uv run pytest tests/integration -q -m integration; \
 		status=$$?; docker compose --profile testdb rm -sfv testdb >/dev/null; exit $$status

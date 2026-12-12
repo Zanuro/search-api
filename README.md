@@ -61,6 +61,20 @@ make db-psql        # select * from clients; select * from documents;
 
 Bodies must be JSON with `Content-Type: application/json` (`curl --json`, or `-H` with `-d`; D-026).
 
+## Optional Groq summaries
+
+With no key, a new document returns `"summary_source": "extractive"`. To try the open model,
+set `SEARCH_API_GROQ_API_KEY` in your local `.env`, run `make up` and upload a new document
+using the [document example](docs/api.md#post-clientsclient_iddocuments--add-a-document).
+A successful completion returns `"summary_source": "llm"`. A timeout, HTTP error or invalid
+reply gives the same 201 with an extractive summary. Existing documents keep their summaries.
+
+**With a key, uploads including `make seed` send document text to Groq.** This includes any
+personal data in that text. The API omits the title and client record. Default settings
+in [`.env.example`](.env.example) use `SEARCH_API_SUMMARY_MODEL=openai/gpt-oss-20b`, a
+`SEARCH_API_SUMMARY_TIMEOUT_S` of 5 seconds and the first `SEARCH_API_SUMMARY_MAX_INPUT_CHARS`
+(12,000 characters). Check important facts against the original, especially for longer documents.
+
 ## Examples
 
 Run `make seed` on a fresh stack to reproduce these searches. Each example shows the
@@ -182,7 +196,7 @@ make setup          # uv sync
 make check          # format + lint + typecheck
 make test           # hermetic unit tests (no Docker, no network)
 make test-db        # repository + SQL tests on a throwaway Postgres (port 55433)
-make test-integration  # real local model and throwaway Postgres (port 55433)
+make test-integration  # real embeddings + Postgres, also two fictional Groq uploads if keyed
 make eval           # golden metrics and dated reports under docs/evals
 make docker-test    # check + unit tests in a clean container
 ```
@@ -227,7 +241,8 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 | TASK-011 | Hybrid document search uses local bge-small embeddings and pgvector (migration `0007`). [Golden evaluation](docs/evals/2026-12-12-search-hybrid.md) reached recall@5 1.00, MRR 0.97 and client top-1 1.00. | After `make seed`, try `curl -G --data-urlencode "q=employee shares vesting" localhost:8000/search`. Run `make reindex` to rebuild stored vectors. |
 | TASK-012 | [PRD 002 regression](docs/evals/2026-12-12-search-prd-002.md) passed 18/18. Both assignment examples rank first. | Run `make seed`, then replay the [nine examples](#examples). Use `make eval` to check ranking. |
 | TASK-013 | Documents include `summary`, `summary_source` and `tags`. Search hits include the stored summary. | Run `make seed` and [find proof of address](#find-proof-of-address). Use the hit's id in `GET /documents/{id}` to see the extractive source and empty tags. |
-| TASK-014–016 | _Groq summaries, enrichment tags and regression checks_ | |
+| TASK-014 | [Optional Groq summaries](#optional-groq-summaries) fall back to local extraction. | Set `SEARCH_API_GROQ_API_KEY` and run `make test-integration` to check facts from a utility bill and an RSU grant. |
+| TASK-015–016 | _Enrichment tags and regression checks_ | |
 | TASK-017–020 | _Vercel spike, API key, deploy, submission_ | |
 
 ## Key design decisions
@@ -240,7 +255,7 @@ Full reasoning and revisit triggers in [`docs/decision-log.md`](docs/decision-lo
 | Hybrid lexical + semantic search fused with RRF (D-003) | Spike: small embedding models alone miss `address proof → utility bill`; keyword search alone misses paraphrases |
 | Curated wealth/KYC concept map for query expansion (D-005) | That link is compliance domain knowledge; deterministic and explainable |
 | Local fastembed bge-small embeddings (D-004) | Offline for reviewers, no keys; best of 8 small models in the spike |
-| Groq open model for summaries + extractive fallback (D-007) | Owner wants open models; the API keeps working without a key |
+| [One bounded Groq call with local fallback](docs/adr/0003-groq-summaries.md) (D-007, D-038) | A slow or malformed response from the open model still leaves the advisor with a stored summary. |
 | `/search` returns a typed array with `matched_fields`/`matched_terms` (D-010) | Keeps the brief's array contract and explains each hit |
 | problem+json errors, 404/409/422/401/503 (D-012) | "Proper HTTP codes" is an explicit requirement |
 | Document content stored verbatim; FK to clients backs the service check (D-028) | The advisor's text is not rewritten; orphan documents are impossible |

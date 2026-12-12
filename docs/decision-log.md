@@ -586,3 +586,14 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   leave partial rows until an operator ran it. Read-time extraction repeats work.
 - Revisit if: the table grows beyond the demo scale and rewriting it in one transaction
   slows startup, or abbreviations and quoted sentences demand a richer sentence splitter.
+
+### D-038 One bounded Groq request per upload
+
+- 2026-12-12 · Accepted · TASK-014 · Refines D-007 and D-008.
+- With a key, send a JSON-encoded document prefix to Groq in the user role. Validate the
+  completion and summary separately and keep the source under application control. On failure,
+  extract from the original content. See [ADR 0003](adr/0003-groq-summaries.md).
+- A single deadline covers the request. Retries could delay a successful upload, and accepting
+  free text would let unexpected output reach storage. The extractor already provides a result.
+- Revisit if long documents omit important facts or the observed fallback rate warrants
+  comparing another model or timeout.

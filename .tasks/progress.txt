@@ -236,3 +236,12 @@ TASK-013 — offline summaries (2026-12-12)
 - D-037 and ADR 0002. The factory uses ExtractiveSummarizer. The scripted Fake and
   FallbackSummarizer cover the synchronous timeout before the Groq adapter in TASK-014.
 - Green gates with 396 local and Docker unit tests, 124 database and 2 integration tests.
+
+TASK-014 — Groq with extractive fallback (2026-12-12)
+- D-038 and ADR 0003. The pooled Groq adapter accepts a validated summary only. The app
+  sets the source and still returns empty tags. The ranking evaluation is explicitly unkeyed.
+  TASK-015 can extend the same prompt and output model and opt into a keyed tag comparison.
+- A fictional bill sent to Groq returned 201 with an accurate llm summary. A 1 ms deadline
+  returned 201 with local extraction. Both reads and Postgres matched.
+- 413 unit tests locally and in Docker, 124 database tests, four keyed integration tests.
+  Without the key two integration tests passed and the two Groq examples skipped.

@@ -31,7 +31,7 @@ PRD 003 slice 3: the Groq call also returns document type/purpose tags (â‰¤ 8, â
 
 ## Blocked by
 - [x] TASK-011
-- [ ] TASK-014
+- [x] TASK-014
 
 ## User stories addressed
 - User stories #6, #12

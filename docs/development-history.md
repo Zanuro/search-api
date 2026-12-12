@@ -2,6 +2,16 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## 2026-12-12 — TASK-014 Optional Groq summaries
+
+Run `make test-integration` with `SEARCH_API_GROQ_API_KEY` to verify two fictional documents.
+Without a key the Groq tests skip. A live upload of the utility bill returned 201 with source
+`llm`, $84.20 and the correct due date. A 1 ms deadline on the grant returned 201 with source
+`extractive`. Reads and Postgres matched both responses. The unkeyed Compose API also stored
+the expected local extraction. [ADR 0003](adr/0003-groq-summaries.md) covers the trade-offs.
+
+Repeat with `make check && make test && make test-db && make test-integration && make docker-test`.
+
 ## 2026-12-12 — TASK-013 Offline document summaries
 
 Run `make up` on an existing volume or `make seed` on a fresh one. Compare the summary in
