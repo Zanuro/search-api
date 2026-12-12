@@ -12,8 +12,9 @@ from typing import Final, Self
 from uuid import UUID
 
 import httpx
-from pydantic import BaseModel, Field, ValidationError, model_validator
+from pydantic import BaseModel, Field, SecretStr, ValidationError, model_validator
 
+from search_api.config import load_settings
 from search_api.domain.clients import ClientCreate
 from search_api.domain.documents import DocumentCreate
 from search_api.summaries import SummarySource, Tags
@@ -109,6 +110,18 @@ def load_dataset(path: Path) -> SeedDataset:
         raise SeedError(f"invalid dataset {path}: {reasons}") from exc
 
 
+def api_headers(api_keys: tuple[SecretStr, ...], api_url: str | None = None) -> dict[str, str]:
+    """Use one key in process or locally. Keep credentials off arbitrary --api-url targets."""
+    if api_url is not None and api_url != "http://api:8000":
+        try:
+            host = httpx.URL(api_url).host
+        except httpx.InvalidURL as exc:
+            raise SeedError("invalid --api-url") from exc
+        if host not in {"localhost", "127.0.0.1", "::1"}:
+            return {}
+    return {"X-API-Key": api_keys[0].get_secret_value()} if api_keys else {}
+
+
 async def seed(api: httpx.AsyncClient, dataset: SeedDataset) -> SeedReport:
     report = SeedReport()
     for client in dataset.clients:
@@ -154,8 +167,9 @@ def _title(response: httpx.Response) -> str:
         return response.reason_phrase
 
 
-async def _run(api_url: str, dataset: SeedDataset) -> SeedReport:
-    async with httpx.AsyncClient(base_url=api_url, timeout=TIMEOUT_S) as api:
+async def _run(api_url: str, dataset: SeedDataset, keys: tuple[SecretStr, ...]) -> SeedReport:
+    headers = api_headers(keys, api_url)
+    async with httpx.AsyncClient(base_url=api_url, timeout=TIMEOUT_S, headers=headers) as api:
         return await seed(api, dataset)
 
 
@@ -166,7 +180,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         dataset = load_dataset(args.dataset)  # sync file read, outside the event loop
-        report = asyncio.run(_run(args.api_url, dataset))
+        report = asyncio.run(_run(args.api_url, dataset, load_settings().api_keys))
     except SeedError as exc:
         print(f"seed failed: {exc}", file=sys.stderr)
         return 1

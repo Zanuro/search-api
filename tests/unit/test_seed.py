@@ -11,10 +11,11 @@ from pathlib import Path
 
 import httpx
 import pytest
+from pydantic import SecretStr
 
 from search_api.config import Settings
 from search_api.factory import build_app
-from search_api.seed import SeedError, load_dataset, main, seed
+from search_api.seed import SeedError, api_headers, load_dataset, main, seed
 
 GOLDEN = Path(__file__).parents[2] / "evals" / "datasets" / "search_golden.json"
 
@@ -151,3 +152,22 @@ def test_main_reports_a_seed_error_on_stderr_and_exits_1(tmp_path, capsys):
 def test_unreadable_dataset_is_a_seed_error(tmp_path):
     with pytest.raises(SeedError, match=r"cannot read dataset"):
         load_dataset(tmp_path)  # a directory
+
+
+@pytest.mark.parametrize(
+    "target", ["http://localhost:8000", "http://api:8000", "http://127.0.0.1:8123"]
+)
+def test_seed_sends_one_key_to_the_local_api(target):
+    keys = (SecretStr("example-one"), SecretStr("example-two"))
+    assert api_headers(keys, target) == {"X-API-Key": "example-one"}
+
+
+def test_seed_never_forwards_server_keys_to_a_remote_target():
+    assert api_headers((SecretStr("example"),), "https://localhost.example.com") == {}
+
+
+def test_seed_rejects_an_invalid_target_without_printing_credentials(monkeypatch, capsys):
+    monkeypatch.setenv("SEARCH_API_API_KEYS", "example-one")
+    code = main(["--api-url", "http://localhost:bad-port"])
+    assert code == 1
+    assert capsys.readouterr().err == "seed failed: invalid --api-url\n"

@@ -24,6 +24,7 @@ services:
     image: search-api:runtime
     environment:
       SEARCH_API_DATABASE_URL: postgresql://search:search@db:5432/search
+      SEARCH_API_API_KEYS: "${SEARCH_API_API_KEYS:-}"
       SEARCH_API_GROQ_API_KEY: "${SEARCH_API_GROQ_API_KEY:-}"
       SEARCH_API_SUMMARY_MODEL: ${SEARCH_API_SUMMARY_MODEL:-openai/gpt-oss-20b}
       SEARCH_API_SUMMARY_TIMEOUT_S: ${SEARCH_API_SUMMARY_TIMEOUT_S:-5}
@@ -46,6 +47,8 @@ services:
   # `make seed`: posts the golden dataset to the running `api` (same runtime image, no extra deps).
   seed:
     image: search-api:runtime
+    environment:
+      SEARCH_API_API_KEYS: "${SEARCH_API_API_KEYS:-}"
     command:
       - python
       - -m

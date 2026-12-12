@@ -3,9 +3,11 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Response, status
+from pydantic import SecretStr
 
 from search_api.clients.service import ClientService
 from search_api.domain.clients import Client, ClientCreate
+from search_api.web.auth import data_router
 from search_api.web.openapi import (
     CLIENT_CREATE_EXAMPLE,
     CLIENT_EXAMPLE,
@@ -22,8 +24,8 @@ from search_api.web.problems import (
 )
 
 
-def build_clients_router(service: ClientService) -> APIRouter:
-    router = APIRouter(tags=["clients"])
+def build_clients_router(service: ClientService, api_keys: tuple[SecretStr, ...]) -> APIRouter:
+    router = data_router("clients", api_keys)
 
     @router.post(
         "/clients",

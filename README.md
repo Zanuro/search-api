@@ -61,9 +61,31 @@ make db-psql        # select * from clients; select * from documents;
 
 Bodies must be JSON with `Content-Type: application/json` (`curl --json`, or `-H` with `-d`; D-026).
 
+## Optional API keys
+
+By default the API accepts requests without credentials. To try reviewer access locally,
+generate a disposable key and keep it in your shell for the demo.
+
+```bash
+export SEARCH_API_API_KEYS="$(openssl rand -hex 32)"
+make seed
+curl -i 'localhost:8000/search?q=NevisWealth'  # 401
+curl -H "X-API-Key: $SEARCH_API_API_KEYS" 'localhost:8000/search?q=NevisWealth'
+```
+
+Open [Swagger UI](http://localhost:8000/docs), choose **Authorize**, enter the key and
+try `GET /search`. The client, document and search operations require one key. Health and
+documentation stay public. To return to open access, unset `SEARCH_API_API_KEYS` in your
+shell, clear it in `.env` if present and run `make up`.
+
+For rotation, list both keys in `SEARCH_API_API_KEYS` separated by a comma. Send one key
+per request. Use printable ASCII without spaces or commas in each key. The local seed and
+evaluation clients use the first key. Keep credentials out of URLs and version control.
+The optional Groq key below serves a separate purpose.
+
 ## Optional Groq summaries
 
-With no key, a new document returns `"summary_source": "extractive"`. To try the open model,
+With no Groq key, a new document returns `"summary_source": "extractive"`. To try the open model,
 set `SEARCH_API_GROQ_API_KEY` in your local `.env`, run `make up` and upload a new document
 using the [document example](docs/api.md#post-clientsclient_iddocuments--add-a-document).
 A successful completion returns `"summary_source": "llm"` and short type and purpose tags.
@@ -72,7 +94,7 @@ For example, a utility bill can carry `["utility bill", "proof of address"]`. Se
 invalid response, uploads return 201 with an extractive summary and empty tags. Existing
 documents keep their stored summaries and tags.
 
-**With a key, uploads including `make seed` send document text to Groq.** This includes any
+**With a Groq key, uploads including `make seed` send document text to Groq.** This includes any
 personal data in that text. The API omits the title and client record. Default settings
 in [`.env.example`](.env.example) use `SEARCH_API_SUMMARY_MODEL=openai/gpt-oss-20b`, a
 `SEARCH_API_SUMMARY_TIMEOUT_S` of 5 seconds and the first `SEARCH_API_SUMMARY_MAX_INPUT_CHARS`
@@ -251,7 +273,8 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 | TASK-014 | [Optional Groq summaries](#optional-groq-summaries) fall back to local extraction. | Set `SEARCH_API_GROQ_API_KEY` and run `make test-integration` to check facts from a utility bill and an RSU grant. |
 | TASK-015 | [Groq tags in keyword search](docs/evals/2026-12-12-search-tags.md) carry more weight than content and less than the title. | Compare `make eval` with `make eval EVAL_WITH_TAGS=1` using a Groq key. |
 | TASK-016 | Uploads returned 201 with or without a key and when Groq was unreachable. | Upload the same fictional bill using [these settings](#optional-groq-summaries) in each mode and compare `GET /documents/{id}` with the [regression results](docs/development-history.md#2026-12-12--task-016-summary-regression). |
-| TASK-017–020 | _Vercel spike, API key, deploy, submission_ | |
+| TASK-018 | [Optional API keys](#optional-api-keys) protect reads, writes and searches. | Set `SEARCH_API_API_KEYS`, run `make seed` and use **Authorize** at `/docs`. |
+| TASK-017, 019–020 | _Vercel spike, deploy, submission_ | |
 
 ## Key design decisions
 
@@ -268,7 +291,8 @@ Full reasoning and revisit triggers in [`docs/decision-log.md`](docs/decision-lo
 | `/search` returns a typed array with `matched_fields`/`matched_terms` (D-010) | Keeps the brief's array contract and explains each hit |
 | problem+json errors, 404/409/422/401/503 (D-012) | "Proper HTTP codes" is an explicit requirement |
 | Document content stored verbatim; FK to clients backs the service check (D-028) | The advisor's text is not rewritten; orphan documents are impossible |
-| Vercel + Neon, `X-API-Key` (D-016, D-017) | Owner's choice; free tiers; simplest credential for reviewers |
+| Vercel + Neon (D-016) | Owner's choice of free tiers |
+| Optional `X-API-Key` (D-017, D-040) | Reviewers can use curl or Swagger without accounts. Every key grants access to the same workspace. |
 | Same `make test-db` (compose throwaway Postgres) locally and in CI (D-025) | One code path for the SQL lane; never touches dev data |
 | Strict JSON content type kept (D-026) | Don't guess body formats; FastAPI's CSRF-safe default |
 | Email checked by `email-validator`, stored as submitted, unique on `lower(email)` (D-027) | Contract returns the email as typed; well-tested rules instead of a regex |

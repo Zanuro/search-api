@@ -3,9 +3,11 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Response, status
+from pydantic import SecretStr
 
 from search_api.documents.service import DocumentService
 from search_api.domain.documents import Document, DocumentCreate
+from search_api.web.auth import data_router
 from search_api.web.openapi import (
     DOCUMENT_CREATE_EXAMPLE,
     DOCUMENT_EXAMPLE,
@@ -22,8 +24,8 @@ from search_api.web.problems import (
 )
 
 
-def build_documents_router(service: DocumentService) -> APIRouter:
-    router = APIRouter(tags=["documents"])
+def build_documents_router(service: DocumentService, api_keys: tuple[SecretStr, ...]) -> APIRouter:
+    router = data_router("documents", api_keys)
 
     # Ids are `str`, not `UUID`: a malformed id is a 404 (no such resource), not a 422.
     @router.post(

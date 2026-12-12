@@ -260,3 +260,10 @@ TASK-016 — PRD 003 summary regression (2026-12-12)
   Reads, search and Postgres matched the uploads across API restarts.
 - 431 unit tests locally and in Docker, 127 database tests and 4 keyed integration
   tests passed. No production changes.
+
+TASK-018 — Optional reviewer API keys (2026-12-12)
+- D-040. Configured X-API-Key protects all six data operations and Swagger Authorize
+  works in Chrome. Without credentials, malformed JSON gets the same 401 challenge.
+  With no keys configured the API stays open. Logs contained no credentials.
+- Local and Docker checks passed with 469 unit tests each, 127 DB tests passed,
+  keyed seed was idempotent and all 18 keyed eval queries passed.

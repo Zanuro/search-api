@@ -1,7 +1,9 @@
 """Settings from the environment (`SEARCH_API_` prefix, optional `.env`)."""
 
+from typing import Annotated
+
 from pydantic import Field, SecretStr, ValidationError, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 LOCAL_DATABASE_URL = "postgresql://search:search@localhost:55432/search"
 
@@ -18,10 +20,27 @@ class Settings(BaseSettings):
     use_fakes: bool = False
     # Database test lane: real Postgres with deterministic vectors.
     use_fake_embeddings: bool = False
+    api_keys: Annotated[tuple[SecretStr, ...], NoDecode] = ()
     groq_api_key: SecretStr = SecretStr("")
     summary_model: str = Field(default="openai/gpt-oss-20b", pattern=r"^\S+$")
     summary_timeout_s: float = Field(default=5.0, gt=0, allow_inf_nan=False)
     summary_max_input_chars: int = Field(default=12_000, gt=0)
+
+    @field_validator("api_keys", mode="before")
+    @classmethod
+    def _split_keys(cls, value: object) -> object:
+        if isinstance(value, str):
+            return tuple(key.strip(" \t") for key in value.split(",")) if value.strip(" \t") else ()
+        return value
+
+    @field_validator("api_keys")
+    @classmethod
+    def _validate_keys(cls, keys: tuple[SecretStr, ...]) -> tuple[SecretStr, ...]:
+        for key in keys:
+            token = key.get_secret_value()
+            if not token or not token.isascii() or not token.isprintable() or " " in token:
+                raise ValueError("SEARCH_API_API_KEYS must contain nonempty ASCII tokens")
+        return keys
 
     @field_validator("groq_api_key")
     @classmethod

@@ -30,7 +30,7 @@ PRD 004 slice 1, risk first: deploy a throwaway Vercel preview of a minimal ASGI
 
 ## Blocked by
 - [x] TASK-011
-- [ ] TASK-018
+- [x] TASK-018
 
 ## User stories addressed
 - User stories #1, #9

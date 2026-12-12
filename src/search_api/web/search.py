@@ -3,9 +3,11 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Query
+from pydantic import SecretStr
 
 from search_api.domain.search import LIMIT_DEFAULT, LIMIT_MAX, SearchHit, SearchText, SearchType
 from search_api.search.service import SearchService
+from search_api.web.auth import data_router
 from search_api.web.openapi import (
     INVALID_QUERY_EXAMPLE,
     SEARCH_HITS_EXAMPLE,
@@ -15,8 +17,8 @@ from search_api.web.openapi import (
 from search_api.web.problems import DATABASE_UNAVAILABLE, INTERNAL_ERROR
 
 
-def build_search_router(service: SearchService) -> APIRouter:
-    router = APIRouter(tags=["search"])
+def build_search_router(service: SearchService, api_keys: tuple[SecretStr, ...]) -> APIRouter:
+    router = data_router("search", api_keys)
 
     @router.get(
         "/search",

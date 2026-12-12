@@ -4,6 +4,7 @@ from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
 
 from fastapi import FastAPI
+from pydantic import SecretStr
 
 from search_api import __version__
 from search_api.clients.service import ClientService
@@ -26,6 +27,7 @@ def create_app(
     search_service: SearchService,
     database_probe: DatabaseProbe,
     lifespan: Lifespan | None = None,
+    api_keys: tuple[SecretStr, ...] = (),
 ) -> FastAPI:
     app = FastAPI(
         title=API_TITLE,
@@ -35,9 +37,9 @@ def create_app(
         lifespan=lifespan,
     )
     install_problem_handlers(app)
-    app.include_router(build_clients_router(client_service))
-    app.include_router(build_documents_router(document_service))
-    app.include_router(build_search_router(search_service))
+    app.include_router(build_clients_router(client_service, api_keys))
+    app.include_router(build_documents_router(document_service, api_keys))
+    app.include_router(build_search_router(search_service, api_keys))
     app.include_router(build_health_router(database_probe))
     install_openapi(app)
     return app
