@@ -4,10 +4,10 @@
 Owner follow-up to PRD 006 and TASK-050.
 
 ## Status
-- [x] Todo
+- [ ] Todo
 - [ ] In Progress
-- [ ] Done
+- [x] Done
 
 ## Acceptance criteria
-- [ ] Run desktop, mobile, generator and Swagger journeys against local disposable services on pull requests and main.
-- [ ] Red-green tests, local and Docker checks, decision and verification notes.
+- [x] Run desktop, mobile, generator and Swagger journeys against local disposable services on pull requests and main.
+- [x] Red-green tests, local and Docker checks, decision and verification notes.

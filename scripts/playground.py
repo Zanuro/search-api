@@ -258,6 +258,16 @@ def manual(page):
     expect(page.locator("#activity")).to_contain_text("204")
 
 
+def search_by_owner(page):
+    query = page.locator("#query")
+    query.fill("Maria Garcia proof of address")
+    query.press("Enter")
+    results = page.locator("#results")
+    expect(results).to_contain_text("Water and gas invoice")
+    expect(results).to_contain_text("Bank statement June 2024")
+    expect(results).not_to_contain_text("Electricity bill March 2024")
+
+
 def edge_cases(page):
     query = page.locator("#query")
     query.fill("   ")
@@ -292,6 +302,7 @@ if __name__ == "__main__":
         page.on("pageerror", lambda e: errors.append(e.name))
         swagger(page)
         searches(page)
+        search_by_owner(page)
         generator_module(page)
         findable(page)
         create_sample(page)

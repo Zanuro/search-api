@@ -2,6 +2,10 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-057
+
+**2026-12-12 · Run Playwright in CI.** CI runs the Chromium walkthrough on pull requests and main. Added the owner search journey. The local browser suite passed against a fresh seeded stack.
+
 ## TASK-056
 
 **2026-12-12 · Recover stale connections on checkout.** After terminating an idle PostgreSQL backend the next GET /health changed from 503 to 200. In a local 200-borrow SELECT 1 sample after 10 warmups, median/p95 were 0.448/0.575 ms without the check and 0.452/0.529 ms with it. These local timings do not estimate Neon network cost.

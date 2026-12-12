@@ -1700,3 +1700,7 @@ Accepted 2026-12-12 for TASK-055. Try a second full-text query with role verbs f
 ### D-087 Recover stale connections on checkout
 
 Accepted 2026-12-12 for TASK-056. Let psycopg validate each connection before use. This costs a round trip, but a shorter idle lifetime cannot detect a server restart. Never replay a statement interrupted after checkout. Revisit if hosted checkout latency becomes material.
+
+### D-088 Run Playwright in CI
+
+Accepted 2026-12-12 for TASK-057. Run the same disposable-stack Playwright command locally and on GitHub Actions. Keep the job read-only on GitHub, with no deployed credentials or network calls to the hosted API. Revisit browser and model caching if CI duration becomes excessive.
