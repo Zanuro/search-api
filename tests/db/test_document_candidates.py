@@ -11,7 +11,7 @@ from search_api.documents.postgres import PostgresDocumentRepository
 from search_api.domain.errors import DatabaseUnavailable
 from search_api.search.postgres_documents import PostgresDocumentCandidates
 from tests.contracts.client_repository import make_client
-from tests.contracts.document_candidates import DocumentCandidateRepositoryContract
+from tests.contracts.document_candidates import DocumentExpansionContract
 from tests.contracts.document_repository import make_document
 
 
@@ -22,7 +22,7 @@ async def pool(empty_database: str) -> AsyncIterator[AsyncConnectionPool]:
         yield pool
 
 
-class TestPostgresDocumentCandidates(DocumentCandidateRepositoryContract):
+class TestPostgresDocumentCandidates(DocumentExpansionContract):
     @pytest.fixture
     def clients(self, pool: AsyncConnectionPool) -> PostgresClientRepository:
         return PostgresClientRepository(pool)

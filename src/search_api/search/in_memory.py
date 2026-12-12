@@ -7,7 +7,6 @@ stemming (`vineyards` ≠ `vineyard`) and no stop-word removal.
 """
 
 import re
-import unicodedata
 
 from search_api.clients.in_memory import InMemoryClientRepository
 from search_api.domain.clients import Client
@@ -18,6 +17,7 @@ from search_api.search.matching import (
     MatchSignals,
     to_candidate,
 )
+from search_api.search.normalizer import fold
 from search_api.search.trigram import similarity
 
 _NON_WORD = re.compile(r"[\W_]+")
@@ -39,12 +39,6 @@ class InMemoryClientCandidates:
         found.sort(key=lambda c: (c.client.created_at, c.client.id.bytes), reverse=True)
         found.sort(key=lambda c: (TIER_ORDER.index(c.tier), -c.similarity))  # stable
         return found[:limit]
-
-
-def fold(text: str) -> str:
-    """Lower case without accents: `María` → `maria` (Python's stand-in for `search_fold`)."""
-    decomposed = unicodedata.normalize("NFKD", text.lower())
-    return "".join(char for char in decomposed if not unicodedata.combining(char))
 
 
 def _signals(client: Client, query: str) -> MatchSignals:

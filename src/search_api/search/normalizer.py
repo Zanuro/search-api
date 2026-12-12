@@ -19,3 +19,9 @@ def normalize_query(raw: str) -> str:
 def is_searchable(query: str) -> bool:
     """True when the query has a letter or digit; symbols alone (`@`, `.`, `%`) match nothing."""
     return any(char.isalnum() for char in query)
+
+
+def fold(text: str) -> str:
+    """Lower case without accents: `María` → `maria` (Python's stand-in for `search_fold`)."""
+    decomposed = unicodedata.normalize("NFKD", text.lower())
+    return "".join(char for char in decomposed if not unicodedata.combining(char))

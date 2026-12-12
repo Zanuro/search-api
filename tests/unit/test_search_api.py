@@ -1,10 +1,12 @@
 """GET /search: clients and documents in one list, `q`/`type`/`limit` validation, odd input."""
 
+from collections.abc import Sequence
+
 import httpx
 import pytest
 
 from search_api.domain.errors import DatabaseUnavailable
-from search_api.domain.search import ClientCandidate, DocumentCandidate
+from search_api.domain.search import ClientCandidate, DocumentCandidate, QueryExpansion
 from tests.unit.wiring import make_app
 
 JOHN = {
@@ -194,6 +196,36 @@ async def test_a_name_lists_the_client_before_her_documents(api, seeded, filed):
     ]
 
 
+UTILITY_BILL = {
+    "title": "Electricity bill March 2024",
+    "content": "Con Edison electricity utility bill for 12 Main Street. Account holder: John Doe.",
+}
+
+
+async def test_address_proof_finds_the_utility_bill_through_the_concept_map(api, seeded, filed):
+    # The brief's example (PRD 002 story 8): the advisor names the purpose, not the document.
+    bill = await add_document(api, seeded["john"], UTILITY_BILL)
+
+    hits = (await api.get("/search", params={"q": "address proof"})).json()
+
+    assert [hit["document"]["id"] for hit in hits] == [bill["id"]]
+    assert hits[0]["matched_terms"] == ["utility bill", "electricity bill"]
+    assert "<mark>utility</mark> <mark>bill</mark>" in hits[0]["highlight"]
+
+
+async def test_words_beside_the_purpose_narrow_the_expansion(api, seeded):
+    await add_document(api, seeded["john"], UTILITY_BILL)
+
+    assert (await api.get("/search", params={"q": "John address proof"})).json() != []
+    assert (await api.get("/search", params={"q": "Rossi address proof"})).json() == []
+
+
+async def test_an_evidence_word_does_not_expand_back_to_its_purpose(api, seeded):
+    await add_document(api, seeded["john"], {"title": "Proof of address", "content": "Letter."})
+
+    assert (await api.get("/search", params={"q": "utility bill"})).json() == []
+
+
 @pytest.mark.parametrize("kind", ["client", "document"])
 async def test_type_filter_returns_only_that_type(api, filed, kind):
     hits = (await api.get("/search", params={"q": "Rossi", "type": kind})).json()
@@ -251,7 +283,9 @@ class UnavailableClientCandidates:
 
 
 class UnavailableDocumentCandidates:
-    async def find(self, query: str, limit: int) -> list[DocumentCandidate]:
+    async def find(
+        self, query: str, limit: int, expansions: Sequence[QueryExpansion] = ()
+    ) -> list[DocumentCandidate]:
         raise DatabaseUnavailable
 
 

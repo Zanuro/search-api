@@ -142,3 +142,23 @@ architectural weight also get an ADR in [`adr/`](adr/).
   with `EVAL_LABEL`). `SCOPE_TARGETS` in `evals/report.py` mirrors `docs/SCOPE.md` by hand.
 - **CLI tests on real Postgres** call `main()` in a thread (`asyncio.to_thread`): it owns an
   event loop via `asyncio.run`.
+
+## TASK-010 — concept-map query expansion (PRD 002, D-035)
+
+- **Map as code, not a table.** `CONCEPTS` is a tuple of frozen dataclasses with a dated
+  `CONCEPT_MAP_VERSION`; tests pin that phrases are written folded, every trigger belongs to one
+  concept and evidence never expands back. Changing it is a reviewed diff plus `make eval`.
+- **No stop words in phrases.** Postgres drops them from `phraseto_tsquery` (`will` would vanish,
+  `last will` would match any `last`); the Fake keeps them. `of` inside a phrase is fine on both
+  sides (`certificate of inheritance` → `certif <2> inherit`).
+- **Context is the query text minus the trigger words, as typed** (`john.doe@x.com` stays one
+  token), so Postgres parses it exactly like the original query. An empty context skips
+  `plainto_tsquery('')` (it would raise a NOTICE and add nothing).
+- **Snippet marks are lexeme-level.** `ts_headline` marks every word of the query and of every
+  expansion, so `Water and gas invoice` shows `<mark>Water</mark>` from the unmatched `water
+  bill`. `matched_terms` is the exact list; the snippet is a visual cue.
+- **Fake vs Postgres**: same contract suite (phrase adjacency, context, half weight, more
+  evidence first, odd context as plain words); the Fake ranks by word counts, Postgres by
+  `ts_rank`, so only orderings with a clear margin are asserted.
+- **Report naming**: same-day `make eval` would overwrite the committed baseline, so this run is
+  saved as `docs/evals/2026-12-12-search-concept-map.*` with a hand-written before/after section.

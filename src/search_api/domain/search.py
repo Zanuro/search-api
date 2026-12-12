@@ -49,6 +49,17 @@ def _check_query(raw: str) -> str:
 SearchText = Annotated[str, AfterValidator(_check_query)]
 
 
+class QueryExpansion(BaseModel):
+    """One evidence phrase a purpose in the query stands for (concept map, D-005): `address
+    proof` → `utility bill`. A document matches it when it holds the phrase's words next to each
+    other and every word of the context."""
+
+    model_config = ConfigDict(frozen=True)
+
+    phrase: str = Field(description="Evidence words, matched as a phrase; reported when it hit.")
+    context: str = Field(description="Query words outside the purpose, as typed; may be empty.")
+
+
 class ClientCandidate(BaseModel):
     """A client a retrieval channel found: how it matched, and in which fields."""
 
@@ -94,6 +105,9 @@ class DocumentCandidate(BaseModel):
 
     document: DocumentSummary
     matched_fields: list[DocumentField]
+    matched_terms: list[str] = Field(
+        description="The query when it matched, then the concept-map phrases that matched."
+    )
     rank: Annotated[float, Field(ge=0)] = Field(
         description="Channel relevance (`ts_rank`); comparable only within one candidate pool."
     )
@@ -108,7 +122,12 @@ class DocumentHit(BaseModel):
     type: Literal["document"] = "document"
     score: Annotated[float, Field(ge=0, le=1, description="0-1, higher is better.")]
     matched_fields: list[DocumentField]
-    matched_terms: list[str] = Field(description="Query terms that matched.")
+    matched_terms: list[str] = Field(
+        description=(
+            "The query when the document holds its words, then the concept-map expansions that "
+            "matched (`address proof` → `utility bill`)."
+        )
+    )
     highlight: str = Field(
         description=(
             "Plain-text snippet of the matching field; matched words are wrapped in `<mark>` and "

@@ -190,3 +190,27 @@
 - TASK-010 must commit a new report with before/after vs this baseline (same-day runs overwrite
   the dated files — use EVAL_LABEL and commit).
 - Counts: unit 272, db 101.
+
+## 2026-12-12 — TASK-010 concept-map query expansion: address proof finds the utility bill (done)
+- `search/concept_map.py` (pure, CONCEPT_MAP_VERSION "2026-12-12.1"): 6 concepts (proof of
+  address/identity/income, source of wealth, risk profile, estate planning), triggers → evidence.
+  `expand(q) -> list[QueryExpansion(phrase, context)]`: triggers as whole folded words in order,
+  directional, evidence deduped, a matched trigger never its own expansion, context = query text
+  minus trigger words (as typed). `fold()` moved to `search/normalizer.py` (refactor commit).
+- Port: `DocumentCandidateRepository.find(query, limit, expansions=())`; `DocumentCandidate`
+  gained `matched_terms` (query only when its words matched, then matched phrases in expansion
+  order); `rank_documents(candidates)` copies it (no `query` param any more). EXPANSION_WEIGHT=0.5
+  in candidates.py. Service: `find(query, POOL, expand(query))`.
+- Postgres: phraseto_tsquery(phrase) && plainto_tsquery(context) (CASE skips empty context);
+  migration 0006 `tsquery_or_agg` so WHERE is `@@ whole OR @@ evidence` → BitmapOr of 2 GIN scans
+  (0.15 ms / 20k docs). Rank = ts_rank(whole) + 0.5 × Σ per-expansion ts_rank. ts_rank of the
+  single OR-ed query was tried first: non-monotonic (gas invoice beat the 2-phrase utility bill)
+  → contract test `test_more_evidence_ranks_higher` is red on it. matched_terms built in SQL.
+- Contract suite: `DocumentExpansionContract` (subclass of the old contract) in both lanes.
+- Eval: docs/evals/2026-12-12-search-concept-map.{md,json} (baseline 2026-12-12-search.* kept;
+  same-day runs overwrite → copied under a new name, before/after section appended by hand).
+  recall@5 0.17→0.89, MRR 0.56→0.91, client top-1 0.86, 17/18. Only doc-paraphrase-stock fails
+  (TASK-011). D-035 records it; docs/api.md has a "Documents by purpose" section.
+- For TASK-011: RRF replaces max-normalised scores → re-check EXPANSION_WEIGHT on the eval;
+  filler words beside a purpose (`address proof documents`) are required context and miss.
+- Counts: unit 368, db 118.

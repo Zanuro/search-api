@@ -2,7 +2,7 @@
 
 import pytest
 
-from search_api.search.normalizer import is_searchable, normalize_query
+from search_api.search.normalizer import fold, is_searchable, normalize_query
 
 
 @pytest.mark.parametrize(
@@ -44,3 +44,8 @@ def test_text_with_a_letter_or_digit_is_searchable(query):
 def test_punctuation_and_symbols_alone_are_not_searchable(query):
     # Every email has "@" and "."; searching for them would match every client.
     assert not is_searchable(query)
+
+
+@pytest.mark.parametrize(("raw", "expected"), [("María GARCÍA", "maria garcia"), ("Jon", "jon")])
+def test_fold_lowers_case_and_drops_accents(raw, expected):
+    assert fold(raw) == expected

@@ -8,6 +8,7 @@ best fragments.
 """
 
 import re
+from collections.abc import Sequence
 
 from search_api.documents.in_memory import InMemoryDocumentRepository
 from search_api.domain.documents import Document
@@ -16,9 +17,14 @@ from search_api.domain.search import (
     DocumentCandidate,
     DocumentField,
     DocumentSummary,
+    QueryExpansion,
 )
-from search_api.search.candidates import HIGHLIGHT_MAX_WORDS, HIGHLIGHT_SEPARATOR
-from search_api.search.in_memory import fold
+from search_api.search.candidates import (
+    EXPANSION_WEIGHT,
+    HIGHLIGHT_MAX_WORDS,
+    HIGHLIGHT_SEPARATOR,
+)
+from search_api.search.normalizer import fold
 
 # Postgres's default `ts_rank` weights for A (title) and C (content).
 TITLE_WEIGHT = 1.0
@@ -33,40 +39,78 @@ class InMemoryDocumentCandidates:
     def __init__(self, documents: InMemoryDocumentRepository) -> None:
         self._documents = documents
 
-    async def find(self, query: str, limit: int) -> list[DocumentCandidate]:
+    async def find(
+        self, query: str, limit: int, expansions: Sequence[QueryExpansion] = ()
+    ) -> list[DocumentCandidate]:
         wanted = set(_words(query))
         if not wanted:  # no words: `set() <= anything` would match every document
             return []
         found = [
             candidate
             for document in self._documents.list_all()
-            if (candidate := _match(document, wanted))
+            if (candidate := _match(document, query, wanted, expansions))
         ]
         found.sort(key=lambda c: (c.document.created_at, c.document.id.bytes), reverse=True)
         found.sort(key=lambda c: c.rank, reverse=True)  # stable: equal ranks stay newest first
         return found[:limit]
 
 
-def _match(document: Document, wanted: set[str]) -> DocumentCandidate | None:
+def _match(
+    document: Document, query: str, wanted: set[str], expansions: Sequence[QueryExpansion]
+) -> DocumentCandidate | None:
     title, content = _words(document.title), _words(document.content)
-    if not wanted <= set(title) | set(content):
+    query_hit = wanted <= set(title) | set(content)
+    hits = _matched_expansions(title, content, expansions)
+    if not query_hit and not hits:
         return None
+    evidence = [_words(e.phrase) for e in hits]
     fields: list[DocumentField] = [
-        field for field, words in (("title", title), ("content", content)) if wanted & set(words)
+        field
+        for field, words in (("title", title), ("content", content))
+        if wanted & set(words) or any(_has_phrase(words, phrase) for phrase in evidence)
     ]
-    rank = TITLE_WEIGHT * _count(title, wanted) + CONTENT_WEIGHT * _count(content, wanted)
+    rank = _rank(title, content, wanted) if query_hit else 0.0
+    rank += EXPANSION_WEIGHT * sum(_rank(title, content, set(phrase)) for phrase in evidence)
+    text = f"{document.title}{HIGHLIGHT_SEPARATOR}{document.content}"
     return DocumentCandidate(
-        document=DocumentSummary(
-            id=document.id,
-            client_id=document.client_id,
-            title=document.title,
-            content_preview=document.content[:CONTENT_PREVIEW_CHARS],
-            created_at=document.created_at,
-        ),
+        document=_summary(document),
         matched_fields=fields,
+        matched_terms=([query] if query_hit else []) + [e.phrase for e in hits],
         rank=rank,
-        highlight=_highlight(f"{document.title}{HIGHLIGHT_SEPARATOR}{document.content}", wanted),
+        highlight=_highlight(text, wanted.union(*evidence)),
     )
+
+
+def _matched_expansions(
+    title: list[str], content: list[str], expansions: Sequence[QueryExpansion]
+) -> list[QueryExpansion]:
+    """Expansions whose phrase stands in the title or content and whose context words occur."""
+    present = set(title) | set(content)
+    return [
+        e
+        for e in expansions
+        if set(_words(e.context)) <= present
+        and (_has_phrase(title, _words(e.phrase)) or _has_phrase(content, _words(e.phrase)))
+    ]
+
+
+def _summary(document: Document) -> DocumentSummary:
+    return DocumentSummary(
+        id=document.id,
+        client_id=document.client_id,
+        title=document.title,
+        content_preview=document.content[:CONTENT_PREVIEW_CHARS],
+        created_at=document.created_at,
+    )
+
+
+def _has_phrase(words: list[str], phrase: list[str]) -> bool:
+    width = len(phrase)
+    return any(words[i : i + width] == phrase for i in range(len(words) - width + 1))
+
+
+def _rank(title: list[str], content: list[str], wanted: set[str]) -> float:
+    return TITLE_WEIGHT * _count(title, wanted) + CONTENT_WEIGHT * _count(content, wanted)
 
 
 def _highlight(text: str, wanted: set[str]) -> str:

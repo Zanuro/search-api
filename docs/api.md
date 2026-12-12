@@ -187,6 +187,36 @@ curl -G --data-urlencode "q=cap table" localhost:8000/search
 "Certificate of inheritance" (`document`, `1.0`, `content`); `&type=document` keeps only the
 certificate, `&limit=1` only the client.
 
+**Documents by purpose** (concept map, D-035): a purpose phrase in `q` — `address proof`,
+`proof of residence`, `identity document`, `proof of income`, `source of wealth`, `risk
+appetite`, `estate planning`, … — also finds the documents that serve it (`utility bill`, `bank
+statement`, `tenancy agreement`, `passport`, `payslip`, `tax return`, `certificate of
+inheritance`, `trust deed`, …), at half the weight of the query's own words. The other words of
+`q` stay required (`proof of income 2023` → only the 2023 tax return). It works one way only:
+`utility bill` finds utility bills, not every proof of address. `matched_terms` lists `q` when the
+document holds its words, then each evidence phrase that matched:
+
+```bash
+curl -G --data-urlencode "q=address proof" localhost:8000/search
+```
+
+```json
+[
+  {
+    "type": "document",
+    "score": 1.0,
+    "matched_fields": ["title", "content"],
+    "matched_terms": ["utility bill", "electricity bill"],
+    "highlight": "<mark>Electricity</mark> <mark>bill</mark> March 2024 — Con Edison <mark>electricity</mark> <mark>utility</mark> <mark>bill</mark> for the service <mark>address</mark> …",
+    "document": {"id": "…", "client_id": "…", "title": "Electricity bill March 2024",
+                 "content_preview": "Con Edison electricity utility bill for the service address …",
+                 "created_at": "…"}
+  }
+]
+```
+
+followed by the bank statement, the tenancy agreement and the water and gas invoice.
+
 ## Errors
 
 Every error is an RFC 9457 problem with `Content-Type: application/problem+json` (D-012):
