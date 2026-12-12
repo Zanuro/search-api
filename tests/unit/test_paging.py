@@ -39,17 +39,34 @@ async def test_bad_paging_is_structured(api, param):
         assert response.json()["errors"][0]["field"] == next(iter(param))
 
 
-async def test_clients_walk_past_old_candidate_limit_and_reject_wrong_query(api):
-    ids = [await owner(api, i) for i in range(107)]
-    params = {"q": "Ledger", "type": "client", "limit": 100}
+async def test_client_search_pages_without_duplicates_or_gaps_and_restarts_when_stale(api):
+    ids = [await owner(api, i) for i in range(5)]
+    params = {"q": "Ledger", "type": "client", "limit": 3}
     first = await api.get("/search", params=params)
-    assert [h["client"]["id"] for h in first.json()] == ids[::-1][:100]
     params["cursor"] = first.headers["X-Next-Cursor"]
     second = await api.get("/search", params=params)
-    assert [h["client"]["id"] for h in second.json()] == ids[::-1][100:]
+    pages = [h["client"]["id"] for h in first.json() + second.json()]
+    assert pages == ids[::-1]
     assert "X-Next-Cursor" not in second.headers
     for changes in ({"type": "document"}, {"q": "Ash"}):
         assert (await api.get("/search", params=params | changes)).status_code == 422
+    mixed = {"q": "Ledger", "cursor": params["cursor"]}
+    assert (await api.get("/search", params=mixed)).status_code == 422
+    # The same rule as every search: a client entering the window invalidates the cursor.
+    await owner(api, 5)
+    assert (await api.get("/search", params=params)).status_code == 422
+    assert first.headers["X-Search-Window"] == second.headers["X-Search-Window"] == "200"
+
+
+@pytest.mark.parametrize("filters", [{"type": "client"}, {}])
+async def test_client_matches_page_up_to_the_search_window(api, filters):
+    ids = [await owner(api, i) for i in range(201)]
+    params = {"q": "Ledger", "limit": 100, **filters}
+    first = await api.get("/search", params=params)
+    params["cursor"] = first.headers["X-Next-Cursor"]
+    second = await api.get("/search", params=params)
+    assert [h["client"]["id"] for h in first.json() + second.json()] == ids[::-1][:200]
+    assert "X-Next-Cursor" not in second.headers
 
 
 @pytest.mark.parametrize("filters", [{}, {"type": "document"}])
