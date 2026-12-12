@@ -2,6 +2,13 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-034
+
+**2026-12-12 · Self-hosted Swagger UI.** The API serves the Swagger scripts and stylesheet on the same origin.
+The hosted checks verify all three assets. Chromium rendered all nine operations
+with external requests blocked, opened Authorize and executed GET /health.
+Passed 705 tests locally and in Docker.
+
 ## TASK-033
 
 **2026-12-12 · Playwright demos and README.** [Four captioned videos](../README.md#demos) show search, sample data,

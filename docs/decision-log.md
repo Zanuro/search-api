@@ -816,3 +816,18 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
 - Store four captioned H.264 MP4 files alongside the code so reviewers can
   watch without running the stack or signing in to another service. Revisit
   release attachments if frequent recordings make clones expensive.
+
+### D-056 Serve Swagger UI from the API origin
+
+- Accepted 2026-12-12 for TASK-034. A reviewer saw a blank page when the CDN
+  script was unavailable. The HTML and schema both returned 200, which was
+  enough for the previous smoke test. Serve the pinned JS and CSS alongside
+  the app, defer startup until the bundle loads and keep schema and playground
+  links visible if scripts fail. This adds about 2 MB to the package and
+  avoids a Node build or runtime downloads.
+- The [asset directory](../src/search_api/web/swagger/) includes the JS bundle,
+  CSS, LICENSE, NOTICE and bundle license text from `swagger-ui-dist@5.36.0`
+  on npm. Only `init.js` is project code. Refresh from the published npm
+  tarball when upgrading Swagger UI, retain the notices and rerun
+  `make test-playground` with its third-party request block. The hosted
+  smoke check fetches the local assets and checks MIME types and contents.

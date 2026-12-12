@@ -384,3 +384,9 @@ edge cases and recovery. Recreate them with `make record-demos` on a disposable
 stack. All four passed browser assertions and full video decoding. The two
 README excerpts and [nine search examples](../docs/examples.md) matched the live API.
 Passed 704 tests locally and in Docker.
+
+TASK-034 — Self-hosted Swagger UI (2026-12-12)
+- The API serves the Swagger scripts and stylesheet on the same origin.
+The hosted checks verify all three assets. Chromium rendered all nine operations
+with external requests blocked, opened Authorize and executed GET /health.
+Passed 705 tests locally and in Docker.
