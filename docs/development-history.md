@@ -2,6 +2,13 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-031
+
+**2026-12-12 · Browser playground.** Use the root page to run searches, inspect responses,
+create fictional records or delete them with confirmation. Keys stay in memory.
+The disposable Chromium suite exercised success and error paths and the narrow
+layout. Passed 702 unit tests locally and in Docker and 43 HTTP checks.
+
 ## TASK-030
 
 **2026-12-12 · Permanent client and document deletion.** [API 0.3](api.md#permanent-deletion-in-api-03)

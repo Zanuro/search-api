@@ -784,3 +784,15 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
 - Reindex locks the surviving document row only after embedding. A concurrent
   deletion either wins first and the rebuild skips the document, or follows
   the index replacement and removes the new chunks as well.
+
+### D-053 Host the playground with the API
+
+- Accepted 2026-12-12 for TASK-031. Serve the HTML and local assets from
+  FastAPI so Docker and Vercel run the same UI without a frontend build or
+  cross-origin credentials. Only the auth requirement and app version enter
+  the page template. The key stays in tab memory.
+- Use the existing endpoints for samples. Uploading two documents is a
+  sequence of independent writes. Surface partial success so users can inspect
+  the client and recover. Revisit a bulk API if sample sets grow.
+- Playwright runs against an isolated loopback stack. It exercises actual
+  database and model behavior without changing the shared fixtures.

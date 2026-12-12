@@ -8,6 +8,8 @@ assignment). Find a client by a fragment of name, email or company (`NevisWealth
 Follow the [demo paths](docs/demo.md) for happy paths, failures and edge cases. All 18 golden queries passed on Vercel.
 Both examples from the brief ranked first.
 
+[Open the playground](https://zanuro-search-api.vercel.app/) to generate fictional records, search and inspect responses. See the [walkthrough](docs/demo.md).
+
 ## Deploy and reviewer access
 
 Request a key privately from the project owner. The [live demo](https://zanuro-search-api.vercel.app/docs)
@@ -365,6 +367,8 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 | TASK-028 | [Pagination and load test](docs/evals/2026-12-12-search-pages.md#scale-check). | Follow the [cursor example](docs/api.md#pagination). |
 | TASK-029 | [Hosted walkthrough](docs/demo.md), input limits and error recovery. | Run `make test-e2e` and `make test-e2e-local`. |
 | TASK-030 | [Delete one document or a client and every owned document](docs/api.md#permanent-deletion-in-api-03). | Run `make test-e2e-local` on disposable data. |
+
+| TASK-031 | Interactive browser playground and sample generator. | Run `make test-playground`. |
 
 ## Key design decisions
 

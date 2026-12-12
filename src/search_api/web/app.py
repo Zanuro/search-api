@@ -2,8 +2,11 @@
 
 from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import SecretStr
 
 from search_api import __version__
@@ -36,6 +39,28 @@ def create_app(
         openapi_tags=TAGS,
         lifespan=lifespan,
     )
+    web = Path(__file__).parent
+    template = (web / "playground.html").read_text(encoding="utf-8")
+    page = template.replace("{{auth}}", str(bool(api_keys)).lower()).replace(
+        "{{version}}", __version__
+    )
+
+    @app.get("/", include_in_schema=False)
+    async def playground() -> HTMLResponse:
+        return HTMLResponse(
+            page,
+            headers={
+                "Content-Security-Policy": (
+                    "default-src 'self'; connect-src 'self'; object-src 'none'; "
+                    "base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+                ),
+                "Referrer-Policy": "no-referrer",
+                "X-Content-Type-Options": "nosniff",
+                "Cache-Control": "no-store",
+            },
+        )
+
+    app.mount("/playground", StaticFiles(directory=web / "assets"), name="playground")
     install_problem_handlers(app)
     app.include_router(build_clients_router(client_service, api_keys))
     app.include_router(build_documents_router(document_service, api_keys))

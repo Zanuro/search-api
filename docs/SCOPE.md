@@ -52,10 +52,12 @@ also verified the hosted checks and local release recovery.
 
 [Permanent deletes](api.md#permanent-deletion-in-api-03) were added in TASK-030 as a follow-up to the demo walkthrough.
 
+[A browser playground](demo.md) was added in TASK-031 to exercise the API.
+
 ## Out of scope
 
 Update endpoints, file uploads/OCR, multi-tenancy and per-advisor
-permissions, multilingual search, a UI, background job queues.
+permissions, multilingual search, background job queues.
 
 ## Time budget
 
