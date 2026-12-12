@@ -1,6 +1,6 @@
 # PRD 006 — Post-audit precision and simplicity
 
-Status: ready 2026-12-12 · Follows [PRD 005](005-hosting-reliability.md) · Base `05c3b1e`
+Status: completed 2026-12-12 · Follows [PRD 005](005-hosting-reliability.md) · Base `05c3b1e`
 
 Decisions D-058 onwards · Source: the 2026-12-12 pre-submission audit (requirements, docs and code review)
 
