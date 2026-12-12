@@ -36,6 +36,9 @@ window of at most `X-Search-Window: 200` hits, and the cursor is a position in
 that window. If a write adds, removes or reorders a hit in the window, the
 cursor is rejected with 422; restart from page one. A cursor from another query
 or `type` is rejected the same way. Narrow the query to look past 200 hits.
+A window ranked without the embedding model (`X-Search-Degraded: semantic`) is
+another window: its cursor is rejected once the model is back, and the other
+way round (D-065).
 
 **Document lists** under a client walk every document, newest first, by the last
 document's sort key. A document added later does not invalidate the cursor; it
@@ -321,6 +324,22 @@ when a document appears in both lists and 0.4 otherwise. Other documents score i
 to their fused rank (D-036, D-064). Equal scores list clients first, then the newest. A new document is searchable as soon as its
 `POST` returns.
 
+**When the embedding model is unavailable** search still answers `200` from the client channel
+and the keyword channel, concept map included (`address proof` still finds the utility bill), and
+adds the response header `X-Search-Degraded: semantic`. Without semantic matches no document
+appears in both lists, so documents score at most 0.4. The header is absent on a healthy
+search and never sent for `type=client`, which does not use the model. Creating a document
+still fails with `503` while the model is down, because a document stored without vectors
+could never be found by meaning (D-065). A lost database connection is still a `503` and any
+other database error a `500` (D-058).
+
+```bash
+curl -iG localhost:8000/search -d q=NevisWealth
+# HTTP/1.1 200 OK
+# x-search-window: 200
+# x-search-degraded: semantic      (only while the model is down)
+```
+
 **How client and document scores compare.** Both lie on one 0–1 scale, so the mixed list is
 simply sorted by score. Documents top out at 0.7 (0.4 without agreement), the top of the
 client typo band, so a client whose name or email matches `q` (`0.8` or `1.0`) always lists
@@ -408,7 +427,7 @@ Every error is an RFC 9457 problem with `Content-Type: application/problem+json`
 | `422` | `Invalid request` | Missing/invalid fields, unparseable JSON, or a non-JSON content type |
 | `429` | `Too many requests` | The key's [read or write budget](#rate-limits-and-the-document-cap) is spent; `Retry-After` gives the seconds to wait |
 | `500` | `Internal server error` | Anything unexpected, including a SQL, schema or data error in the database (logged server-side with its type; generic body) |
-| `503` | `Service unavailable` | Database connection lost, refused or timed out (including during the rate limit check), or the embedding model failed during document creation or search. Client-only search skips embeddings. |
+| `503` | `Service unavailable` | Database connection lost, refused or timed out (including during the rate limit check), or the embedding model failed during document creation. Search degrades to keywords instead (`X-Search-Degraded: semantic`). |
 
 `422` lists every bad field at once. `field` is a dotted path into the body (`social_links.0`), or
 `body` when the body as a whole is unusable:

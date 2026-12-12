@@ -64,14 +64,17 @@ def build_search_router(service: SearchService, api_keys: tuple[SecretStr, ...])
         The best document scores 0.7 with agreement and 0.4 when no document appears in both,
         so a client whose name or email matches (`0.8`, `1.0`) always lists above documents.
         Hits include a 300-character preview and a snippet. Semantic-only hits show the closest
-        passage, with empty `matched_terms`. Document search needs the embedding model (503
-        when unavailable). Client-only search skips the model.
+        passage, with empty `matched_terms`. When the embedding model is unavailable, search
+        still answers from names, emails and keywords and sets `X-Search-Degraded: semantic`.
+        Client-only search skips the model.
 
         Equal scores list clients first, then the newest."""
         page = await service.search(q, type, limit, cursor)
         if page.cursor:
             response.headers["X-Next-Cursor"] = page.cursor
         response.headers["X-Search-Window"] = str(SEARCH_WINDOW)
+        if page.degraded:
+            response.headers["X-Search-Degraded"] = "semantic"
         return page.items
 
     return router

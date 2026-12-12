@@ -88,10 +88,11 @@ per client repository and perform the same cascade without yielding.
    Keep the best passage per document and apply the cosine floor of 0.67. Fuse the lexical
    and semantic rankings using [RRF](adr/0001-hybrid-document-search.md) (k=60). Scale the
    best document to 0.7 when both channels agree and to 0.4 otherwise, below every client name
-   or email match (D-036, D-064).
+   or email match (D-036, D-064). When the model fails, the semantic channel is skipped, the
+   page is marked `X-Search-Degraded: semantic` and documents rank on keywords alone (D-065).
 5. Merge by score, prefer clients on ties, then prefer newer records, keeping the best 200.
 6. Page through that window, whatever the `type`: the cursor is an offset bound to the query,
-   type and ordered hit ids, and a changed window is a 422 ([ranked pages](adr/0009-pagination.md),
+   type, ordered hit ids and degraded state, and a changed window is a 422 ([ranked pages](adr/0009-pagination.md),
    D-062). Return up to `limit` hits with `matched_fields`, `matched_terms` and a highlight for
    documents.
 
