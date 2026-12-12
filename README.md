@@ -11,6 +11,8 @@ Select **Connect** and enter your private reviewer key. Choose **NevisWealth**, 
 
 **The hosted workspace is shared.** Use fictional data only. Every key can read and
 delete records. Delete only your own samples. Deleting a client removes all their documents.
+Each key may send 60 reads a minute and 30 writes an hour, and the workspace holds at
+most 500 documents ([limits](docs/api.md#rate-limits-and-the-document-cap)).
 
 ## Quick start
 

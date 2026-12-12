@@ -111,6 +111,9 @@ async def test_openapi_documents_the_challenge_only_on_protected_operations(prot
             challenge = operation["responses"]["401"]
             assert challenge["headers"]["WWW-Authenticate"]["schema"]["example"] == "ApiKey"
             assert challenge["content"]["application/problem+json"]["example"]["status"] == 401
+            limited = operation["responses"]["429"]  # The per-key budget (D-069).
+            assert limited["headers"]["Retry-After"]["schema"]["type"] == "integer"
+            assert limited["content"]["application/problem+json"]["example"]["status"] == 429
 
 
 async def test_auth_failures_are_logged_without_credentials_or_client_data(protected, caplog):

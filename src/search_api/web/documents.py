@@ -22,6 +22,7 @@ from search_api.web.problems import (
     BODY_TOO_LARGE,
     CLIENT_NOT_FOUND,
     DATABASE_UNAVAILABLE,
+    DOCUMENT_LIMIT,
     DOCUMENT_NOT_FOUND,
     INTERNAL_ERROR,
 )
@@ -40,6 +41,7 @@ def build_documents_router(service: DocumentService, api_keys: tuple[SecretStr, 
             **success_response(201, "Created; `Location: /documents/{id}`.", DOCUMENT_EXAMPLE),
             **problem_responses(
                 CLIENT_NOT_FOUND,
+                DOCUMENT_LIMIT,
                 INVALID_REQUEST_EXAMPLE,
                 BAD_BODY,
                 BODY_TOO_LARGE,
@@ -57,7 +59,9 @@ def build_documents_router(service: DocumentService, api_keys: tuple[SecretStr, 
         response: Response,
     ) -> Document:
         """`title` is trimmed, 1-300 chars. `content` must not be blank, ≤ 100,000 chars, and is
-        stored exactly as sent. An unknown or malformed client id is a `404`."""
+        stored exactly as sent. An unknown or malformed client id is a `404`. When the
+        workspace already stores `SEARCH_API_MAX_DOCUMENTS` documents (500 by default), the
+        upload is a `409` until one is deleted."""
         document = await service.create(client_id, body)
         response.headers["Location"] = f"/documents/{document.id}"
         return document

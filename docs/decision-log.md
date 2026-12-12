@@ -1126,3 +1126,81 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
 - Revisit if: fakes-mode demos need typo tolerance or highlights (then point the demo at Postgres,
   `make up`, rather than growing the Fake again), or a unit test starts asserting substring-fallback
   details beyond "the obvious row is found" (script it instead).
+
+### D-069 Each reviewer key has a request budget counted in Postgres
+
+- Date: 2026-12-12 · Status: accepted · Source: owner decision 2026-12-12 + rec (TASK-044,
+  PRD 006) · Refines: the consequences of [ADR 0006](adr/0006-reviewer-keys.md) ("each key grants
+  read and write access") and D-060's per-key stage
+- Decision: the reviewer key stays the only credential, and each accepted key now has two
+  budgets in fixed clock windows: `SEARCH_API_READS_PER_MINUTE` (default 60) for `GET`, `HEAD`
+  and `OPTIONS`, and `SEARCH_API_WRITES_PER_HOUR` (default 30) for every other method.
+  [`KeyRateLimit`](../src/search_api/web/rate_limit.py) is a pure ASGI middleware inside
+  `RequestGuard`. It reads the fingerprint `RequestGuard` left on the request and spends one
+  request through [`RateLimiter`](../src/search_api/rate_limit/__init__.py). The request over the
+  budget gets a fixed `429` problem with `Retry-After` (seconds to the window's end) before the
+  route runs. Rejected requests count too. The count goes through the `RequestCounter` port.
+  [`PostgresRequestCounter`](../src/search_api/rate_limit/postgres.py) runs one statement per
+  request: an upsert into `rate_limit_windows` (migration `0010`, primary key
+  `(key_fingerprint, bucket, window_start)`) with a CTE that deletes the same key's older windows
+  for that bucket. The in-memory Fake mirrors it, and a shared contract suite covers both. A
+  lost connection during the check is the `503` problem (D-058), answered by the middleware
+  itself because the app's exception handlers sit inside it. Any other database error is the
+  generic `500`. Neither runs the route, and the key check always comes first. Keyless local
+  mode and public paths are not counted. Logs name the bucket and route, never the key or its
+  fingerprint. The table stores the SHA-256 fingerprint, never the key. Groq stays off on the
+  hosted demo (owner decision), so the budgets bound Neon and Vercel use, not vendor spend.
+- Why: ADR 0006's consequence was that a leaked or over-eager key had unlimited access to free
+  tiers that throttle or suspend when exhausted. Counts must survive across Vercel instances,
+  which share no memory, and Neon is the only shared state. One atomic upsert per request
+  cannot lose a concurrent hit: the DB test runs 20 hits over two pools and gets totals 1–20. Only
+  fingerprints of accepted keys reach the table, so an attacker without a key cannot grow it,
+  and the per-key cleanup keeps it at about two rows per used key. A middleware after the key
+  check refuses before FastAPI reads or validates a body, like D-060. The owner's suggested
+  defaults fit the repository's own hosted checks: `make test-live` spends 6 reads and a hosted
+  `make test-e2e` 42 reads and 7 writes (measured on a local stack). The disposable stacks seed
+  and walk the assignment with one key in seconds (80 reads, 44 writes), so their Compose
+  overrides raise both budgets. The budget slows a leaked key, it does not make abuse free: a
+  key running flat out at 60 reads a minute still sends about 2.6 million requests a month.
+  Rotation (ADR 0006) remains the response to a leak.
+- Alternatives: (1) in-process memory: free and fast, but each serverless instance would get its
+  own budget. (2) A hosted Redis (Upstash): the usual tool, but a second service, account and
+  secret for a demo with one or two keys. (3) Sliding window or token bucket: smoother at window
+  edges, but a fixed window allows at most twice the budget across one boundary, which is
+  enough to protect a free tier, and it needs one row and one statement. (4) A FastAPI
+  dependency on the data routers: exception handlers would apply for free, but FastAPI parses
+  the body before dependencies run, so an over-budget POST with a bad body would get `422`.
+  (5) Delete expired windows of every key on each request: it would also clear rows of
+  retired keys, but concurrent deletes of the same rows can deadlock. (6) Vercel's firewall
+  rate limiting: per IP, not per key, and outside the repository's tests.
+- Revisit if: more than a handful of keys or real users appear (the extra Neon round trip on
+  every keyed request then matters; consider Redis), the budgets need to differ per key,
+  window-edge bursts become a problem (take alternative 3), or the free tiers still run out
+  under one abusive key (lower the defaults or add a global budget across keys).
+
+### D-070 A full document store answers 409 before any model work
+
+- Date: 2026-12-12 · Status: accepted · Source: owner decision 2026-12-12 + rec (TASK-044,
+  PRD 006) · Refines: D-069
+- Decision: `DocumentService.create` refuses an upload with `DocumentLimitReached` when the
+  store already holds `SEARCH_API_MAX_DOCUMENTS` documents (default 500). The web layer answers
+  `409` `Document limit reached` with the detail "Delete one to make room." The check runs after
+  the client lookup (an unknown client is still `404`) and before summarising or embedding.
+  `DocumentRepository.count()` counts the whole store (`SELECT count(*) FROM documents`, at most
+  ~500 rows). The cap applies with or without keys. It is a soft cap: two uploads at the same
+  moment can both pass at 499.
+- Why: storage on Neon's free tier is what a leaked key can fill permanently; the write budget
+  alone allows 720 uploads a day. `409 Conflict` describes a request that conflicts with the
+  current state of the target and that the client can resolve, here by deleting a document.
+  Checking first spares the embedding and summary work for a refused upload. The cap does not
+  depend on identity, so a local stack keeps the same rule (500 is far above the 18-document
+  demo). A strict cap would need a lock or a counter row on every insert for a race that the
+  write budget already bounds.
+- Alternatives: (1) `507 Insufficient Storage`: WebDAV's status for a full store, but a `5xx`
+  says the server failed and invites retries, and generic clients do not know it. (2) `403`:
+  says the key may not do this, which is wrong after a delete. (3) `429`: mixes a permanent
+  state with a timed budget, and `Retry-After` would have no honest value. (4) A per-client cap:
+  a leaked key can create clients. (5) A strict cap with `pg_advisory_xact_lock` in the insert
+  transaction: exact, but it serialises uploads to prevent an overshoot of a few documents.
+- Revisit if: the overshoot matters (take alternative 5), clients need a per-workspace or
+  per-client quota, or the cap is reached in normal demo use.

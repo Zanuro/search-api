@@ -28,6 +28,9 @@ class BrokenDocumentRepository:
     async def get(self, document_id):
         raise psycopg.errors.UndefinedColumn(SQL_ERROR)
 
+    async def count(self):
+        return 0  # Counting works; the insert is what the database rejects.
+
     async def list_for_client(self, client_id, limit=20, after=None):
         raise psycopg.errors.UndefinedColumn(SQL_ERROR)
 

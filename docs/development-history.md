@@ -2,6 +2,29 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-044
+
+**2026-12-12 · Per-key rate limits in Postgres and a document cap.** With keys configured, each
+key may send `SEARCH_API_READS_PER_MINUTE` (60) `GET` requests per clock minute and
+`SEARCH_API_WRITES_PER_HOUR` (30) other requests per clock hour (D-069). The next request gets a
+`429` problem with `Retry-After` and the wait in `detail`, before the route runs. Counts live in
+the new `rate_limit_windows` table (migration `0010`): one upsert per keyed request, keyed by the
+key's SHA-256 fingerprint, which also deletes that key's older windows. A second key keeps its
+own budget, and two app instances share one count. A lost database connection during the check
+is a `503`, any other database error a `500`; the route never runs and the key check stays
+first. Keyless local mode and public paths are not counted. Uploads beyond
+`SEARCH_API_MAX_DOCUMENTS` (500) stored documents get `409 Document limit reached` before any
+summary or embedding work; deleting a document makes room (D-070). `/openapi.json` lists the
+`429` on every keyed operation and the `409` on uploads. The disposable demo stack and the
+recovery drill raise both budgets, because they seed and test with one key in seconds. Runtime
+check (uvicorn on Postgres, two throwaway keys, budgets 3 reads and 4 writes, cap 1): the fourth
+search got `429` with `Retry-After: 9`, the other key `200`, a wrong key `401`; the second
+upload `409`, a delete `204`, the fifth write `429`. The table held one row per key and bucket.
+With the database stopped a keyed search got `503`. Neither key nor fingerprint appeared in the
+server log.
+Verify: `make test-db`; `SEARCH_API_API_KEYS=k SEARCH_API_READS_PER_MINUTE=2 make serve`, then
+three `curl -H 'X-API-Key: k' localhost:8000/search?q=ada` → `200`, `200`, `429`.
+
 ## TASK-040
 
 **2026-12-12 · Search matching is tested in Postgres only; the search Fakes are scripted.** The

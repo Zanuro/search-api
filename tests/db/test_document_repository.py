@@ -152,3 +152,20 @@ async def test_delete_document_removes_only_its_chunks_and_has_one_winner(pool):
         assert await (await conn.execute("SELECT document_id FROM document_chunks")).fetchall() == [
             (sibling.id,)
         ]
+
+
+async def test_count_covers_every_client_and_drops_on_delete(pool):
+    """The document cap (D-070) counts the whole store, not one client's documents."""
+    clients, docs = PostgresClientRepository(pool), PostgresDocumentRepository(pool)
+    john, maria = make_client(), make_client(email="maria@example.com")
+    for owner in (john, maria):
+        await clients.add(owner)
+    first, second = make_document(john.id), make_document(maria.id)
+    assert await docs.count() == 0
+
+    for document in (first, second):
+        await docs.add(document)
+    assert await docs.count() == 2
+
+    await docs.delete(first.id)
+    assert await docs.count() == 1
