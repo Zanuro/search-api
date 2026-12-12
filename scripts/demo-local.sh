@@ -2,7 +2,7 @@
 # Isolate demo creates and teardown from existing databases, credentials and Compose projects.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-env -i HOME="$HOME" PATH="$PATH" bash -euo pipefail <<'DEMO'
+env -i HOME="$HOME" PATH="$PATH" bash -euo pipefail -s -- "$@" <<'DEMO'
 if [[ $(docker context inspect --format '{{.Endpoints.docker.Host}}') != unix://* ]]; then
     echo 'demo: select a local Docker socket' >&2
     exit 1
@@ -24,8 +24,13 @@ demo_stack up -d --wait --build db api </dev/null
 demo_stack --profile seed run --rm -T seed </dev/null | tail -1
 binding=$(demo_stack port api 8000)
 [[ "$binding" == 127.0.0.1:* ]]
-DEMO_LOCAL_PORT="${binding##*:}" DEMO_LOCAL_KEY="$SEARCH_API_API_KEYS" \
-    uv run --locked pytest tests/e2e -q -m live --tb=short --log-disable=httpx
+export DEMO_LOCAL_PORT="${binding##*:}" DEMO_LOCAL_KEY="$SEARCH_API_API_KEYS"
+if [[ ${1:-} == browser ]]; then
+    uv run --no-project --with playwright==1.66.0 python -m playwright install chromium --only-shell </dev/null
+    uv run --no-project --with playwright==1.66.0 python scripts/playground.py </dev/null
+    exit 0
+fi
+uv run --locked pytest tests/e2e -q -m live --tb=short --log-disable=httpx
 demo_stack exec -T db psql -U search -d search -Atc \
     "select count(*) from documents d join clients c on c.id=d.client_id
      where c.email='ash@example.org' and d.title='Orchid receipt'

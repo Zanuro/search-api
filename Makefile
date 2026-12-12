@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down seed reindex serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration test-live test-e2e test-e2e-local deploy eval eval-scorers eval-holdout eval-judge docker-test next-task run-tasks
+.PHONY: help setup up down seed reindex serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration test-live test-e2e test-e2e-local test-playground deploy eval eval-scorers eval-holdout eval-judge docker-test next-task run-tasks
 
 PY_PATHS := src api tests
 TEST_DB_PORT ?= 55433
@@ -98,6 +98,9 @@ eval-judge: ## Opt in to Opus judging of fictional cases (EVAL_GROQ=1 for Groq s
 
 deploy: ## Release a clean HEAD to Vercel, migrate and seed Neon, run live tests
 	@bash scripts/deploy.sh
+
+test-playground: ## Run Chromium against a fresh disposable stack
+	bash scripts/demo-local.sh browser
 
 test-e2e-local: ## Walk the assignment including creates on a temporary Docker stack
 	bash scripts/demo-local.sh

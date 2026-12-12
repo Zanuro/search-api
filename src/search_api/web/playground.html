@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en" data-auth="{{auth}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Search playground · Zanuro</title>
+  <link rel="stylesheet" href="/playground/style.css">
+  <script defer src="/playground/app.js"></script>
+</head>
+<body>
+  <header><nav aria-label="Workspace">
+    <strong class="brand"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+      <path fill="#876dff" d="M1 4h29l-7 8H1z"/><path fill="#3c55ef" d="M22 4h8L10 28H1z"/>
+      <path fill="#2633ab" d="M8 20h22v8H1z"/></svg>Zanuro</strong>
+    <span class="product">Search API</span>
+    <span id="health" role="status">Connecting</span>
+    <a class="docs" href="/docs" target="_blank" rel="noopener">API docs <span data-icon="external"></span></a>
+    <button id="access" hidden><span data-icon="key"></span>Connect</button>
+  </nav></header>
+  <main>
+    <section class="intro">
+      <div><h1>Search playground</h1><p>Explore clients and documents with fictional data.</p></div>
+      <button id="new"><span data-icon="plus"></span>New client</button>
+    </section>
+    <form id="search" role="search">
+      <span data-icon="search"></span>
+      <input id="query" type="search" placeholder="Search names, emails, or document content" aria-label="Search query" autocomplete="off" required maxlength="200">
+      <select aria-label="Result type" id="type">
+        <option value="">All types</option><option value="client">Clients</option><option value="document">Documents</option>
+      </select>
+      <button class="primary">Search <span data-icon="enter"></span></button>
+    </form>
+    <noscript>Enable JavaScript to use the playground, or open the API docs.</noscript>
+    <div id="notice" role="status" hidden></div>
+    <div class="columns">
+      <section id="results" class="card" aria-label="Search results"></section>
+      <section id="detail" class="card" aria-label="Record details"></section>
+    </div>
+    <footer><span class="mono">v{{version}}</span><span id="activity" aria-live="polite">Ready for your first request</span><button class="link" id="inspect" hidden>View JSON</button></footer>
+  </main>
+  <dialog id="modal" aria-labelledby="modal-heading">
+    <form id="editor" autocomplete="off">
+      <div class="heading"><h2 id="modal-heading"></h2><button id="close" type="button" class="icon" aria-label="Close"><span data-icon="close"></span></button></div>
+      <div id="fields"></div><p role="alert" id="error" hidden></p>
+      <div class="actions"><button type="button" id="cancel">Cancel</button><button id="save" class="primary">Save</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -366,3 +366,9 @@ TASK-030 — Permanent deletion and cleanup (2026-12-12)
 - Concurrent deletion, reindexing, malformed IDs and auth covered. Local walkthrough passed 43 cases.
 - Passed 700 unit tests locally and in Docker, 132 DB tests and two integrations.
   Two optional Groq tests skipped without credentials.
+
+TASK-031 — Browser playground (2026-12-12)
+- Use the root page to run searches, inspect responses,
+create fictional records or delete them with confirmation. Keys stay in memory.
+The disposable Chromium suite exercised success and error paths and the narrow
+layout. Passed 702 unit tests locally and in Docker and 43 HTTP checks.
