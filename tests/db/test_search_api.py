@@ -322,3 +322,14 @@ async def test_exact_owner_narrows_documents(api, q, keys):
     assert {h["document"]["title"] for h in response.json() if h["type"] == "document"} == {
         TITLE_BY_KEY[k] for k in keys
     }
+
+
+async def test_property_evidence_excludes_unrelated_sales(api):
+    client = (await api.get("/search", params={"q": "Jane", "type": "client"})).json()[0]["client"]
+    path = f"/clients/{client['id']}/documents"
+    await api.post(
+        path, json={"title": "Share sale agreement", "content": "Sale of company shares."}
+    )
+    response = await api.get("/search", params={"q": "property documents", "type": "document"})
+    titles = {h["document"]["title"] for h in response.json()}
+    assert titles == {TITLE_BY_KEY["lo_lease"], TITLE_BY_KEY["sr_sale"]}

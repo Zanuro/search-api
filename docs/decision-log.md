@@ -1688,3 +1688,7 @@ Accepted 2026-12-12 for TASK-052. Require complete first-five results only for e
 ### D-084 Search documents by owner and purpose
 
 Accepted 2026-12-12 for TASK-053. Resolve the longest exact, accent-insensitive name at either end of a compound query. Keep every matching owner, including a scope with no documents. Filter before keyword limits and score exact distances over the scoped inventory. Filtering a global nearest-neighbour shortlist can lose all matches. Index first and last names in migration 0011. Revisit exact distances if the 500-document demo limit grows.
+
+### D-085 Recognize employment, wealth and property evidence
+
+Accepted 2026-12-12 for TASK-054. Use evidence phrases and require real-estate context for sale agreements. A broad inheritance keyword admitted meeting notes about tax, even though no inheritance was documented. Keep certificates, probate and proceeds instead. The strict set exposed that error and is now a regression set. Revisit with new corpora.

@@ -134,8 +134,8 @@ Each choice links to its decision record, which lists the alternatives and when 
   ([D-062](docs/decision-log.md#d-062-every-search-pages-one-ranked-window-only-document-lists-use-a-keyset-cursor)).
 
 **Limitations.** One shared workspace with no per-advisor permissions. Keyword
-ranking uses `ts_rank`, not BM25. The concept map covers ten compliance purposes and misses
-plurals such as `identity documents`. Search pages stop at 200 hits. The full list is in the
+ranking uses `ts_rank`, not BM25. The concept map covers twelve groups, including
+employment, wealth and property evidence. Unlisted phrasing can still miss a match. Search pages stop at 200 hits. The full list is in the
 [walkthrough](docs/walkthrough.md#11-limitations-and-roadmap).
 
 **Languages.** English only: full-text search, the concept map and the embedding model are

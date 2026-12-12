@@ -192,3 +192,30 @@ def test_a_query_naming_the_evidence_stays_precise_even_around_a_short_trigger(q
 
 def test_a_filler_word_alone_is_not_a_purpose():
     assert expand("documents") == []
+
+
+@pytest.mark.parametrize(
+    ("purpose", "evidence"),
+    [
+        ("proof of employment", "payslip"),
+        ("employment verification", "employment contract"),
+        ("proof of wealth", "certificate of inheritance"),
+        ("property documents", "tenancy agreement"),
+        ("real estate records", "title deed"),
+        ("identity documents", "passport"),
+        ("employee stock options", "rsu"),
+    ],
+)
+def test_additional_evidence_keeps_unrelated_context(purpose, evidence):
+    assert (evidence, "2024") in [(e.phrase, e.context) for e in expand(purpose + " 2024")]
+
+
+def test_property_sale_evidence_has_no_repeated_match_labels():
+    evidence = expand("property documents")
+    assert len({e.phrase for e in evidence}) == len(evidence)
+
+
+def test_wealth_requires_evidence_beyond_a_mention_of_inheritance_tax():
+    evidence = phrases("proof of wealth")
+    assert "inheritance" not in evidence
+    assert "inheritance certificate" in evidence
