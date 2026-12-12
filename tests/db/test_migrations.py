@@ -164,3 +164,12 @@ async def test_existing_documents_get_the_same_lead_sentences_as_new_uploads(emp
     for content, summary, source, tags in rows:
         expected = await ExtractiveSummarizer().summarize(content)
         assert (summary, source, tags) == (expected.summary, "extractive", [])
+
+
+async def test_exact_owner_components_have_indexes(empty_database):
+    async with await AsyncConnection.connect(empty_database) as conn:
+        await apply_migrations(conn, discover_migrations(MIGRATIONS_DIR))
+    indexes = await _scalar_list(
+        empty_database, "SELECT indexname FROM pg_indexes WHERE tablename='clients'"
+    )
+    assert {"clients_first_fold_idx", "clients_last_fold_idx"} <= set(indexes)

@@ -1684,3 +1684,7 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
 ### D-083 Score irrelevant and missing hits
 
 Accepted 2026-12-12 for TASK-052. Require complete first-five results only for exhaustive labels. Allow named optional hits so an owner alongside a document does not count as noise. Treating every unlisted historical hit as irrelevant would punish valid results. Revisit as labels expand.
+
+### D-084 Search documents by owner and purpose
+
+Accepted 2026-12-12 for TASK-053. Resolve the longest exact, accent-insensitive name at either end of a compound query. Keep every matching owner, including a scope with no documents. Filter before keyword limits and score exact distances over the scoped inventory. Filtering a global nearest-neighbour shortlist can lose all matches. Index first and last names in migration 0011. Revisit exact distances if the 500-document demo limit grows.

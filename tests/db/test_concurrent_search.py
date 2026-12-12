@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import Sequence
+from uuid import UUID
 
 import pytest
 from psycopg import AsyncConnection
@@ -33,7 +34,12 @@ class LostWhileClientsWait:
         self._observer = observer
 
     async def find(
-        self, query: str, limit: int, expansions: Sequence[QueryExpansion] = ()
+        self,
+        query: str,
+        limit: int,
+        expansions: Sequence[QueryExpansion] = (),
+        *,
+        owners: list[UUID] | None = None,
     ) -> list[DocumentCandidate]:
         for _ in range(int(WAIT_S / POLL_S)):
             if await lock_waits(self._observer):
@@ -41,7 +47,9 @@ class LostWhileClientsWait:
             await asyncio.sleep(POLL_S)
         raise DatabaseUnavailable
 
-    async def nearest(self, vector: Vector, limit: int) -> list[DocumentCandidate]:
+    async def nearest(
+        self, vector: Vector, limit: int, *, owners: list[UUID] | None = None
+    ) -> list[DocumentCandidate]:
         return []
 
 

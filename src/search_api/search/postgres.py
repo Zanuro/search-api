@@ -6,6 +6,7 @@ and regex patterns escaped), never spliced into the SQL text.
 """
 
 from collections.abc import Mapping
+from uuid import UUID
 
 from psycopg import AsyncCursor
 from psycopg.rows import DictRow, dict_row
@@ -60,9 +61,31 @@ LIMIT %(limit)s
 """
 
 
+# Bound the returned ID array by the number of stored documents. An owner with no
+# documents still resolves to an empty scope, never a global search.
+_OWNERS = """
+WITH matches AS (
+    SELECT n.name, n.ord, c.id
+    FROM unnest(%s::text[]) WITH ORDINALITY AS n(name, ord)
+    JOIN clients c ON c.search_name = search_fold(n.name)
+                   OR search_fold(c.first_name) = search_fold(n.name)
+                   OR search_fold(c.last_name) = search_fold(n.name)
+)
+SELECT name, coalesce(array_agg(id) FILTER (
+    WHERE EXISTS (SELECT 1 FROM documents d WHERE d.client_id = matches.id)
+), '{}'::uuid[])
+FROM matches GROUP BY name, ord ORDER BY ord LIMIT 1
+"""
+
+
 class PostgresClientCandidates:
     def __init__(self, pool: AsyncConnectionPool) -> None:
         self._pool = pool
+
+    async def owners(self, names: list[str]) -> tuple[str, list[UUID]] | None:
+        async with pooled_connection(self._pool) as conn:
+            row = await (await conn.execute(_OWNERS, (names,))).fetchone()
+        return (row[0], row[1]) if row else None
 
     async def find(self, query: str, limit: int) -> list[ClientCandidate]:
         if not query.split():  # no terms: nothing to match, and no LIKE anchor

@@ -5,6 +5,7 @@ return, as Postgres would match them.
 """
 
 from collections.abc import AsyncIterator, Sequence
+from uuid import UUID
 
 import httpx
 import pytest
@@ -56,10 +57,15 @@ class RecordingDocumentCandidates(InMemoryDocumentCandidates):
     expansions: list[QueryExpansion]
 
     async def find(
-        self, query: str, limit: int, expansions: Sequence[QueryExpansion] = ()
+        self,
+        query: str,
+        limit: int,
+        expansions: Sequence[QueryExpansion] = (),
+        *,
+        owners: list[UUID] | None = None,
     ) -> list[DocumentCandidate]:
         self.expansions = list(expansions)
-        return await super().find(query, limit, expansions)
+        return await super().find(query, limit, expansions, owners=owners)
 
 
 @pytest.fixture
@@ -416,16 +422,24 @@ async def test_limit_100_is_accepted(api, filed):
 
 
 class UnavailableClientCandidates:
+    async def owners(self, names):
+        raise DatabaseUnavailable
+
     async def find(self, query: str, limit: int) -> list[ClientCandidate]:
         raise DatabaseUnavailable
 
 
 class UnavailableDocumentCandidates:
-    async def nearest(self, vector, limit):
+    async def nearest(self, vector, limit, *, owners=None):
         raise DatabaseUnavailable
 
     async def find(
-        self, query: str, limit: int, expansions: Sequence[QueryExpansion] = ()
+        self,
+        query: str,
+        limit: int,
+        expansions: Sequence[QueryExpansion] = (),
+        *,
+        owners: list[UUID] | None = None,
     ) -> list[DocumentCandidate]:
         raise DatabaseUnavailable
 
@@ -574,11 +588,16 @@ class FailingNearest:
     def __init__(self, error: Exception) -> None:
         self.error = error
 
-    async def nearest(self, vector, limit):
+    async def nearest(self, vector, limit, *, owners=None):
         raise self.error
 
     async def find(
-        self, query: str, limit: int, expansions: Sequence[QueryExpansion] = ()
+        self,
+        query: str,
+        limit: int,
+        expansions: Sequence[QueryExpansion] = (),
+        *,
+        owners: list[UUID] | None = None,
     ) -> list[DocumentCandidate]:
         return []
 

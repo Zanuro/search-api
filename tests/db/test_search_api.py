@@ -275,3 +275,50 @@ async def test_page_boundaries_in_postgres(api):
         head = await api.get("/search", params=filters | {"limit": 1})
         tail = await api.get("/search", params=filters | {"cursor": head.headers["X-Next-Cursor"]})
         assert head.json() + tail.json() == expected
+
+
+async def test_named_owner_filters_both_channels_before_paging(api, empty_database):
+    twin = (
+        await api.post(
+            "/clients",
+            json={"first_name": "Maria", "last_name": "Garcia", "email": "second@example.org"},
+        )
+    ).json()
+    path = f"/clients/{twin['id']}/documents"
+    await api.post(path, json={"title": "Second bill", "content": "Electricity bill for a home."})
+    vector = await FakeEmbedder().query("proof of address")
+    async with await AsyncConnection.connect(empty_database, autocommit=True) as conn:
+        await conn.execute("UPDATE document_chunks SET embedding = %s::vector", (str(vector),))
+    params = {"q": "Maria Garcia proof of address", "type": "document", "limit": 1}
+    titles = []
+    for _ in range(5):
+        response = await api.get("/search", params=params)
+        assert response.status_code == 200
+        titles.extend(h["document"]["title"] for h in response.json())
+        if not (cursor := response.headers.get("X-Next-Cursor")):
+            break
+        params["cursor"] = cursor
+    assert set(titles) >= {"Second bill", TITLE_BY_KEY["mg_bank"], TITLE_BY_KEY["mg_water"]}
+    assert set(titles) <= {
+        "Second bill",
+        TITLE_BY_KEY["mg_bank"],
+        TITLE_BY_KEY["mg_water"],
+        TITLE_BY_KEY["mg_tax"],
+    }
+    assert len(titles) == len(set(titles))
+
+
+@pytest.mark.parametrize(
+    ("q", "keys"),
+    [
+        ("Jane pension", {"jn_pension"}),
+        ("Emma Brown tax", {"eb_rsu", "eb_payslip"}),
+        ("proof of address for María García", {"mg_water", "mg_bank"}),
+        ("Maria Garcia passport", set()),
+    ],
+)
+async def test_exact_owner_narrows_documents(api, q, keys):
+    response = await api.get("/search", params={"q": q})
+    assert {h["document"]["title"] for h in response.json() if h["type"] == "document"} == {
+        TITLE_BY_KEY[k] for k in keys
+    }

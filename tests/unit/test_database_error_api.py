@@ -2,6 +2,7 @@
 
 import logging
 from collections.abc import AsyncIterator, Sequence
+from uuid import UUID
 
 import httpx
 import psycopg
@@ -36,11 +37,16 @@ class BrokenDocumentRepository:
 
 
 class BrokenDocumentCandidates:
-    async def nearest(self, vector, limit) -> list[DocumentCandidate]:
+    async def nearest(self, vector, limit, *, owners=None) -> list[DocumentCandidate]:
         raise psycopg.errors.UndefinedColumn(SQL_ERROR)
 
     async def find(
-        self, query: str, limit: int, expansions: Sequence[QueryExpansion] = ()
+        self,
+        query: str,
+        limit: int,
+        expansions: Sequence[QueryExpansion] = (),
+        *,
+        owners: list[UUID] | None = None,
     ) -> list[DocumentCandidate]:
         raise psycopg.errors.UndefinedColumn(SQL_ERROR)
 

@@ -6,6 +6,7 @@ another fails the test instead of hanging."""
 import asyncio
 from collections.abc import AsyncIterator, Sequence
 from itertools import permutations
+from uuid import UUID
 
 import httpx
 import psycopg
@@ -109,15 +110,22 @@ class GatedDocuments(InMemoryDocumentCandidates):
         self.gate = gate
 
     async def find(
-        self, query: str, limit: int, expansions: Sequence[QueryExpansion] = ()
+        self,
+        query: str,
+        limit: int,
+        expansions: Sequence[QueryExpansion] = (),
+        *,
+        owners: list[UUID] | None = None,
     ) -> list[DocumentCandidate]:
         await self.gate.pass_through("documents")
-        return await super().find(query, limit, expansions)
+        return await super().find(query, limit, expansions, owners=owners)
 
-    async def nearest(self, vector: Vector, limit: int) -> list[DocumentCandidate]:
+    async def nearest(
+        self, vector: Vector, limit: int, *, owners: list[UUID] | None = None
+    ) -> list[DocumentCandidate]:
         # The semantic channel's database call, after the query was embedded.
         await self.gate.pass_through("semantic")
-        return await super().nearest(vector, limit)
+        return await super().nearest(vector, limit, owners=owners)
 
 
 @pytest.fixture

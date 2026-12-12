@@ -277,6 +277,12 @@ curl -i localhost:8000/health
 | `type` | optional: `client` or `document` — only that kind of hit (else `422`, `field: "type"`) |
 | `limit` | optional: 1–100, default 20 — most hits returned (else `422`, `field: "limit"`) |
 
+For documents, try `Maria Garcia proof of address`, `Jane pension` or
+`proof of address for María García`. The longest exact first, last or full name
+(up to four words at either end) narrows document matches to all owners sharing
+that name. Name-only and client-only searches keep their usual behavior.
+This is a search filter. Access remains shared.
+
 The response is one array of `ClientHit` or `DocumentHit` objects, best first.
 Use the `type` field to distinguish the two schemas. Every hit has `type` (`client` or `document`), `score`
 (0–1), `matched_fields` and `matched_terms`, plus `client`, or `document` and `highlight`.

@@ -79,6 +79,9 @@ The response is a JSON array, as the brief asks. For more results, pass the `X-N
 response header as the next request's `cursor`. See [pagination](docs/api.md#pagination) and
 [nine search examples](docs/examples.md).
 
+To search one client's documents, try `Maria Garcia proof of address`.
+It finds her bank statement and utility invoice even when her name is absent from the text.
+
 ## Design and trade-offs
 
 Each choice links to its decision record, which lists the alternatives and when to revisit it.
