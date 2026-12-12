@@ -97,10 +97,10 @@ eval-scorers: ## Score extractive output or replay EVAL_REPORT=<saved JSON> loca
 eval-holdout: ## Run 96 Groq calls across two models and two prompts on fixed fictional inputs
 	@uv run --locked python -m evals.holdout
 
-eval-judge: ## Opt in to Opus judging of fictional cases (EVAL_GROQ=1 for Groq summaries)
+eval-judge: ## Opt in to Opus judging of fictional cases (EVAL_DATASET=<reviewed json>, EVAL_GROQ=1 for Groq summaries)
 	docker compose --profile eval rm -sfv evaldb >/dev/null
 	SEARCH_API_EVAL_DB_PORT=$(EVAL_DB_PORT) docker compose --profile eval up -d --wait evaldb
-	SEARCH_API_USE_FAKE_EMBEDDINGS=false uv run python -m evals.judge $(if $(filter 1,$(EVAL_GROQ)),--groq) --port $(EVAL_DB_PORT) --label "$${EVAL_LABEL:-current}" --out-dir "$${EVAL_OUT_DIR:-build/judge}"; \
+	SEARCH_API_USE_FAKE_EMBEDDINGS=false uv run python -m evals.judge $(if $(filter 1,$(EVAL_GROQ)),--groq) --dataset "$(EVAL_DATASET)" --port $(EVAL_DB_PORT) --label "$${EVAL_LABEL:-current}" --out-dir "$${EVAL_OUT_DIR:-build/judge}"; \
 		status=$$?; docker compose --profile eval rm -sfv evaldb >/dev/null; exit $$status
 
 deploy: ## Release a clean HEAD to Vercel, migrate and seed Neon, run live tests

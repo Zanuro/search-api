@@ -114,6 +114,7 @@ Each choice links to its decision record, which lists the alternatives and when 
   search becomes a requirement, int8 `multilingual-e5-small` doubles the multilingual score in
   the same vector size ([D-073](docs/decision-log.md#d-073-keep-baaibge-small-en-v15-with-a-multilingual-requirement-switch-to-int8-multilingual-e5-small),
   [report](docs/evals/2026-12-12-embeddings.md)).
+- **Every model tried and how it was scored:** [Models tested](docs/models.md).
 - **Resilient and fast search.** The client, keyword and semantic queries run at once (D-066).
   If the embedding model fails, search still answers from names and keywords and sets
   `X-Search-Degraded: semantic` (D-065). Warm local p95 is 9 ms over the golden queries.
@@ -129,10 +130,14 @@ Each choice links to its decision record, which lists the alternatives and when 
   `422` if the data changes, so pages never skip or repeat a hit
   ([D-062](docs/decision-log.md#d-062-every-search-pages-one-ranked-window-only-document-lists-use-a-keyset-cursor)).
 
-**Limitations.** One shared workspace with no per-advisor permissions. English only. Keyword
+**Limitations.** One shared workspace with no per-advisor permissions. Keyword
 ranking uses `ts_rank`, not BM25. The concept map covers ten compliance purposes and misses
 plurals such as `identity documents`. Search pages stop at 200 hits. The full list is in the
 [walkthrough](docs/walkthrough.md#11-limitations-and-roadmap).
+
+**Languages.** English only: full-text search, the concept map and the embedding model are
+English. Spanish, French, German or Romanian data would need int8 `multilingual-e5-small` plus
+per-language full-text configurations and a translated concept map ([D-079](docs/decision-log.md#d-079-search-stays-english-only-switch-criteria-by-language)).
 
 ## Demos
 

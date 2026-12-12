@@ -111,6 +111,7 @@ make test           # hermetic unit tests (no Docker, no network)
 make test-db        # repository + SQL tests on a throwaway Postgres (port 55433)
 make test-integration  # real embeddings + Postgres, also two fictional Groq uploads if keyed
 make eval           # golden metrics without Groq, even if a key is configured
+make eval EVAL_DATASET=evals/datasets/search_extended.json  # or search_heldout.json
 make eval EVAL_WITH_TAGS=1  # opt in to sending all 18 fictional documents to Groq
 make eval-holdout   # 96 Groq calls on fictional inputs, consumes quota
 make eval-scorers   # check six extractive summaries locally, no judge or database
@@ -143,6 +144,14 @@ queries and generated examples to Claude in two calls. Search always runs withou
 `make eval-judge EVAL_GROQ=1 EVAL_LABEL=groq` also sends six fictional document bodies
 to Groq for summaries and tags using `SEARCH_API_GROQ_API_KEY`. These calls consume quota.
 Compare labelled JSON reports under `build/judge/` or set `EVAL_OUT_DIR`.
+`make eval-judge EVAL_DATASET=evals/datasets/search_heldout.json` (or `search_extended.json`)
+judges another query set; only files whose SHA-256 is listed in `evals/judge/cases.py` are sent
+(D-080). After editing a dataset, review it and update its digest, or the judge refuses it.
+
+Three query sets share the golden seed: golden (18 queries, used for tuning), held-out (17,
+TASK-046) and extended (40, TASK-050: client, document, client-plus-purpose and negative
+queries). Neither of the last two may be used to tune ranking; a fix for their failures needs a
+fresh held-out set. Every model tried and every metric is described in [Models tested](models.md).
 
 ### Embedding model benchmark (opt-in)
 

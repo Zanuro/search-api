@@ -1541,6 +1541,73 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   in the decision log and development history. (3) Nothing: readers keep guessing.
 - Revisit if: evals run in CI on every merge (then publish the latest run as a CI artefact).
 
+### D-079 Search stays English-only; switch criteria by language
+
+- Date: 2026-12-12 · Status: accepted · Source: user (owner request) + rec (TASK-050, from the
+  [embedding benchmark](evals/2026-12-12-embeddings.md#multilingual-by-query-language)) · Refines
+  D-021 and D-073 (no supersession)
+- Decision: the only supported search language stays English. Production keeps
+  `BAAI/bge-small-en-v1.5`, the `english` full-text configuration and the English concept map.
+  When clients or documents arrive in another language, switch embeddings to int8
+  `multilingual-e5-small` (`Xenova/multilingual-e5-small`) for the languages below, and plan the
+  keyword half separately. Measured MRR on the multilingual set, full pipeline, each model at its
+  best floor (bge-small 0.67, e5-small 0.80), passing queries in brackets:
+
+  | Query language | bge-small | int8 e5-small | Switch? |
+  |---|---:|---:|---|
+  | Spanish (es) | 0.17 (2/7) | 0.81 (7/7) | yes, the clearest gain |
+  | French (fr) | 0.20 (2/6) | 0.65 (6/6) | yes |
+  | Romanian (ro) | 0.33 (3/7) | 0.58 (4/7) | yes, a moderate gain |
+  | German (de) | 0.33 (3/7) | 0.50 (4/7) | yes, but e5's weakest; if German dominates, re-run the benchmark with `paraphrase-multilingual-MiniLM-L12-v2` (0.83 in German, 0.33 in Romanian) |
+  | English queries over non-English documents (en) | 0.60 (4/5) | 0.60 (4/5) | no gain |
+  | Chinese, Japanese, Korean, Arabic | not measured | not measured | needs its own fictional query set and eval first |
+
+- What a model switch does **not** fix: Postgres FTS uses the `english` configuration, so
+  non-English words are neither stemmed nor stop-worded, and the concept map triggers are English
+  phrases (`proof of address`). Keyword and purpose matching for a new language need a
+  per-language FTS configuration (`spanish`, `french`, `german`; Postgres has no built-in
+  Romanian configuration, so `simple`) chosen per document or per query, and translated concept
+  map triggers and evidence names. Without them a Spanish query reaches English documents only
+  through embeddings.
+- Steps for a switch: (1) re-run `make eval-embeddings` first, because the benchmark predates the
+  D-064 document ceiling of 0.7; (2) set the semantic floor to about 0.80 (a single-point best
+  floor: 0.75 passes 16 and 0.85 passes 17 golden queries); (3) register the model with fastembed's
+  `add_custom_model`, as the benchmark does, since fastembed 0.9.1 does not list it, and add its
+  `query: `/`passage: ` prefixes; (4) deploy and re-embed every chunk with `make reindex`;
+  (5) keep the `vector(384)` column, so no migration; (6) run `make eval` on golden, held-out,
+  extended and multilingual sets.
+- Why: today's seed data, the brief's examples and the hosted demo are English, and the English
+  model scores best where it matters (golden client top-1 1.00). The switch costs about 2× the
+  peak memory (736 MB vs 363 MB), a custom model registration, a brittle floor and a golden client
+  top-1 of 0.86 (`vineyard` ranks the sale agreement above Sofia Rossi). It fits Vercel (334 MB
+  bundle).
+- Alternatives: (1) switch now: better held-out MRR (0.94 vs 0.84) but costs above for a
+  requirement nobody has. (2) `multilingual-e5-large`: best multilingual MRR (0.66) but 2.25 GB
+  of model files, too big for Vercel. (3) Translate queries to English with an LLM at query time:
+  a key and latency on every search, and non-deterministic ranking (D-005).
+- Revisit if: non-English clients or documents appear, an advisor asks for another language, or
+  fastembed lists e5-small natively.
+
+### D-080 The Opus judge takes any reviewed query set, allowlisted by digest
+
+- Date: 2026-12-12 · Status: accepted · Source: rec (TASK-050) · Refines D-047
+- Decision: `python -m evals.judge --dataset <json>` (`make eval-judge EVAL_DATASET=…`) judges
+  any query set whose file bytes match a SHA-256 in `FICTIONAL_SHA256`
+  (`evals/judge/cases.py`): today golden, held-out and extended. The default stays golden. Each
+  run still makes two Claude calls (search batch and summary batch), so judging three sets costs
+  six calls; the summary batch is the same six fictional documents every time.
+- Why: the owner wanted an independent judgement of every set, and the existing guard ("only
+  reviewed fictional bytes leave the machine") should survive. A digest per reviewed file keeps
+  that guard: an edited or private file is refused before any search or call.
+- Alternatives: (1) accept any dataset whose clients and documents equal the golden seed: the
+  query text would go out unreviewed. (2) Merge all sets into one judge run: one call, but a
+  75-query batch mixes sets whose labels have different histories and makes per-set means harder
+  to compare with the first judge report. (3) A flag to skip the summary batch: saves three calls
+  but adds an option for a one-off; the repeated batch also showed the summary grades are stable
+  (identical in all three runs).
+- Revisit if: the judge needs to see more sets often (then a skip-summaries flag pays off), or the
+  datasets change often enough that updating digests becomes friction.
+
 ### D-081 The playground's sample generator combines fictional pools, KYC document kinds and invented company domains
 
 - Date: 2026-12-12 · Status: accepted · Source: owner request (TASK-051) · Refines: the

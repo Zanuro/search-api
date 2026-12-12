@@ -1,7 +1,9 @@
+from pathlib import Path
+
 import pytest
 
 from evals.golden import EvalError, load_eval_dataset
-from evals.judge.cases import Batch, generate, review_flags, search_cases
+from evals.judge.cases import Batch, fictional_dataset, generate, review_flags, search_cases
 from evals.metrics import evaluate_query
 from search_api.seed import DEFAULT_DATASET
 from search_api.summaries import SummaryResult, SummaryUnavailable
@@ -24,6 +26,15 @@ def test_search_uses_actual_ranks_even_when_wrong_and_hides_golden_answers():
     assert "owner john_doe" in batch.corpus["jd_utility"]
     assert "john.doe@neviswealth.com" in batch.corpus["john_doe"]
     assert "social_links" not in str(batch.corpus)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [Path("evals/datasets/search_heldout.json"), Path("evals/datasets/search_extended.json")],
+)
+def test_reviewed_heldout_and_extended_sets_can_be_judged(path):
+    # TASK-050: Opus judges every reviewed fictional query set, not only the golden one.
+    assert fictional_dataset(path) == load_eval_dataset(path)
 
 
 @pytest.mark.parametrize("unknown", [False, True])
