@@ -55,6 +55,8 @@ from search_api.summaries.extractive import ExtractiveSummarizer
 from search_api.web.app import create_app
 
 DATABASE_TIMEOUT_S = 30.0
+# The production default store cap (`Settings.max_documents`); the datasets hold at most 24.
+MAX_DOCUMENTS = 500
 
 
 class WorkerJob(BaseModel):
@@ -211,7 +213,11 @@ def _app(pool: AsyncConnectionPool, embedder: PrefixedEmbedder, floor: float) ->
     """The production composition over Postgres, with the benchmark's embedder and floor."""
     clients = ClientService(PostgresClientRepository(pool))
     documents = DocumentService(
-        PostgresDocumentRepository(pool), clients, embedder, ExtractiveSummarizer()
+        PostgresDocumentRepository(pool),
+        clients,
+        embedder,
+        ExtractiveSummarizer(),
+        max_documents=MAX_DOCUMENTS,
     )
     search = SearchService(
         PostgresClientCandidates(pool),
