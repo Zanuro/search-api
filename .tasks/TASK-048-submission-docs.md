@@ -27,7 +27,7 @@ Pre-submission audit, docs findings. Do this last so the numbers are final. (1) 
 - Follow `.agents/docs/task-verification-playbook.md` for the `Verified:` block.
 
 ## Blocked by
-- [ ] TASK-047
+- [ ] TASK-049
 
 ## User stories addressed
 - User stories #4, 5

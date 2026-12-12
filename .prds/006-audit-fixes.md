@@ -66,5 +66,6 @@ The requirements review and the search lab (5k clients, 20k documents, local bra
 - 046: concept-map gaps, checked on held-out queries.
 - 047: faster ingest.
 - 048: submission docs.
+- 049: an embedding-model benchmark, including multilingual models (owner request).
 
-Order: 038 → … → 048.
+Order: 038 → … → 047 → 049 → 048.
