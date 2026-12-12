@@ -82,8 +82,11 @@ curl -i localhost:8000/clients/abc          # 404 Client not found (malformed id
 | `title` | string, **required** | trimmed; 1–300 chars |
 | `content` | string, **required** | not blank; ≤ 100,000 chars; stored exactly as sent (no trim) |
 
-Response: the Document — `id`, `client_id`, `title`, `content`, `created_at`. Unknown or
-malformed `client_id` → `404 Client not found`.
+A successful response includes `id`, `client_id`, `title`, `content`, `created_at`, `summary`,
+`summary_source` and `tags`. The offline extractor returns up to three leading sentences
+within 300 characters. It collapses whitespace and clips an overlong first sentence.
+The source is `extractive` and the tags are empty. An unknown or malformed `client_id`
+returns `404 Client not found`.
 
 ```bash
 CLIENT_ID=$(curl -s --json '{"first_name":"Ada","last_name":"Lovelace","email":"ada@example.org"}' \
@@ -100,6 +103,7 @@ content-type: application/json
 
 {"title":"Electricity bill March 2024","content":"Utility bill for 12 Main Street.",
  "id":"8b1e4d2c-0f3a-4c6e-9a7b-5d2f1e0c3b48","client_id":"<CLIENT_ID>",
+ "summary":"Utility bill for 12 Main Street.","summary_source":"extractive","tags":[],
  "created_at":"2026-12-11T09:31:00.654321Z"}
 ```
 
@@ -156,8 +160,9 @@ with no letter or digit returns `[]`.
 stemming included (`tables` finds `table`); search operators (`&`, `|`, `!`, quotes) are plain
 text. Title words weigh more than content words (D-033). `matched_fields` holds `title` and/or `content` (each field with
 at least one query word). A document hit carries `document` = `{id, client_id, title,
-content_preview, created_at}` — `content_preview` is the first 300 characters, never the whole
-content — and `highlight`: up to two passages of the title and content with the matched words in
+summary, content_preview, created_at}`. Both search channels reuse the stored summary.
+The `content_preview` shows the first 300 characters verbatim. The hit's `highlight`
+shows up to two passages of the title and content with the matched words in
 `<mark>…</mark>`. The highlight is plain text, not HTML: escape it before rendering as HTML.
 
 **Semantic matches** can find a passage even without matching keywords. For example,
@@ -185,6 +190,7 @@ curl -G --data-urlencode "q=cap table" localhost:8000/search
     "matched_terms": ["cap table"],
     "highlight": "Angel investment <mark>cap</mark> <mark>table</mark> — Capitalization <mark>table</mark> of a seed-stage fintech startup …",
     "document": {"id": "…", "client_id": "…", "title": "Angel investment cap table",
+                 "summary": "Capitalization table of a seed-stage fintech startup showing the client's 4 percent stake after a convertible note conversion.",
                  "content_preview": "Capitalization table of a seed-stage fintech startup …",
                  "created_at": "…"}
   }
@@ -217,6 +223,7 @@ curl -G --data-urlencode "q=address proof" localhost:8000/search
     "matched_terms": ["utility bill", "electricity bill"],
     "highlight": "<mark>Electricity</mark> <mark>bill</mark> March 2024 — Con Edison <mark>electricity</mark> <mark>utility</mark> <mark>bill</mark> for the service <mark>address</mark> …",
     "document": {"id": "…", "client_id": "…", "title": "Electricity bill March 2024",
+                 "summary": "Con Edison electricity utility bill for the service address 12 Main Street, New York, NY. Billing period 1 March 2024 to 31 March 2024. Amount due $84.20 by 20 April 2024.",
                  "content_preview": "Con Edison electricity utility bill for the service address …",
                  "created_at": "…"}
   }

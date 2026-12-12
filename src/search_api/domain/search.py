@@ -9,6 +9,7 @@ from pydantic_core import PydanticCustomError
 
 from search_api.domain.clients import Client
 from search_api.search.normalizer import QUERY_MAX_CHARS, normalize_query
+from search_api.summaries import SummaryText
 
 ClientField = Literal["first_name", "last_name", "email", "description"]
 DocumentField = Literal["title", "content"]
@@ -93,6 +94,7 @@ class DocumentSummary(BaseModel):
     id: UUID
     client_id: UUID
     title: str
+    summary: SummaryText
     content_preview: str = Field(
         max_length=CONTENT_PREVIEW_CHARS,
         description=f"The first {CONTENT_PREVIEW_CHARS} characters of the content.",

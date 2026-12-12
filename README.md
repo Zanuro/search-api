@@ -37,7 +37,8 @@ make seed    # load 8 demo clients + 18 documents through the API; prints fixtur
 The runtime image downloads bge-small once at build time. After the build the model works
 offline. **Upgrading an existing database?** Run `make reindex` after `make up` to embed
 previously stored documents. Repeat after changing models or chunking. New documents are
-indexed on creation.
+indexed on creation. Migration `0008` fills in summaries automatically on `make up`.
+New uploads also get a summary, up to three leading sentences, with no API key.
 
 ```bash
 curl -G --data-urlencode "q=employee shares vesting" localhost:8000/search  # RSU grant letter
@@ -88,7 +89,10 @@ curl 'http://localhost:8000/search?q=address+proof&limit=1'
 ```json
 [{
   "type": "document", "matched_terms": ["utility bill", "electricity bill"],
-  "document": {"title": "Electricity bill March 2024"}
+  "document": {
+    "title": "Electricity bill March 2024",
+    "summary": "Con Edison electricity utility bill for the service address 12 Main Street, New York, NY. Billing period 1 March 2024 to 31 March 2024. Amount due $84.20 by 20 April 2024."
+  }
 }]
 ```
 
@@ -222,7 +226,8 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 | TASK-010 | Documents by purpose: a curated wealth/KYC concept map expands `address proof`, `proof of income`, `identity document`, `source of wealth`, `risk appetite`, `estate planning` to the evidence documents (`utility bill`, `payslip`, `passport`, …); directional (`utility bill` is not widened), other query words still required; `matched_terms` shows the expansion that hit (migration `0006`). Eval [`docs/evals/2026-12-12-search-concept-map.md`](docs/evals/2026-12-12-search-concept-map.md): recall@5 0.17 → 0.89, MRR 0.56 → 0.91, 17/18 | `make up && make seed`, then `curl -G --data-urlencode "q=address proof" localhost:8000/search` → the electricity bill first with `matched_terms: ["utility bill", "electricity bill"]`; try `proof of income 2023` |
 | TASK-011 | Hybrid document search uses local bge-small embeddings and pgvector (migration `0007`). [Golden evaluation](docs/evals/2026-12-12-search-hybrid.md) reached recall@5 1.00, MRR 0.97 and client top-1 1.00. | After `make seed`, try `curl -G --data-urlencode "q=employee shares vesting" localhost:8000/search`. Run `make reindex` to rebuild stored vectors. |
 | TASK-012 | [PRD 002 regression](docs/evals/2026-12-12-search-prd-002.md) passed 18/18. Both assignment examples rank first. | Run `make seed`, then replay the [nine examples](#examples). Use `make eval` to check ranking. |
-| TASK-013–015 | _Summaries (extractive, Groq), enrichment tags_ | |
+| TASK-013 | Documents include `summary`, `summary_source` and `tags`. Search hits include the stored summary. | Run `make seed` and [find proof of address](#find-proof-of-address). Use the hit's id in `GET /documents/{id}` to see the extractive source and empty tags. |
+| TASK-014–016 | _Groq summaries, enrichment tags and regression checks_ | |
 | TASK-017–020 | _Vercel spike, API key, deploy, submission_ | |
 
 ## Key design decisions
@@ -251,3 +256,4 @@ Full reasoning and revisit triggers in [`docs/decision-log.md`](docs/decision-lo
 | `make eval` scores the golden queries on the mixed result list, through the in-process API over a fresh throwaway Postgres (D-034) | Measures what the advisor sees, including cross-type burial; every run starts from the same rows and never touches dev data |
 | Concept map: purpose → evidence phrases, directional, other query words kept, evidence at half weight and reported in `matched_terms` (D-035) | `address proof` finds the utility bill (#1); `utility bill` stays precise; recall@5 0.17 → 0.89 |
 | [Reciprocal rank fusion](docs/adr/0001-hybrid-document-search.md) with k=60 and a cosine floor of 0.67 (D-036) | The RSU grant matches a paraphrase. Weak similarities drop out. When no document matches both channels, the best document ties a description hit, keeping the client first. |
+| [Summarize once during upload](docs/adr/0002-summaries-at-ingest.md) and backfill on upgrade (D-008, D-037) | Document reads and search hits share the same summary immediately, even offline. |

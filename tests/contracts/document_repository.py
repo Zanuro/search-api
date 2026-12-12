@@ -25,6 +25,9 @@ def make_document(client_id: UUID, **overrides: object) -> Document:
         "title": "Utility bill — March 2026",
         "content": "Electricity bill for 12 Harbour Road, London, issued to John Doe.",
         "created_at": T0,
+        "summary": "March bill.",
+        "summary_source": "llm",
+        "tags": ["utility bill", "proof of address"],
     }
     return Document.model_validate(fields | overrides)
 

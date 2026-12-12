@@ -73,6 +73,7 @@ class DocumentCandidateRepositoryContract:
         first, second = await candidates.nearest(query, limit=3)
 
         assert first.document.id == grant.id
+        assert first.document.summary == grant.summary
         assert first.rank == pytest.approx(1.0)
         assert first.matched_terms == []
         assert first.highlight == "Restricted stock units"
@@ -133,6 +134,7 @@ class DocumentCandidateRepositoryContract:
         [hit] = await candidates.find("estate", limit=POOL)
 
         assert hit.document.content_preview == long.content[:CONTENT_PREVIEW_CHARS]
+        assert hit.document.summary == long.summary
         # Fragments joined by " … ": one more token per fragment at most.
         assert len(hit.highlight.split()) <= HIGHLIGHT_MAX_FRAGMENTS * (HIGHLIGHT_MAX_WORDS + 1)
 

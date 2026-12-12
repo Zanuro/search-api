@@ -9,6 +9,7 @@ from search_api.documents.repository import Chunks, DocumentIndex, DocumentRepos
 from search_api.domain.documents import Document, DocumentCreate
 from search_api.domain.errors import DocumentNotFound
 from search_api.embeddings import Embedder
+from search_api.summaries import Summarizer
 
 
 async def embed_document(document: Document, embedder: Embedder) -> Chunks:
@@ -19,16 +20,25 @@ async def embed_document(document: Document, embedder: Embedder) -> Chunks:
 
 class DocumentService:
     def __init__(
-        self, repository: DocumentRepository, clients: ClientService, embedder: Embedder
+        self,
+        repository: DocumentRepository,
+        clients: ClientService,
+        embedder: Embedder,
+        summarizer: Summarizer,
     ) -> None:
         self._repository = repository
         self._clients = clients
         self._embedder = embedder
+        self._summarizer = summarizer
 
     async def create(self, client_id: str, new_document: DocumentCreate) -> Document:
         """Raises ClientNotFound for a malformed or unknown client id."""
         client = await self._clients.get(client_id)
+        result = await self._summarizer.summarize(new_document.content)
         document = Document(
+            summary=result.summary,
+            summary_source=result.source,
+            tags=result.tags,
             **new_document.model_dump(),
             id=uuid4(),
             client_id=client.id,

@@ -7,6 +7,8 @@ from uuid import UUID
 from pydantic import AfterValidator, BaseModel, StringConstraints
 from pydantic_core import PydanticCustomError
 
+from search_api.summaries import SummarySource, SummaryText, Tags
+
 TITLE_MAX_CHARS = 300
 CONTENT_MAX_CHARS = 100_000
 
@@ -39,3 +41,6 @@ class Document(DocumentCreate):
     id: UUID
     client_id: UUID
     created_at: datetime
+    summary: SummaryText
+    summary_source: SummarySource
+    tags: Tags

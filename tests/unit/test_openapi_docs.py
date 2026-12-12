@@ -143,3 +143,20 @@ async def test_swagger_ui_is_served(api):
 
     assert response.status_code == 200
     assert "swagger-ui" in response.text
+
+
+async def test_swagger_document_and_search_examples_show_the_stored_summary(api, spec):
+    operation = _operation(spec, "post", "/clients/{client_id}/documents")
+    example = _success(operation)["content"]["application/json"]["example"]
+    client = _request_example(_operation(spec, "post", "/clients"), "john_doe")
+    owner = (await api.post("/clients", json=client)).json()["id"]
+    created = (
+        await api.post(
+            f"/clients/{owner}/documents", json=_request_example(operation, "jd_utility")
+        )
+    ).json()
+
+    search = _success(_operation(spec, "get", "/search"))["content"]["application/json"]["example"]
+    for field in ("summary", "summary_source", "tags"):
+        assert example[field] == created[field]
+    assert search[1]["document"]["summary"] == example["summary"]

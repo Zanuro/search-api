@@ -572,3 +572,17 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
 - Revisit if: held-out paraphrases fall below the floor, clients crowd out relevant documents,
   the model changes, or long documents monopolise the passage pool. The small golden set
   also informed tuning, so these numbers measure regressions, not generalisation.
+
+### D-037 Offline summaries and upgrading existing documents
+
+- Date: 2026-12-12 · Status: accepted · TASK-013 · Refines D-008.
+- Decision: keep up to three leading sentences within 300 characters, clipping the first
+  if necessary. Collapse whitespace only in the summary. Migration 0008 applies the same
+  rule to existing rows before requiring the columns.
+- Why: a summary can end before the verbatim preview cuts through the next sentence.
+  A single migration makes every row readable immediately after startup, including
+  documents the idempotent seed skips.
+- Alternatives: a separate reindex step would allow reuse of the Python extractor but
+  leave partial rows until an operator ran it. Read-time extraction repeats work.
+- Revisit if: the table grows beyond the demo scale and rewriting it in one transaction
+  slows startup, or abbreviations and quoted sentences demand a richer sentence splitter.

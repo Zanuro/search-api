@@ -185,3 +185,13 @@ The README examples keep every hit in order and omit fields, including generated
 and timestamps. Use `limit=1` to reproduce the single-hit examples for a typo and proof
 of address. The [final report](evals/2026-12-12-search-prd-002.md) separates warm HTTP
 timings from the in-process ranking evaluation.
+
+## TASK-013 — offline summaries (PRD 003, D-037)
+
+[ADR 0002](adr/0002-summaries-at-ingest.md) records the ingest decision. A period,
+question mark or exclamation mark followed by whitespace ends a sentence. This keeps
+amounts like €1.25 intact. Migration 0008 examines 301 normalized characters to detect
+an overlong sentence. It spells out Python's whitespace set because Postgres can
+classify a nonbreaking space differently. The upgrade test compares both extractors.
+Search projects the stored summary alongside its existing preview and highlight.
+Neither summary text nor tags affect ranking in this slice.

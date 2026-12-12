@@ -229,3 +229,10 @@ TASK-012 — PRD 002 regression (2026-12-12)
 - docs/evals/2026-12-12-search-prd-002.* matched TASK-011 across all 18 queries.
   Both brief examples first, warm HTTP p95 18.5 ms. All gates green (389 unit,
   123 database, 2 real-model integration, 389 Docker unit).
+
+TASK-013 — offline summaries (2026-12-12)
+- Migration 0008 backfilled 18/18 documents on a seeded Compose upgrade. New documents
+  store summary, summary_source and tags. Both search channels reuse the stored summary.
+- D-037 and ADR 0002. The factory uses ExtractiveSummarizer. The scripted Fake and
+  FallbackSummarizer cover the synchronous timeout before the Groq adapter in TASK-014.
+- Green gates with 396 local and Docker unit tests, 124 database and 2 integration tests.
