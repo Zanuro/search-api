@@ -1,0 +1,449 @@
+{
+  "day": "2026-12-12",
+  "label": "after TASK-041 (held-out)",
+  "dataset": "evals/datasets/search_heldout.json",
+  "dataset_version": 1,
+  "targets": [
+    {
+      "metric": "document_recall_at_5",
+      "label": "Document recall@5",
+      "minimum": 0.9,
+      "actual": 0.875,
+      "met": false
+    },
+    {
+      "metric": "mrr",
+      "label": "MRR",
+      "minimum": 0.7,
+      "actual": 0.84375,
+      "met": true
+    },
+    {
+      "metric": "client_top_1",
+      "label": "Client top-1 accuracy",
+      "minimum": 0.9,
+      "actual": null,
+      "met": false
+    }
+  ],
+  "summary": {
+    "queries": 17,
+    "queries_passed": 15,
+    "document_recall_at_5": 0.875,
+    "mrr": 0.84375,
+    "client_top_1": null,
+    "client_queries": 0,
+    "document_queries": 16,
+    "ranked_queries": 16,
+    "empty_queries": 1,
+    "empty_accuracy": 1.0
+  },
+  "results": [
+    {
+      "id": "h-id-docs",
+      "q": "ID docs",
+      "kind": "document",
+      "top": [
+        "nw_driving",
+        "jd_passport"
+      ],
+      "ranks": {
+        "jd_passport": 2,
+        "nw_driving": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "jd_passport",
+            "nw_driving"
+          ],
+          "passed": true
+        }
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "h-identification-owner",
+      "q": "identification Noah",
+      "kind": "document",
+      "top": [
+        "nw_driving"
+      ],
+      "ranks": {
+        "nw_driving": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "nw_driving"
+          ],
+          "passed": true
+        }
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "h-identity-filler",
+      "q": "proof of identity documents",
+      "kind": "document",
+      "top": [
+        "nw_driving",
+        "jd_passport"
+      ],
+      "ranks": {
+        "jd_passport": 2,
+        "nw_driving": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "jd_passport",
+            "nw_driving"
+          ],
+          "passed": true
+        }
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "h-identity-plural",
+      "q": "identity documents",
+      "kind": "document",
+      "top": [],
+      "ranks": {
+        "jd_passport": null,
+        "nw_driving": null
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "jd_passport",
+            "nw_driving"
+          ],
+          "passed": false
+        }
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0.0,
+      "passed": false
+    },
+    {
+      "id": "h-address-evidence",
+      "q": "address evidence",
+      "kind": "document",
+      "top": [
+        "jd_utility",
+        "mg_bank",
+        "lo_lease",
+        "mg_water"
+      ],
+      "ranks": {
+        "jd_utility": 1,
+        "mg_water": 4,
+        "mg_bank": 2,
+        "lo_lease": 3
+      },
+      "checks": [
+        {
+          "name": "expect_any_top5",
+          "expected": [
+            "jd_utility",
+            "mg_water",
+            "mg_bank",
+            "lo_lease"
+          ],
+          "passed": true
+        }
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "h-evidence-address-city",
+      "q": "evidence of address Madrid",
+      "kind": "document",
+      "top": [
+        "mg_bank",
+        "mg_water"
+      ],
+      "ranks": {
+        "mg_bank": 1,
+        "mg_water": 2
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "mg_bank",
+            "mg_water"
+          ],
+          "passed": true
+        }
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "h-lease-city",
+      "q": "lease Dublin",
+      "kind": "document",
+      "top": [
+        "lo_lease"
+      ],
+      "ranks": {
+        "lo_lease": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "lo_lease"
+          ],
+          "passed": true
+        }
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "h-lease-copy",
+      "q": "copy of the lease",
+      "kind": "document",
+      "top": [
+        "lo_lease"
+      ],
+      "ranks": {
+        "lo_lease": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "lo_lease"
+          ],
+          "passed": true
+        }
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "h-lease-agreement",
+      "q": "lease agreement",
+      "kind": "document",
+      "top": [
+        "lo_lease"
+      ],
+      "ranks": {
+        "lo_lease": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "lo_lease"
+          ],
+          "passed": true
+        }
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "h-license-scan",
+      "q": "driver license scan",
+      "kind": "document",
+      "top": [
+        "nw_driving"
+      ],
+      "ranks": {
+        "nw_driving": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "nw_driving"
+          ],
+          "passed": true
+        }
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "h-pep-status",
+      "q": "PEP status",
+      "kind": "document",
+      "top": [
+        "jd_kyc"
+      ],
+      "ranks": {
+        "jd_kyc": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "jd_kyc"
+          ],
+          "passed": true
+        }
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "h-pep-long",
+      "q": "politically exposed person",
+      "kind": "document",
+      "top": [
+        "jd_kyc"
+      ],
+      "ranks": {
+        "jd_kyc": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "jd_kyc"
+          ],
+          "passed": true
+        }
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "h-ipo-paperwork",
+      "q": "IPO paperwork",
+      "kind": "document",
+      "top": [
+        "eb_rsu"
+      ],
+      "ranks": {
+        "eb_rsu": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "eb_rsu"
+          ],
+          "passed": true
+        }
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "h-share-options",
+      "q": "share options",
+      "kind": "document",
+      "top": [
+        "eb_rsu"
+      ],
+      "ranks": {
+        "eb_rsu": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "eb_rsu"
+          ],
+          "passed": true
+        }
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "h-employee-options",
+      "q": "employee stock options",
+      "kind": "document",
+      "top": [],
+      "ranks": {
+        "eb_rsu": null
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "eb_rsu"
+          ],
+          "passed": false
+        }
+      ],
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0.0,
+      "passed": false
+    },
+    {
+      "id": "h-wealth-source-docs",
+      "q": "wealth source documents",
+      "kind": "document",
+      "top": [
+        "sofia_rossi",
+        "sr_inheritance",
+        "sr_sale",
+        "at_meeting"
+      ],
+      "ranks": {
+        "sr_inheritance": 2,
+        "sr_sale": 3
+      },
+      "checks": [
+        {
+          "name": "expect_any_top5",
+          "expected": [
+            "sr_inheritance",
+            "sr_sale"
+          ],
+          "passed": true
+        }
+      ],
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 0.5,
+      "passed": true
+    },
+    {
+      "id": "h-neg-id-theft",
+      "q": "ID theft insurance",
+      "kind": "any",
+      "top": [],
+      "ranks": {},
+      "checks": [
+        {
+          "name": "expect_empty",
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "recall_at_5": null,
+      "reciprocal_rank": null,
+      "passed": true
+    }
+  ]
+}

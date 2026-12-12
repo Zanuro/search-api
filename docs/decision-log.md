@@ -544,7 +544,7 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
 
 ### D-036 Hybrid document retrieval and cross-type scores
 - Date: 2026-12-12 · Status: accepted · TASK-011 · Refines D-003, D-004, D-011, D-014, D-018,
-  D-033 and D-035.
+  D-033 and D-035. · The top score with agreement (1.0) is superseded by D-064 (0.7).
 - Decision: embed the query and title-prefixed 200-word passages (40-word overlap) with local
   fastembed `BAAI/bge-small-en-v1.5`. Postgres selects up to 50 nearest passages by cosine
   distance, keeping the best per document. Python drops semantic similarities below **0.67**.
@@ -1323,3 +1323,36 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
 - Revisit if: a probe shows what `os.cpu_count()` reports on Vercel, the project moves to
   Performance functions, the API is deployed to a container with a CPU limit (set the variable),
   or the model changes (D-073).
+
+### D-064 Documents top out at 0.7, below every client name or email match
+
+- Date: 2026-12-12 · Status: accepted · Source: rec (TASK-041, PRD 006, audit N1) · Supersedes:
+  the 1.0 top score with agreement in D-036 · Refines: D-011, D-033
+- Decision: when at least one document appears in both the keyword and the semantic channel,
+  the best document now scores `DOCUMENT_CEILING` = `FUZZY_BASE + FUZZY_SPAN` = **0.7**, the
+  top of the client typo band, instead of 1.0. Other documents keep their share of the best
+  fused score (`0.7 × fused / best`). Without agreement the ceiling stays 0.4 (D-036). The
+  merge is unchanged: one list sorted by score, clients first on ties, then newest.
+- Why: document scores are relative to the best document, so a document both channels agree
+  on reached 1.0 and outranked a substring client (0.8). A memo titled "NevisWealth onboarding
+  memo" listed above John Doe for `NevisWealth`, the brief's first example; the seed has no
+  such document, so no test caught it. Moving the ceiling is one constant, keeps every score
+  on the one scale an advisor reads (the list stays sorted by score), and keeps the order among
+  documents (a common factor). 0.7 rather than a value just under 0.8 reuses an existing band
+  edge, so the rule reads "documents never beat a name or email match". The golden and held-out
+  eval reports are identical before and after (18/18, MRR 0.97; held-out 15/17, MRR 0.84;
+  [report](evals/2026-12-12-search-document-ceiling.md),
+  [held-out](evals/2026-12-12-search-heldout-document-ceiling.md)).
+- Trade-off: a document whose fused score is below 4/7 of the best (0.4 / 0.7, was 0.4) now
+  scores below a description-only client (0.4), and the best agreed document ties the closest
+  possible typo match (0.7, client first). No golden or held-out query changed order.
+- Alternatives: (1) keep document scores and sort identifier-tier clients (exact, substring)
+  first in the merge: no document order changes at all, but a `0.8` client would list above a
+  `1.0` document, so the list would no longer be sorted by the score it shows. (2) Absolute
+  document scores (e.g. `ts_rank` normalised, or cosine similarity): rejected in D-033, it
+  buries nearly every document under the description tier and needs calibrating two unrelated
+  scales. (3) A ceiling just under 0.8 (e.g. 0.79): keeps documents above every typo match but
+  is an arbitrary number between bands.
+- Revisit if: typo matches (`0.5`–`0.7`) are seen crowding out strong documents, or an eval
+  query wants a secondary document above a description-only client; then band documents
+  separately (e.g. 0.4–0.7 instead of 0–0.7).

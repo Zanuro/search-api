@@ -26,6 +26,9 @@ SUBSTRING_SCORE = 0.8
 FUZZY_BASE = 0.5
 FUZZY_SPAN = 0.2
 DESCRIPTION_SCORE = 0.4
+# D-064: the best document tops out at the top of the typo band, below every identifier match,
+# so an exact or substring client always lists above documents in a mixed search.
+DOCUMENT_CEILING = FUZZY_BASE + FUZZY_SPAN
 RRF_K = 60
 SEMANTIC_FLOOR = 0.67
 
@@ -65,7 +68,7 @@ def rank_documents(
 
     best = max(scores.values(), default=0.0)
     # Without agreement the best document ties a description match, below identifiers.
-    ceiling = DESCRIPTION_SCORE if best <= 1 / (RRF_K + 1) else 1.0
+    ceiling = DESCRIPTION_SCORE if best <= 1 / (RRF_K + 1) else DOCUMENT_CEILING
     hits = [
         DocumentHit(
             score=(scores[key] / best) * ceiling,

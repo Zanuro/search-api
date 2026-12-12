@@ -86,7 +86,9 @@ per client repository and perform the same cascade without yielding.
 3. Score clients by exact match, substring, trigram similarity and description full-text search.
 4. Expand document terms with the concept map, then retrieve the nearest embedded passages.
    Keep the best passage per document and apply the cosine floor of 0.67. Fuse the lexical
-   and semantic rankings using [RRF](adr/0001-hybrid-document-search.md) (k=60).
+   and semantic rankings using [RRF](adr/0001-hybrid-document-search.md) (k=60). Scale the
+   best document to 0.7 when both channels agree and to 0.4 otherwise, below every client name
+   or email match (D-036, D-064).
 5. Merge by score, prefer clients on ties, then prefer newer records, keeping the best 200.
 6. Page through that window, whatever the `type`: the cursor is an offset bound to the query,
    type and ordered hit ids, and a changed window is a 422 ([ranked pages](adr/0009-pagination.md),

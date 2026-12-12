@@ -411,8 +411,9 @@ with `search_fold` = `lower(unaccent(x))` so `maria garcia` finds María García
   contributes `1 / (60 + p)`.
 - A document's fused score is the sum over channels; then divided by the best fused score.
 - **Ceiling rule:** if at least one document appears in *both* channels, the best document scores
-  1.0. If none does, document scores are capped at **0.4**, the same as a client description
-  match. Reason: without agreement, a document should not outrank a name or email match.
+  **0.7**, the top of the client typo band, so it never outranks a name or email match (0.8,
+  1.0; D-064). If none does, document scores are capped at **0.4**, the same as a client
+  description match.
 - Lexical evidence supplies the highlight when available; a semantic-only hit shows an unmarked
   excerpt and has `matched_terms: []`.
 
@@ -589,6 +590,7 @@ or the company already runs Elastic (D-024).
 | Curated KYC concept map (10 concepts) | LLM query expansion at search time; embeddings only; generic synonyms | domain knowledge, deterministic, explainable in `matched_terms` | map too big to review → generate candidates offline with an LLM | D-005, D-035 |
 | Client tiers: exact > substring > trigram > description | embed client profiles; `ILIKE` only | identifiers need character matching; typos via trigram | many shared names truncate the pool | D-006, D-032 |
 | Cosine floor 0.67 + 0.4 ceiling without agreement | lower floor; always normalise to 1.0 | empty result for nonsense; documents not above exact client matches | held-out paraphrases fall below floor | D-036 |
+| Documents top out at 0.7 with agreement | identifier clients first in the merge; absolute document scores | one constant; name or email matches always list first; the list stays sorted by score | typo matches crowd out strong documents | D-064 |
 | Retrieval in SQL, ranking in pure Python | one big SQL ranking query | ranking unit-testable without a DB | candidate pools must be huge | D-014 |
 | psycopg 3 + plain SQL migrations, no ORM | SQLAlchemy + Alembic | search SQL is the core; ORM would hide it | > ~10 tables | D-013 |
 | Summaries at ingest, synchronously, 5 s deadline | on read with cache; queue + worker | serverless can't run reliable background work; free at read time | bulk uploads / ingest latency matters | D-008, ADR 0002 |
@@ -932,11 +934,12 @@ unrelated cap table scored 0.637 for `employee shares vesting`, the RSU letter 0
 0.67 sits between. It is model- and corpus-specific; the revisit trigger is exactly "held-out
 paraphrases fall below the floor". A reranker or a better model are the next levers.
 
-**16. Why can a document never beat an exact client match unless both channels agree?**
+**16. Why can a document never beat a client name or email match?**
 Without agreement between keyword and semantic, document scores are capped at 0.4, equal to the
-client description tier (D-036). An advisor who types a name expects the client first; a document
-gets to 1.0 only when two independent signals agree. This fixed `vineyard`, where a sale
-agreement had outranked Sofia Rossi.
+client description tier (D-036). This fixed `vineyard`, where a sale agreement had outranked
+Sofia Rossi. With agreement the best document reaches 0.7, still below the substring tier
+(0.8), so a memo titled "NevisWealth onboarding memo" cannot list above John Doe for
+`NevisWealth` (D-064). An advisor who types a name or email fragment expects the client first.
 
 **17. Why compute summaries synchronously at upload?**
 Vercel functions cannot reliably run work after the response. Doing it at ingest makes the
