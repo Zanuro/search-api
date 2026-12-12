@@ -2,7 +2,7 @@
 
 **The live demo meets the functional brief.** All three required operations work. Both example
 searches rank their targets first. A strict client generated from the original sketch could
-reject a missing description returned as `null`. Recovery after a partial seed also needs work.
+reject a missing description returned as `null`. The partial seed issue found here was [fixed in TASK-022](development-history.md#task-022).
 
 Reviewed [the brief](assignment/README.md), its [original API sketch](assignment/openapi-original.yaml)
 and [R1–R13](SCOPE.md) against [03cfcbd](https://github.com/Zanuro/search-api/commit/03cfcbd41120a6fa36d2dc2d6f05d7c311efc831).
@@ -47,8 +47,8 @@ when reviewing compatibility. Changing the published response requires a version
 - **Interrupted seeding can hide missing data.** In an empty local stack, create only the
   [golden](../evals/datasets/search_golden.json) John Doe client, then run the seed command.
   It exited successfully with 7 new clients and 15 documents. SQL confirmed 8 clients,
-  15 documents and zero March electricity bills. [The seed loop](../src/search_api/seed.py)
-  skips an existing client's documents after a 409. This is separate from the successful
+  15 documents and zero March electricity bills. The original seed loop
+  skipped an existing client's documents after a 409. This is separate from the successful
   clean install. Reproduce only in a disposable project.
 - **The live suite covers the brief examples but misses semantic-only regressions.**
   The extra paraphrase, invalid-key and summary checks passed manually. Automate them

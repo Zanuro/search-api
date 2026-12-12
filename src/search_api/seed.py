@@ -1,7 +1,6 @@
 """`make seed`: load the golden dataset through the public API and print fixture key → id.
 
-Idempotent by email: a client the API already has (`409`) is skipped together with its documents,
-so a second run creates nothing.
+Verify existing owners and their documents before resuming an interrupted import.
 Run: `python -m search_api.seed [--api-url URL | --in-process MODEL_DIR] [--dataset PATH]`.
 """
 
@@ -9,34 +8,42 @@ import argparse
 import asyncio
 import sys
 from pathlib import Path
-from typing import Final, Self
+from typing import Annotated, Final, Self
 from uuid import UUID
 
 import httpx
-from pydantic import BaseModel, Field, SecretStr, ValidationError, model_validator
+from pydantic import BaseModel, Field, SecretStr, TypeAdapter, ValidationError, model_validator
 
 from search_api.config import Settings, load_settings
-from search_api.domain.clients import ClientCreate
-from search_api.domain.documents import DocumentCreate
+from search_api.domain.clients import Client, ClientCreate
+from search_api.domain.documents import Document, DocumentCreate
+from search_api.domain.search import LIMIT_MAX, ClientHit
 from search_api.factory import build_app
-from search_api.summaries import SummarySource, Tags
 
 DEFAULT_API_URL: Final = "http://localhost:8000"
 DEFAULT_DATASET: Final = Path("evals/datasets/search_golden.json")
 TIMEOUT_S: Final = 10.0
+_CLIENT: Final = TypeAdapter(Client)
+_CLIENT_HITS: Final = TypeAdapter(list[ClientHit])
+_DOCUMENT: Final = TypeAdapter(Document)
+_DOCUMENTS: Final = TypeAdapter(list[Document])
 
 
 class SeedError(Exception):
     """The dataset is unusable or the API refused it; the message says which fixture."""
 
 
+# Only fixture identifiers are safe to include in diagnostics.
+FixtureKey = Annotated[str, Field(pattern=r"^[a-zA-Z0-9_.-]+$")]
+
+
 class SeedClient(ClientCreate):
-    key: str
+    key: FixtureKey
 
 
 class SeedDocument(DocumentCreate):
-    key: str
-    client: str
+    key: FixtureKey
+    client: FixtureKey
 
 
 class SeedDataset(BaseModel):
@@ -46,10 +53,28 @@ class SeedDataset(BaseModel):
     documents: list[SeedDocument]
 
     @model_validator(mode="after")
-    def _documents_name_known_clients(self) -> Self:
-        keys = {client.key for client in self.clients}
+    def _unambiguous_fixtures(self) -> Self:
+        keys: set[str] = set()
+        for fixture in [*self.clients, *self.documents]:
+            if fixture.key in keys:
+                raise ValueError(f"duplicate fixture key {fixture.key}")
+            keys.add(fixture.key)
+        emails: set[str] = set()
+        for client in self.clients:
+            if client.email.lower() in emails:
+                raise ValueError(f"duplicate email for client {client.key}")
+            emails.add(client.email.lower())
+        clients = {c.key for c in self.clients}
+        titles: set[tuple[str, str]] = set()
+        contents: set[tuple[str, str]] = set()
         for document in self.documents:
-            if document.client not in keys:
+            title = (document.client, document.title)
+            content = (document.client, document.content)
+            if title in titles or content in contents:
+                raise ValueError(f"duplicate title or content for document {document.key}")
+            titles.add(title)
+            contents.add(content)
+            if document.client not in clients:
                 raise ValueError(
                     f"document {document.key} refers to unknown client {document.client}"
                 )
@@ -59,7 +84,12 @@ class SeedDataset(BaseModel):
 class SeededItem(BaseModel):
     key: str
     has_llm_tags: bool = False
-    id: UUID | None  # None: the client already existed and was skipped
+    id: UUID
+    created: bool
+
+    def render(self) -> str:
+        suffix = "" if self.created else " (already present)"
+        return f"  {self.key} → {self.id}{suffix}"
 
 
 class SeedReport(BaseModel):
@@ -68,36 +98,27 @@ class SeedReport(BaseModel):
 
     @property
     def created_clients(self) -> int:
-        return sum(item.id is not None for item in self.clients)
+        return sum(item.created for item in self.clients)
 
     @property
     def created_documents(self) -> int:
-        return len(self.documents)
+        return sum(item.created for item in self.documents)
 
     def render(self) -> str:
-        lines = ["clients"]
-        lines += [f"  {item.key} → {item.id or _SKIPPED}" for item in self.clients]
-        lines.append("documents")
-        lines += [f"  {item.key} → {item.id}" for item in self.documents]
-        skipped = len(self.clients) - self.created_clients
-        lines.append(
-            f"{self.created_clients} clients and {self.created_documents} documents created; "
-            f"{skipped} existing clients skipped."
+        lines = ["clients", *(item.render() for item in self.clients)]
+        lines.extend(["documents", *(item.render() for item in self.documents)])
+        added = _counts(self.created_clients, self.created_documents)
+        present = _counts(
+            len(self.clients) - self.created_clients, len(self.documents) - self.created_documents
         )
+        lines.append(f"{added} created. {present} already present.")
         return "\n".join(lines)
 
 
-_SKIPPED: Final = "already exists, skipped with its documents"
-
-
-class _Created(BaseModel):
-    id: UUID
-    summary_source: SummarySource | None = None
-    tags: Tags = Field(default_factory=list)
-
-
-class _ProblemTitle(BaseModel):
-    title: str
+def _counts(clients: int, documents: int) -> str:
+    client = "client" if clients == 1 else "clients"
+    document = "document" if documents == 1 else "documents"
+    return f"{clients} {client} and {documents} {document}"
 
 
 def load_dataset(path: Path) -> SeedDataset:
@@ -124,49 +145,168 @@ def api_headers(api_keys: tuple[SecretStr, ...], api_url: str | None = None) -> 
     return {"X-API-Key": api_keys[0].get_secret_value()} if api_keys else {}
 
 
-async def seed(api: httpx.AsyncClient, dataset: SeedDataset) -> SeedReport:
+async def seed(
+    api: httpx.AsyncClient, dataset: SeedDataset, *, require_fresh: bool = False
+) -> SeedReport:
+    """Verify each owner before repair. Evaluation requires every client to be new."""
     report = SeedReport()
     for client in dataset.clients:
-        owner = await _create(api, "/clients", client, "client")
+        owner = await _seed_client(api, client, require_fresh)
         report.clients.append(owner)
-        if owner.id is None:
-            continue
-        for document in (d for d in dataset.documents if d.client == client.key):
-            path = f"/clients/{owner.id}/documents"
-            report.documents.append(await _create(api, path, document, "document"))
+        fixtures = [d for d in dataset.documents if d.client == client.key]
+        report.documents.extend(await _seed_documents(api, owner, fixtures))
     return report
 
 
-async def _create(
-    api: httpx.AsyncClient, path: str, fixture: SeedClient | SeedDocument, kind: str
+async def _seed_client(
+    api: httpx.AsyncClient, client: SeedClient, require_fresh: bool
 ) -> SeededItem:
-    """POST one fixture. Keep only its id and tag coverage, never the generated text."""
-    label = f"{kind} {fixture.key}"
-    body = fixture.model_dump(mode="json", exclude={"key", "client"})
-    try:
-        response = await api.post(path, json=body)
-    except httpx.TransportError as exc:
-        raise SeedError(f"cannot reach the API at {api.base_url}: {exc}") from exc
-    if response.status_code == httpx.codes.CONFLICT:
-        return SeededItem(key=fixture.key, id=None)
-    if response.status_code != httpx.codes.CREATED:
-        raise SeedError(f"{label}: {response.status_code} {_title(response)}")
-    try:
-        created = _Created.model_validate_json(response.content)
-        return SeededItem(
-            key=fixture.key,
-            id=created.id,
-            has_llm_tags=created.summary_source == "llm" and bool(created.tags),
+    label = f"client {client.key}"
+    response = await _post(api, "/clients", client, label)
+    if response.status_code == 409:
+        if require_fresh:
+            raise SeedError("database not empty: run the eval against a fresh database (make eval)")
+        candidate = await _lookup_owner(api, client)
+    else:
+        candidate = _decode(response, label, _CLIENT)
+    owner_id = _verified_client_id(client, candidate)
+    stored = await _read(api, f"/clients/{owner_id}", label, _CLIENT)
+    if stored != candidate or stored.model_fields_set != candidate.model_fields_set:
+        raise _conflict(label)
+    return SeededItem(key=client.key, id=owner_id, created=response.status_code == 201)
+
+
+async def _seed_documents(
+    api: httpx.AsyncClient, owner: SeededItem, fixtures: list[SeedDocument]
+) -> list[SeededItem]:
+    path = f"/clients/{owner.id}/documents"
+    # Check every title and body for this owner before filling even the first gap.
+    existing = {} if owner.created else await _inventory(api, path, owner, fixtures)
+    expected = existing.copy()
+    for fixture in fixtures:
+        if fixture.key not in existing:
+            expected[fixture.key] = await _create_document(api, path, owner.id, fixture)
+
+    stored = (
+        existing if len(existing) == len(fixtures) else await _inventory(api, path, owner, fixtures)
+    )
+    items = []
+    for fixture in fixtures:
+        key = fixture.key
+        document = expected[key]
+        if stored.get(key) != document:
+            raise _conflict(f"document {key}")
+        items.append(
+            SeededItem(
+                key=key,
+                id=document.id,
+                created=key not in existing,
+                has_llm_tags=document.summary_source == "llm" and bool(document.tags),
+            )
         )
+    return items
+
+
+async def _create_document(
+    api: httpx.AsyncClient, path: str, owner_id: UUID, fixture: SeedDocument
+) -> Document:
+    label = f"document {fixture.key}"
+    response = await _post(api, path, fixture, label)
+    if response.status_code == 409:
+        raise _conflict(label)
+    row = _decode(response, label, _DOCUMENT)
+    if row.client_id != owner_id or not _match_document(fixture, [row]):
+        raise _conflict(label)
+    return row
+
+
+async def _inventory(
+    api: httpx.AsyncClient, path: str, owner: SeededItem, fixtures: list[SeedDocument]
+) -> dict[str, Document]:
+    label = f"client {owner.key}"
+    rows = await _read(api, path, label, _DOCUMENTS)
+    if any(row.client_id != owner.id for row in rows) or len({row.id for row in rows}) != len(rows):
+        raise _conflict(label)
+    return {f.key: doc for f in fixtures if (doc := _match_document(f, rows))}
+
+
+def _match_document(fixture: SeedDocument, stored: list[Document]) -> Document | None:
+    matches = [d for d in stored if d.title == fixture.title or d.content == fixture.content]
+    if not matches:
+        return None
+    if (
+        len(matches) != 1
+        or matches[0].title != fixture.title
+        or matches[0].content != fixture.content
+    ):
+        raise _conflict(f"document {fixture.key}")
+    return matches[0]
+
+
+async def _read[T](
+    api: httpx.AsyncClient,
+    path: str,
+    label: str,
+    adapter: TypeAdapter[T],
+    *,
+    params: dict[str, str] | None = None,
+) -> T:
+    try:
+        response = await api.get(path, params=params, follow_redirects=False)
+    except httpx.RequestError as exc:
+        raise SeedError(f"{label}: cannot reach the API") from exc
+    if response.status_code != 200:
+        raise SeedError(f"{label}: {response.status_code} during verification")
+    return _decode(response, label, adapter)
+
+
+def _decode[T](response: httpx.Response, label: str, adapter: TypeAdapter[T]) -> T:
+    try:
+        return adapter.validate_json(response.content)
     except ValidationError as exc:
         raise SeedError(f"{label}: unexpected response body") from exc
 
 
-def _title(response: httpx.Response) -> str:
+async def _lookup_owner(api: httpx.AsyncClient, client: SeedClient) -> Client:
+    hits = await _read(
+        api,
+        "/search",
+        f"client {client.key}",
+        _CLIENT_HITS,
+        params={"q": client.email, "type": "client", "limit": str(LIMIT_MAX)},
+    )
+    matches = [hit.client for hit in hits if hit.client.email.lower() == client.email.lower()]
+    if len(matches) != 1:
+        raise _conflict(f"client {client.key}")
+    return matches[0]
+
+
+def _verified_client_id(fixture: SeedClient, stored: Client) -> UUID:
+    fields = stored.model_dump(include=set(ClientCreate.model_fields), exclude_unset=True)
+    if fields != fixture.model_dump(exclude={"key"}):
+        raise _conflict(f"client {fixture.key}")
+    return stored.id
+
+
+def _conflict(label: str) -> SeedError:
+    return SeedError(
+        f"{label}: cannot verify a unique fixture. "
+        "Please inspect the stored records and resolve differences before retrying."
+    )
+
+
+async def _post(
+    api: httpx.AsyncClient, path: str, fixture: SeedClient | SeedDocument, label: str
+) -> httpx.Response:
+    body = fixture.model_dump(mode="json", exclude={"key", "client"})
     try:
-        return _ProblemTitle.model_validate_json(response.content).title
-    except ValidationError:
-        return response.reason_phrase
+        response = await api.post(path, json=body, follow_redirects=False)
+    except httpx.RequestError as exc:
+        raise SeedError(f"{label}: cannot reach the API") from exc
+    if response.status_code not in (201, 409):
+        reason = httpx.codes.get_reason_phrase(response.status_code).capitalize()
+        raise SeedError(f"{label}: {response.status_code} {reason}")
+    return response
 
 
 async def seed_in_process(

@@ -56,8 +56,13 @@ curl -G --data-urlencode "q=employee shares vesting" localhost:8000/search  # RS
 ```
 
 Then open **http://localhost:8000/docs** (Swagger UI: every endpoint, example and error) or read
-[`docs/api.md`](docs/api.md) (Markdown reference with curl examples). Re-running `make seed` is
-safe because existing clients are skipped. `make down` stops the stack and keeps the data.
+[`docs/api.md`](docs/api.md) (Markdown reference with curl examples). `make down` stops
+the stack and keeps the data.
+
+If a seed is interrupted, rerun `make seed` with one importer at a time. It checks each
+owner and document, adds missing fixtures and reports created and existing counts.
+A complete retry creates zero rows. On a conflict, [inspect the named fixture](docs/deployment.md#release-and-rotate)
+before retrying.
 
 Run the [search examples](#examples) before adding your own data. These optional
 write examples change the results of subsequent searches.
@@ -327,14 +332,14 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 | TASK-019 | Vercel serves the seeded Neon workspace. | Follow the [deployment guide](docs/deployment.md) and run `make test-live` to verify access and rankings. |
 | TASK-020 | [All 13 requirements](docs/SCOPE.md) verified. Local access logs omit search queries. | Run [Quick start](#quick-start) and replay the [nine examples](#examples) or run [the checks](#testing). |
 | TASK-021 | Eight read-only checks cover reviewer access, the original examples, semantic search, summary consistency and empty results. | [Run `make test-live`](docs/deployment.md#try-the-reviewer-api) to see first and repeat search times. |
+| TASK-022 | Both [seed paths](docs/development-history.md#task-022) restore missing demo documents and stop on ambiguous records. | Run `make seed` twice on a fresh stack. The second run reports 8 clients and 18 documents already present. |
 
 ### Planned hosting work
 
 | Task | Depends on |
 |---|---|
-| [022 · Resume interrupted demo seeding](.tasks/TASK-022-resume-demo-seed.md) | Ready |
-| [023 · Rehearse release recovery locally](.tasks/TASK-023-release-recovery.md) | 022 |
-| [024 · Verify the full hosting workflow](.tasks/TASK-024-broad-regression-check.md) | 022 and 023 |
+| [023 · Rehearse release recovery locally](.tasks/TASK-023-release-recovery.md) | Ready |
+| [024 · Verify the full hosting workflow](.tasks/TASK-024-broad-regression-check.md) | 023 |
 
 ## Key design decisions
 
@@ -359,7 +364,7 @@ Full reasoning and revisit triggers in [`docs/decision-log.md`](docs/decision-lo
 | Same `make test-db` (compose throwaway Postgres) locally and in CI (D-025) | One code path for the SQL lane; never touches dev data |
 | Strict JSON content type kept (D-026) | Don't guess body formats; FastAPI's CSRF-safe default |
 | Email checked by `email-validator`, stored as submitted, unique on `lower(email)` (D-027) | Contract returns the email as typed; well-tested rules instead of a regex |
-| `make seed` goes through the public API; a `409` skips the client and its documents (D-029) | Exercises real validation; re-runs create nothing; only Docker needed |
+| Verify fixtures through the public API on retry (D-045) | Checking the full client and owned documents allows safe recovery after a partial import. |
 | OpenAPI shows the real problem+json errors, examples from the golden data (D-030) | `/docs` is a deliverable; FastAPI's default 422 shape is never sent |
 | Client tiers: exact > every term > trigram typo > description FTS, accent-folded, non-overlapping score bands (D-032) | The obvious answer comes first; typos and accents still find the client; all four checks are GIN-indexed |
 | Documents by English FTS (title weighted over content, accents folded), scores normalised to the best document, merged with clients by score, ties → clients (D-033) | Stemmed, indexed keyword search that is searchable on insert; a name still lists the client before her documents |

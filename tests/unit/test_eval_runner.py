@@ -46,16 +46,14 @@ async def test_a_database_that_already_holds_the_golden_clients_is_refused(api):
 
 def _api_failing_search(search: httpx.Response | Exception) -> httpx.AsyncClient:
     """Creates every fixture (201), then answers `/search` with `search`."""
-    count = 0
+    transport = httpx.ASGITransport(app=make_app())
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        nonlocal count
+    async def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/search":
             if isinstance(search, Exception):
                 raise search
             return search
-        count += 1
-        return httpx.Response(201, json={"id": f"00000000-0000-0000-0000-{count:012d}"})
+        return await transport.handle_async_request(request)
 
     return httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="http://test")
 
@@ -103,19 +101,28 @@ async def test_full_tag_coverage_is_only_valid_when_requested(with_tags):
 
 
 async def test_one_missing_tag_set_stops_the_comparison_before_search():
-    count = 0
+    class OneMissingTagSet:
+        async def summarize(self, content: str) -> SummaryResult:
+            tags = [] if content == DATASET.documents[0].content else ["record"]
+            return SummaryResult(summary="A record.", source="llm", tags=tags)
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        nonlocal count
-        assert request.method == "POST"
-        count += 1
-        body = {"id": f"00000000-0000-0000-0000-{count:012d}"}
-        if request.url.path.endswith("/documents"):
-            body.update(summary_source="llm", tags=[] if count == 2 else ["record"])
-        return httpx.Response(201, json=body)
+    async def reject_search(request: httpx.Request) -> None:
+        assert request.url.path != "/search"
 
+    transport = httpx.ASGITransport(app=make_app(summarizer=OneMissingTagSet()))
     async with httpx.AsyncClient(
-        transport=httpx.MockTransport(handler), base_url="http://test"
+        transport=transport, base_url="http://test", event_hooks={"request": [reject_search]}
     ) as api:
         with pytest.raises(EvalError, match="17/18 documents with LLM tags"):
             await run_eval(api, DATASET, with_tags=True)
+
+
+async def test_eval_stops_at_existing_client_without_repairing_or_continuing(api):
+    first, second = DATASET.clients[:2]
+    owner = (await api.post("/clients", json=first.model_dump())).json()
+
+    with pytest.raises(EvalError, match="not empty"):
+        await run_eval(api, DATASET)
+
+    assert (await api.get(f"/clients/{owner['id']}/documents")).json() == []
+    assert (await api.post("/clients", json=second.model_dump())).status_code == 201

@@ -28,7 +28,7 @@ Run existing suites and the documented drill. No new tests in this task. Inspect
 
 ## Blocked by
 - [x] TASK-021
-- [ ] TASK-022
+- [x] TASK-022
 - [ ] TASK-023
 
 ## User stories addressed

@@ -20,8 +20,7 @@ async def run_eval(
 ) -> list[QueryResult]:
     """Seeds `dataset` into an empty database behind `api`, then scores every query in order.
 
-    Raises EvalError when the database already holds a golden client (its fixture ids would be
-    unknown) or the API fails.
+    Raises EvalError when the database already holds a golden client or the API fails.
     """
     keys = await _seed(api, dataset, with_tags)
     results = []
@@ -35,20 +34,15 @@ async def run_eval(
 async def _seed(api: httpx.AsyncClient, dataset: EvalDataset, with_tags: bool) -> dict[UUID, str]:
     """Fixture key of every seeded client and document, by database id."""
     try:
-        report = await seed(api, dataset)
+        report = await seed(api, dataset, require_fresh=True)
     except SeedError as exc:
         raise EvalError(f"seed failed: {exc}") from exc
-    if report.created_clients != len(dataset.clients):
-        raise EvalError(
-            "database not empty: some golden clients already exist, so their results could "
-            "not be scored — run the eval against a fresh database (make eval)"
-        )
     tagged = sum(item.has_llm_tags for item in report.documents)
     total = len(dataset.documents)
     if tagged != (total if with_tags else 0):
         raise EvalError(f"unexpected coverage: {tagged}/{total} documents with LLM tags")
     print(f"{tagged}/{total} documents with LLM tags")
-    return {item.id: item.key for item in [*report.clients, *report.documents] if item.id}
+    return {item.id: item.key for item in [*report.clients, *report.documents]}
 
 
 async def _search(api: httpx.AsyncClient, query: GoldenQuery) -> list[SearchHit]:
