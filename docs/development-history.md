@@ -2,6 +2,26 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-040
+
+**2026-12-12 · Search matching is tested in Postgres only; the search Fakes are scripted.** The
+in-memory candidate Fakes return what a test scripts for a query (`script(query, *candidates)`),
+ordered and capped like the SQL (D-063). `search/trigram.py`, its unit tests and the db parity
+test are gone, and so are the Fakes' word-start, FTS, rank and snippet imitations (276 → 149
+lines across the two modules). An unscripted query is a plain case-insensitive substring match,
+so fakes mode still works for a demo. The shared contract suites keep only what a scripted Fake
+can honour (blank query, pool order and cap, semantic best chunk); every matching case moved into
+the Postgres classes in `tests/db`, and the app-level matching cases of the unit search tests
+moved to `tests/db/test_search_api.py` (trimmed and case-insensitive `VINEYARD`, names above
+descriptions, an unrelated query, `John`/`Rossi address proof`, seven more odd inputs, and the
+Noah Wealthy near miss). The unit search tests now script their candidates; the brief's two
+examples stay pinned at unit (scripted, with the concept-map phrases asserted), db and e2e level.
+Runtime check (uvicorn in fakes mode, golden seed through the API): `NevisWealth` → John Doe at
+0.8 by email; `address proof` → the utility bill first with `utility bill`, `electricity bill`;
+`Rossi` → Sofia, then her certificate; `Jon Doe` → `[]` (typos are Postgres-only).
+Verify: `make test && make test-db`; `SEARCH_API_USE_FAKES=true make serve`, then
+`uv run python -m search_api.seed` and `curl "localhost:8000/search?q=NevisWealth"`.
+
 ## TASK-043
 
 **2026-12-12 · Client fields take the brief's shapes (API 0.4).** A social link is now any

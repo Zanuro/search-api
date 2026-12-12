@@ -1,13 +1,31 @@
-"""GET /search: clients and documents in one list, `q`/`type`/`limit` validation, odd input."""
+"""GET /search over scripted candidates: the HTTP layer, ranking, fusion and the type/limit
+filters; `q`/`type`/`limit` validation and odd input. Which clients and documents a query
+matches is Postgres-only (`tests/db`, D-063): here each test scripts the candidates the channels
+return, as Postgres would match them.
+"""
 
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
 
 import httpx
 import pytest
 
+from search_api.clients.in_memory import InMemoryClientRepository
+from search_api.domain.clients import Client
+from search_api.domain.documents import Document
 from search_api.domain.errors import DatabaseUnavailable
-from search_api.domain.search import ClientCandidate, DocumentCandidate, QueryExpansion
+from search_api.domain.search import (
+    ClientCandidate,
+    ClientField,
+    DocumentCandidate,
+    DocumentField,
+    MatchTier,
+    QueryExpansion,
+)
 from search_api.embeddings.fake import FakeEmbedder
+from search_api.search.in_memory import InMemoryClientCandidates
+from search_api.search.in_memory_documents import InMemoryDocumentCandidates
+from tests.contracts.client_candidates import candidate as client_candidate
+from tests.contracts.document_candidates import candidate as document_candidate
 from tests.unit.wiring import make_app
 
 JOHN = {
@@ -31,6 +49,68 @@ INVALID_REQUEST = {
 }
 
 
+class RecordingDocumentCandidates(InMemoryDocumentCandidates):
+    """The scripted Fake, also keeping the concept-map expansions the service passed."""
+
+    expansions: list[QueryExpansion]
+
+    async def find(
+        self, query: str, limit: int, expansions: Sequence[QueryExpansion] = ()
+    ) -> list[DocumentCandidate]:
+        self.expansions = list(expansions)
+        return await super().find(query, limit, expansions)
+
+
+@pytest.fixture
+def store() -> InMemoryClientRepository:
+    return InMemoryClientRepository()
+
+
+@pytest.fixture
+def client_channel(store: InMemoryClientRepository) -> InMemoryClientCandidates:
+    return InMemoryClientCandidates(store)
+
+
+@pytest.fixture
+def document_channel(store: InMemoryClientRepository) -> RecordingDocumentCandidates:
+    return RecordingDocumentCandidates(store.documents)
+
+
+@pytest.fixture
+def embedder() -> FakeEmbedder:
+    return FakeEmbedder()
+
+
+@pytest.fixture
+async def api(
+    store, client_channel, document_channel, embedder
+) -> AsyncIterator[httpx.AsyncClient]:
+    app = make_app(
+        store,
+        store.documents,
+        client_candidates=client_channel,
+        document_candidates=document_channel,
+        embedder=embedder,
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        yield client
+
+
+def matched(body: dict, tier: MatchTier, *fields: ClientField) -> ClientCandidate:
+    """The candidate Postgres would return for a client created through the API."""
+    return client_candidate(Client.model_validate(body), tier, *fields)
+
+
+def found(
+    body: dict, *fields: DocumentField, terms: tuple[str, ...], highlight: str = ""
+) -> DocumentCandidate:
+    """The keyword candidate Postgres would return for a document created through the API."""
+    candidate = document_candidate(Document.model_validate(body), 0.1, *fields, terms=terms)
+    return candidate.model_copy(update={"highlight": highlight or candidate.highlight})
+
+
 @pytest.fixture
 async def seeded(api) -> dict[str, dict]:
     created = {}
@@ -39,35 +119,44 @@ async def seeded(api) -> dict[str, dict]:
     return created
 
 
-async def test_company_name_finds_the_client_by_email_domain(api, seeded):
+async def test_brief_example_neviswealth_lists_john_doe_with_the_email_as_evidence(
+    api, client_channel, seeded
+):
+    client_channel.script("NevisWealth", matched(seeded["john"], "substring", "email"))
+
     response = await api.get("/search", params={"q": "NevisWealth"})
 
     assert response.status_code == 200
     [hit] = response.json()
     assert hit["type"] == "client"
     assert hit["client"] == seeded["john"]
-    assert "email" in hit["matched_fields"]
+    assert hit["matched_fields"] == ["email"]
     assert hit["matched_terms"] == ["NevisWealth"]
-    assert 0 < hit["score"] <= 1
+    assert hit["score"] == 0.8  # the substring band (D-006)
 
 
-async def test_client_without_description_is_returned_with_an_empty_string(api, seeded):
+async def test_client_without_description_is_returned_with_an_empty_string(
+    api, client_channel, seeded
+):
+    client_channel.script("jane.d@outlook.com", matched(seeded["jane"], "exact", "email"))
+
     response = await api.get("/search", params={"q": "jane.d@outlook.com", "type": "client"})
 
     [hit] = response.json()
     assert hit["client"]["description"] == ""
 
 
-async def test_query_is_trimmed_and_case_insensitive(api, seeded):
+async def test_query_is_trimmed_before_matching_and_echoed_as_typed(api, client_channel, seeded):
+    client_channel.script("VINEYARD", matched(seeded["sofia"], "description", "description"))
+
     response = await api.get("/search", params={"q": "  VINEYARD \t"})
 
     assert [hit["client"]["id"] for hit in response.json()] == [seeded["sofia"]["id"]]
     assert response.json()[0]["matched_terms"] == ["VINEYARD"]
 
 
-async def test_name_matches_rank_above_description_matches(api, seeded):
-    # `doe` is John's and Jane's last name; "Nevis Wealth" is not in a name, only described.
-    await api.post(
+async def test_name_matches_rank_above_description_matches(api, client_channel, seeded):
+    ann = await api.post(
         "/clients",
         json={
             "first_name": "Ann",
@@ -76,15 +165,21 @@ async def test_name_matches_rank_above_description_matches(api, seeded):
             "description": "Neighbour of the Doe family.",
         },
     )
+    client_channel.script(
+        "doe",
+        matched(ann.json(), "description", "description"),
+        matched(seeded["john"], "substring", "last_name", "email"),
+        matched(seeded["jane"], "substring", "last_name"),
+    )
 
     hits = (await api.get("/search", params={"q": "doe"})).json()
 
-    assert [hit["client"]["first_name"] for hit in hits][-1] == "Ann"
+    assert [hit["client"]["first_name"] for hit in hits] == ["Jane", "John", "Ann"]
     assert hits[-1]["matched_fields"] == ["description"]
     assert hits[0]["score"] > hits[-1]["score"]
 
 
-async def test_unrelated_query_returns_an_empty_list(api, seeded):
+async def test_a_query_without_candidates_returns_an_empty_list(api, seeded):
     response = await api.get("/search", params={"q": "quantum chromodynamics"})
 
     assert response.status_code == 200
@@ -138,11 +233,11 @@ async def test_length_is_counted_after_trimming_and_collapsing(api, seeded):
         "a:b & !c | d",
     ],
 )
-async def test_odd_input_never_fails_and_never_matches_everything(api, seeded, query):
+async def test_odd_input_never_fails(api, seeded, query):
+    # That it never matches everything is a matching property: tests/db/test_search_api.py.
     response = await api.get("/search", params={"q": query})
 
     assert response.status_code == 200
-    assert len(response.json()) < len(seeded)
 
 
 CAP_TABLE = {
@@ -169,19 +264,31 @@ async def filed(api, seeded) -> dict[str, dict]:
     }
 
 
-async def test_document_keywords_find_the_document_first_with_a_highlight(api, filed):
+async def test_a_document_hit_shows_the_channel_snippet_and_its_fields_in_display_order(
+    api, document_channel, filed
+):
+    snippet = "Angel investment <mark>cap</mark> <mark>table</mark>"
+    document_channel.script(
+        "cap table",
+        found(filed["cap_table"], "content", "title", terms=("cap table",), highlight=snippet),
+    )
+
     response = await api.get("/search", params={"q": "cap table"})
 
     assert response.status_code == 200
-    top = response.json()[0]
+    [top] = response.json()
     assert top["type"] == "document"
     assert top["document"]["id"] == filed["cap_table"]["id"]
-    assert "<mark>" in top["highlight"]
+    assert top["highlight"] == snippet
     assert top["matched_fields"] == ["title", "content"]
     assert top["matched_terms"] == ["cap table"]
 
 
-async def test_document_hits_carry_client_id_and_a_preview_not_the_content(api, seeded, filed):
+async def test_document_hits_carry_client_id_and_a_preview_not_the_content(
+    api, document_channel, seeded, filed
+):
+    document_channel.script("fintech", found(filed["cap_table"], "content", terms=("fintech",)))
+
     [hit] = (await api.get("/search", params={"q": "fintech"})).json()
 
     assert set(hit) == {"type", "score", "matched_fields", "matched_terms", "highlight", "document"}
@@ -196,7 +303,14 @@ async def test_document_hits_carry_client_id_and_a_preview_not_the_content(api, 
     assert 0 < hit["score"] <= 1
 
 
-async def test_a_name_lists_the_client_before_her_documents(api, seeded, filed):
+@pytest.fixture
+def rossi(client_channel, document_channel, seeded, filed) -> None:
+    """`Rossi` matches Sofia's last name and email, and her certificate's content."""
+    client_channel.script("Rossi", matched(seeded["sofia"], "substring", "last_name", "email"))
+    document_channel.script("Rossi", found(filed["inheritance"], "content", terms=("Rossi",)))
+
+
+async def test_a_name_lists_the_client_before_her_documents(api, seeded, filed, rossi):
     hits = (await api.get("/search", params={"q": "Rossi"})).json()
 
     assert [(hit["type"], hit.get("client", hit.get("document"))["id"]) for hit in hits] == [
@@ -211,50 +325,43 @@ UTILITY_BILL = {
 }
 
 
-async def test_address_proof_finds_the_utility_bill_through_the_concept_map(api, seeded, filed):
+async def test_brief_example_address_proof_finds_the_utility_bill_through_the_concept_map(
+    api, document_channel, seeded, filed
+):
     # The brief's example (PRD 002 story 8): the advisor names the purpose, not the document.
     bill = await add_document(api, seeded["john"], UTILITY_BILL)
+    snippet = "Con Edison electricity <mark>utility</mark> <mark>bill</mark> for 12 Main Street."
+    document_channel.script(
+        "address proof",
+        found(
+            bill,
+            "title",
+            "content",
+            terms=("utility bill", "electricity bill"),
+            highlight=snippet,
+        ),
+    )
 
     hits = (await api.get("/search", params={"q": "address proof"})).json()
 
+    # The service asked the document channel for the purpose's evidence (D-005).
+    assert "utility bill" in [expansion.phrase for expansion in document_channel.expansions]
     assert [hit["document"]["id"] for hit in hits] == [bill["id"]]
     assert hits[0]["matched_terms"] == ["utility bill", "electricity bill"]
     assert "<mark>utility</mark> <mark>bill</mark>" in hits[0]["highlight"]
 
 
-async def test_words_beside_the_purpose_narrow_the_expansion(api, seeded):
-    await add_document(api, seeded["john"], UTILITY_BILL)
-
-    assert (await api.get("/search", params={"q": "John address proof"})).json() != []
-    assert (await api.get("/search", params={"q": "Rossi address proof"})).json() == []
-
-
-async def test_an_evidence_word_does_not_expand_back_to_its_purpose(api, seeded):
-    await add_document(api, seeded["john"], {"title": "Proof of address", "content": "Letter."})
-
-    assert (await api.get("/search", params={"q": "utility bill"})).json() == []
-
-
 @pytest.mark.parametrize("kind", ["client", "document"])
-async def test_type_filter_returns_only_that_type(api, filed, kind):
+async def test_type_filter_returns_only_that_type(api, rossi, kind):
     hits = (await api.get("/search", params={"q": "Rossi", "type": kind})).json()
 
     assert [hit["type"] for hit in hits] == [kind]
 
 
-async def test_limit_caps_the_number_of_hits(api, filed):
+async def test_limit_caps_the_number_of_hits(api, rossi):
     hits = (await api.get("/search", params={"q": "Rossi", "limit": 1})).json()
 
     assert [hit["type"] for hit in hits] == ["client"]
-
-
-async def test_a_document_is_searchable_in_the_very_next_request(api, seeded):
-    assert (await api.get("/search", params={"q": "passport"})).json() == []
-
-    passport = await add_document(api, seeded["jane"], {"title": "Passport scan", "content": "."})
-    hits = (await api.get("/search", params={"q": "passport"})).json()
-
-    assert [hit["document"]["id"] for hit in hits] == [passport["id"]]
 
 
 @pytest.mark.parametrize(
@@ -341,16 +448,20 @@ async def test_new_document_immediately_searchable_by_similar_passage():
     assert hit["highlight"] == "Grant Restricted stock units"
 
 
-async def test_similar_passages_cannot_drop_required_context_from_a_purpose():
-    query = "proof of income 2023"
-    app = make_app(embedder=FakeEmbedder({query: 1}))
-    async with httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://test"
-    ) as api:
-        client = (await api.post("/clients", json=JOHN)).json()
-        for year in ["2023", "2024"]:
-            await add_document(api, client, {"title": f"Tax return {year}", "content": "Filed."})
+@pytest.mark.parametrize("embedder", [FakeEmbedder({"proof of income 2023": 1})])
+async def test_similar_passages_cannot_drop_required_context_from_a_purpose(
+    api, document_channel, embedder
+):
+    # Both tax returns are similar passages (the scripted embedder); only 2023 holds the year.
+    client = (await api.post("/clients", json=JOHN)).json()
+    returns = [
+        await add_document(api, client, {"title": f"Tax return {year}", "content": "Filed."})
+        for year in ["2023", "2024"]
+    ]
+    document_channel.script(
+        "proof of income 2023", found(returns[0], "title", terms=("tax return",))
+    )
 
-        hits = (await api.get("/search", params={"q": query})).json()
+    hits = (await api.get("/search", params={"q": "proof of income 2023"})).json()
 
     assert [hit["document"]["title"] for hit in hits] == ["Tax return 2023"]
