@@ -25,6 +25,7 @@ def make_pool(database_url: str, timeout_s: float = 5.0) -> AsyncConnectionPool:
     return AsyncConnectionPool(
         database_url,
         open=False,
+        check=AsyncConnectionPool.check_connection,
         min_size=1,
         max_size=MAX_CONNECTIONS,
         max_waiting=MAX_WAITING,

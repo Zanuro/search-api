@@ -82,6 +82,9 @@ per client repository and perform the same cascade without yielding.
 ## Search pipeline (D-003, D-005, D-006, D-010, D-011, D-014)
 
 1. Normalise `q` (trim, collapse spaces, length 1–200).
+   For compound document queries, resolve an exact owner name and restrict both document
+   channels to those owners before ranking (D-084). The pool probes each connection on
+   checkout to replace stale sessions (D-087).
 2. Skip the excluded type when `type` is set. Take up to 200 client candidates and up to 120 per document channel; client-only search skips the document channels and the model. The client, keyword and semantic (embed, then nearest) channels run at once, each on its own pooled connection; a failure in one cancels the others (D-066).
 3. Score clients by exact match, substring, trigram similarity and description full-text search.
 4. Expand document terms with the concept map, then retrieve the nearest embedded passages.

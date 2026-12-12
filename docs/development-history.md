@@ -2,6 +2,10 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-056
+
+**2026-12-12 · Recover stale connections on checkout.** After terminating an idle PostgreSQL backend the next GET /health changed from 503 to 200. In a local 200-borrow SELECT 1 sample after 10 warmups, median/p95 were 0.448/0.575 ms without the check and 0.452/0.529 ms with it. These local timings do not estimate Neon network cost.
+
 ## TASK-055
 
 **2026-12-12 · Match common occupation and verb forms.** Matching role nouns against verbs raised [extended](evals/055-extended.md) from 39 to 40/40 and [strict](evals/055-relevance.md) from 18 to 20/20. [Golden](evals/055-golden.md) stayed 18/18 and [held-out](evals/055-heldout.md) stayed 17/17.

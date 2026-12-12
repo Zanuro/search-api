@@ -1696,3 +1696,7 @@ Accepted 2026-12-12 for TASK-054. Use evidence phrases and require real-estate c
 ### D-086 Match common occupation and verb forms
 
 Accepted 2026-12-12 for TASK-055. Try a second full-text query with role verbs for owner, founder and manager. Keep every other word mandatory. Partial word overlap alone could return unrelated businesses. Revisit vocabulary coverage with fresh examples.
+
+### D-087 Recover stale connections on checkout
+
+Accepted 2026-12-12 for TASK-056. Let psycopg validate each connection before use. This costs a round trip, but a shorter idle lifetime cannot detect a server restart. Never replay a statement interrupted after checkout. Revisit if hosted checkout latency becomes material.
