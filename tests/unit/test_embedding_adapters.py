@@ -103,6 +103,7 @@ class FixedDocuments:
 
 def document(similarity: float, title: str) -> DocumentCandidate:
     summary = DocumentSummary(
+        owner_name="Noah Wealthy",
         id=uuid4(),
         client_id=uuid4(),
         title=title,

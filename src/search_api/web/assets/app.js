@@ -192,6 +192,42 @@ function navigation(container, pages, cursor, load) {
   if (cursor) bar.append(button("Next", () => run(() => load([...pages,cursor])), "link"));
   container.append(bar);
 }
+function highlighted(text) {
+  // Only marker pairs have meaning. Everything else, including markup, stays text.
+  const node = el("p","passage");
+  text.split(/<mark>([^<]*)<\/mark>/g).forEach((part,i) =>
+    node.append(i % 2 ? el("mark","",part) : part));
+  return node;
+}
+function explain(hit) {
+  const box = el("details","why",el("summary","","Why this matched"));
+  const fields = hit.matched_fields.map(field =>
+    field[0].toUpperCase()+field.slice(1).replaceAll("_"," ")).join(" · ");
+  if (hit.client) {
+    box.append(el("p","basis",fields));
+    if (hit.matched_fields.includes("description")) {
+      box.append(el("p","passage",hit.client.description));
+    }
+  } else if (hit.matched_terms.length) {
+    box.append(el("p","basis",fields + " · " + hit.matched_terms.join(", ")),
+      highlighted(hit.highlight));
+  } else {
+    box.append(el("p","basis","Similar meaning · closest passage"),
+      el("p","passage",hit.highlight));
+  }
+  box.append(el("small","", "Ranking score " + hit.score.toFixed(2)));
+  return box;
+}
+function resultCard(hit) {
+  const c = hit.client, d = hit.document;
+  const title = c ? fullName(c) : d.title;
+  const blurb = c ? c.email : d.owner_name;
+  const open = () => authorized(() => c ? openClient(c.id) : openDocument(d.id));
+  const card = el("article","hit",row(title,blurb,c ? "user" : "file",open));
+  if (d) card.append(el("p","abstract",d.summary));
+  card.append(explain(hit));
+  return card;
+}
 async function search(q, type, pages = []) {
   const params = new URLSearchParams({q,limit:"5"});
   if (type) params.set("type",type);
@@ -200,15 +236,7 @@ async function search(q, type, pages = []) {
   results.replaceChildren(heading("Results",button("Examples",examples,"link","back")),
     el("p","caption","For “" + q + "”" + (type ? " · " + type + "s" : "")));
   if (!hits.length) results.append(el("p","empty","No matches. Try a name, email domain or document topic."));
-  for (const hit of hits) {
-    const c = hit.client, d = hit.document;
-    const blurb = c ? c.email : d.summary;
-    const title = c ? fullName(c) : d.title;
-    const score = el("span","score",hit.score.toFixed(2));
-    score.title = "Relevance score";
-    results.append(row(title, blurb, c ? "user" : "file", () => authorized(
-      () => c ? openClient(c.id) : openDocument(d.id)),score));
-  }
+  results.append(...hits.map(resultCard));
   navigation(results,pages,cursor,history => search(q,type,history));
 }
 function submitQuery() {

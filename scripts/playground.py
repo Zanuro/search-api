@@ -36,6 +36,8 @@ def searches(page):
     expect(page.get_by_role("alert")).to_contain_text("401")
     key.fill(os.environ["DEMO_LOCAL_KEY"])
     page.locator("#save").click()
+    page.locator("#results summary").first.click()
+    expect(page.locator("#results details").first).to_contain_text("Email")
     page.get_by_text("John Doe", exact=True).first.click()
     expect(page.locator("#detail")).to_contain_text("john.doe@neviswealth.com")
     page.get_by_text("Electricity bill March 2024", exact=True).click()
@@ -266,6 +268,32 @@ def search_by_owner(page):
     expect(results).to_contain_text("Water and gas invoice")
     expect(results).to_contain_text("Bank statement June 2024")
     expect(results).not_to_contain_text("Electricity bill March 2024")
+    water = results.locator("article").filter(has_text="Water and gas invoice")
+    expect(water.locator(".row")).to_contain_text("María García")
+    water.get_by_text("Why this matched").click()
+    expect(water.locator("details")).to_contain_text("gas invoice")
+    expect(water.locator("mark").first).to_be_visible()
+
+
+def snippet_safety(page):
+    # Simulate a literal tag in document content, including a semantic-only snippet.
+    def document(route):
+        import json
+        snippet = "<img src=x> <mark>rent</mark>"
+        hit = {"type":"document", "document":{"title":"Bill","owner_name":"Fictional client",
+               "summary":"Rent"}, "matched_fields":["content"], "score":0.4, "highlight":snippet}
+        route.fulfill(content_type="application/json", body=json.dumps([
+            {**hit, "matched_terms":["rent"]}, {**hit, "matched_terms":[]}
+        ]))
+    page.route("**/search?*", document)
+    page.locator("#query").fill("rent")
+    page.locator("#query").press("Enter")
+    snippets = page.locator("#results .passage")
+    expect(snippets).to_have_count(2)
+    expect(snippets.first).to_have_text("<img src=x> rent")
+    expect(snippets.last).to_have_text("<img src=x> <mark>rent</mark>")
+    expect(page.locator("#results img")).to_have_count(0)
+    page.unroute("**/search?*", document)
 
 
 def edge_cases(page):
@@ -303,6 +331,7 @@ if __name__ == "__main__":
         swagger(page)
         searches(page)
         search_by_owner(page)
+        snippet_safety(page)
         generator_module(page)
         findable(page)
         create_sample(page)

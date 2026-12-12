@@ -128,6 +128,7 @@ def document_candidate(
     terms: tuple[str, ...] = ("cap table",),
 ) -> DocumentCandidate:
     summary = DocumentSummary(
+        owner_name="Noah Wealthy",
         id=uuid4(),
         client_id=uuid4(),
         title=title,

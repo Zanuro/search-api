@@ -12,13 +12,16 @@ from search_api.domain.paging import DocumentPosition
 class InMemoryDocumentRepository:
     def __init__(self, clients: ClientRepository) -> None:
         self._clients = clients
+        self._owners: dict[UUID, str] = {}
         self._chunks: dict[UUID, Chunks] = {}
         self._documents: dict[UUID, Document] = {}
 
     async def add(self, document: Document, chunks: Chunks = ()) -> None:
         """Raises ClientNotFound like the Postgres foreign key to `clients`."""
-        if await self._clients.get(document.client_id) is None:
+        owner = await self._clients.get(document.client_id)
+        if owner is None:
             raise ClientNotFound
+        self._owners[document.id] = f"{owner.first_name} {owner.last_name}"
         self._documents[document.id] = document
         self._chunks[document.id] = chunks
 
@@ -35,7 +38,11 @@ class InMemoryDocumentRepository:
         if self._documents.pop(document_id, None) is None:
             return False
         del self._chunks[document_id]
+        del self._owners[document_id]
         return True
+
+    def owner_name(self, document_id: UUID) -> str:
+        return self._owners[document_id]
 
     def chunks(self, document_id: UUID) -> Chunks:
         return self._chunks[document_id]

@@ -33,6 +33,7 @@ def candidate(
     document: Document, rank: float, *fields: DocumentField, terms: tuple[str, ...] = ()
 ) -> DocumentCandidate:
     summary = DocumentSummary(
+        owner_name="Noah Wealthy",
         id=document.id,
         client_id=document.client_id,
         title=document.title,
@@ -75,6 +76,7 @@ class DocumentCandidateRepositoryContract:
         first, second = await candidates.nearest(query, limit=3)
 
         assert first.document.id == grant.id
+        assert first.document.owner_name == "Noah Wealthy"
         assert first.document.summary == grant.summary
         assert first.rank == pytest.approx(1.0)
         assert first.matched_terms == []
@@ -103,6 +105,7 @@ class DocumentCandidateRepositoryContract:
         found = await candidates.find("cap table", limit=1)
 
         assert [c.document.id for c in found] == [title.id]
+        assert found[0].document.owner_name == "Noah Wealthy"
 
     async def test_equal_ranks_list_the_newest_first(self, candidates, documents, owner):
         payslips = [

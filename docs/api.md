@@ -315,8 +315,8 @@ with no letter or digit returns `[]`.
 English stemming lets `tables` find `table`. Operators (`&`, `|`, `!`, quotes) are plain text.
 Title words carry the most weight, followed by tags and content (D-039). Each field holding
 a query word or matching evidence phrase appears in `matched_fields` as `title`, `content`
-or `tags`. A document hit carries `document` = `{id, client_id, title,
-summary, content_preview, created_at}`. Both search channels reuse the stored summary.
+or `tags`. A document hit carries `document` = `{id, client_id, owner_name, title,
+summary, content_preview, created_at}`. Use `owner_name` for display and `client_id` for identity. Both search channels reuse the stored summary.
 The `content_preview` shows the first 300 characters verbatim. The hit's `highlight`
 shows up to two passages from the title, content and matching tags with the matched words in
 `<mark>…</mark>`. The highlight is plain text, not HTML: escape it before rendering as HTML.
@@ -369,7 +369,7 @@ curl -G --data-urlencode "q=cap table" localhost:8000/search
     "matched_terms": ["cap table"],
     "highlight": "Angel investment <mark>cap</mark> <mark>table</mark> — Capitalization <mark>table</mark> of a seed-stage fintech startup …",
     "document": {"id": "…", "client_id": "…", "title": "Angel investment cap table",
-                 "summary": "Capitalization table of a seed-stage fintech startup showing the client's 4 percent stake after a convertible note conversion.",
+                 "owner_name": "Noah Wealthy", "summary": "Capitalization table of a seed-stage fintech startup showing the client's 4 percent stake after a convertible note conversion.",
                  "content_preview": "Capitalization table of a seed-stage fintech startup …",
                  "created_at": "…"}
   }
@@ -404,7 +404,7 @@ curl -G --data-urlencode "q=address proof" localhost:8000/search
     "matched_terms": ["utility bill", "electricity bill"],
     "highlight": "<mark>Electricity</mark> <mark>bill</mark> March 2024 — Con Edison <mark>electricity</mark> <mark>utility</mark> <mark>bill</mark> for the service <mark>address</mark> …",
     "document": {"id": "…", "client_id": "…", "title": "Electricity bill March 2024",
-                 "summary": "Con Edison electricity utility bill for the service address 12 Main Street, New York, NY. Amount due $84.20 by 20 April 2024. Account holder: John Doe.",
+                 "owner_name": "John Doe", "summary": "Con Edison electricity utility bill for the service address 12 Main Street, New York, NY. Amount due $84.20 by 20 April 2024. Account holder: John Doe.",
                  "content_preview": "Con Edison electricity utility bill for the service address …",
                  "created_at": "…"}
   }
