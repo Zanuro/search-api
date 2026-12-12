@@ -833,8 +833,8 @@ If the hosted demo is slow or down, play `docs/demos/search.mp4` (18 s) and
 The design holds to roughly a million chunks; past that or past 300 ms p95 is the documented
 trigger to revisit (D-024). The steps, in order: (a) move summarisation and embedding off the
 request into a queue so ingest scales independently (D-008 revisit); (b) tune HNSW and partition
-by tenant so each index stays small; (c) run the client, keyword and semantic queries
-concurrently, they are currently sequential (`search/service.py`); (d) add read replicas for
+by tenant so each index stays small; (c) the client, keyword and semantic queries already run
+concurrently (D-066); (d) add read replicas for
 search; (e) if keyword relevance needs BM25 or the corpus is very large, swap the keyword channel
 for an OpenSearch adapter behind the existing port. The ranker and API do not change. Evidence so
 far: 5,018 documents locally at 30.5 ms p95 for `address proof`, a small warm sample only
@@ -991,7 +991,7 @@ the same benefit for the known vocabulary, offline and explainably.
 
 **26. What would you do with more time?**
 In order: a held-out, independently labelled query set with nDCG; multi-tenancy with real auth
-and RLS; concurrent channel queries and a query-embedding cache; async ingest; a cross-encoder
+and RLS; a query-embedding cache; async ingest; a cross-encoder
 reranker on the top 20; rate limiting and observability without PII; offline LLM-assisted growth
 of the concept map. See section 11.
 
@@ -1045,14 +1045,14 @@ multilingual set (es/fr/de/ro queries over the golden documents) were never tune
 |---|---|---|
 | Evaluation | 18 queries, 18 documents; the set informed tuning. No precision labels. One no-match query | D-036, `docs/evals/2026-12-12-scorers.md` |
 | Access control | One shared workspace; every key can read, write and delete everything; no per-user audit | ADR 0006, D-052 |
-| Abuse protection | No rate limiting in the code; only pool limits (10 connections, 40 waiting, then 503) | `db/pool.py`, D-051 |
+| Abuse protection | Per-key request budgets only (D-069); pool limits per process (10 connections, 140 waiting borrowers, then 503) | `db/pool.py`, D-051, D-066 |
 | Cold starts | First semantic search after idle took 7.606 s | `docs/development-history.md` |
 | Keyword relevance | `ts_rank`, not BM25; no field-length normalisation | spike |
 | Concept map | 10 concepts, English, hand-curated; triggers match whole words, so plurals (`identity documents`) miss; narrowing words a document lacks (`employee stock options`) leave it out | D-035, D-072 revisit |
 | Semantic floor | 0.67 tuned to this model and corpus | D-036 |
 | Long documents | can fill several of the 120 nearest-passage slots | ADR 0001, ADR 0009 |
 | Search paging | at most 200 hits for any `type`; any write that changes the window invalidates cursors (422) | ADR 0009, D-062 |
-| Latency path | client, keyword, embedding and vector queries run one after another; each hybrid page re-embeds the query | `search/service.py`, `docs/evals/2026-12-12-search-pages.md` |
+| Latency path | the client, keyword and semantic channels run at once (D-066), but each hybrid page re-embeds the query | `search/service.py`, `docs/evals/2026-12-12-search-pages.md` |
 | Summaries | extractive takes lead sentences and can miss later corrections; Groq input capped at 12,000 chars; a superseded amount can appear first | `docs/evals/2026-12-12-judge.md`, ADR 0003 |
 | LLM tags | can change rankings (pension statement entered `address proof` with tags) | `docs/evals/2026-12-12-search-tags.md` |
 | Ingest | synchronous; upload latency includes up to 5 s of Groq plus embedding; no bulk endpoint | D-008, D-053 |
@@ -1065,8 +1065,8 @@ multilingual set (es/fr/de/ro queries over the golden documents) were never tune
 
 **Quick wins (hours)**
 
-1. Run the client query, keyword query and query embedding concurrently with `asyncio.gather` in
-   `SearchService._ranked_window`; they are independent until fusion.
+1. Done in TASK-045 (D-066): the client, keyword and semantic channels run concurrently in a
+   `TaskGroup`; at 5k clients and 20k documents mixed p50 went from about 34 to 13 ms locally.
 2. Cache query embeddings (small LRU keyed by normalised query) so paging a hybrid search does not
    re-run inference.
 3. `type=client` already skips the model. Consider also skipping the semantic channel for mixed

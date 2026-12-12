@@ -1,11 +1,19 @@
 """Search use case: retrieval channels find candidates, the pure ranker orders them (D-014)."""
 
+import asyncio
 import logging
 from dataclasses import dataclass
 
 from search_api.domain.errors import EmbeddingUnavailable
 from search_api.domain.paging import InvalidCursor, Page, WindowPosition, fit
-from search_api.domain.search import LIMIT_DEFAULT, DocumentCandidate, SearchHit, SearchType
+from search_api.domain.search import (
+    LIMIT_DEFAULT,
+    ClientCandidate,
+    DocumentCandidate,
+    QueryExpansion,
+    SearchHit,
+    SearchType,
+)
 from search_api.embeddings import Embedder
 from search_api.search.candidates import ClientCandidateRepository, DocumentCandidateRepository
 from search_api.search.concept_map import expand
@@ -69,12 +77,11 @@ class SearchService:
         self, query: str, type: SearchType | None
     ) -> tuple[list[SearchHit], bool]:
         """The ranked hits, and whether the semantic channel was unavailable."""
-        clients = [] if type == "document" else await self._clients.find(query, SEARCH_WINDOW)
         if type == "client":  # no document channel, so no embedding call
+            clients = await self._clients.find(query, SEARCH_WINDOW)
             return list(rank_clients(query, clients, SEARCH_WINDOW)), False
         expansions = expand(query)
-        documents = await self._documents.find(query, CANDIDATE_POOL, expansions)
-        semantic = await self._semantic(query)
+        clients, documents, semantic = await self._channels(query, type, expansions)
         nearest = semantic or []
         if any(expansion.context for expansion in expansions):
             # A purpose narrowed by a name/year still requires that lexical context (D-035).
@@ -86,6 +93,27 @@ class SearchService:
             SEARCH_WINDOW,
         )
         return hits, semantic is None
+
+    async def _channels(
+        self, query: str, type: SearchType | None, expansions: list[QueryExpansion]
+    ) -> tuple[list[ClientCandidate], list[DocumentCandidate], list[DocumentCandidate] | None]:
+        """The client, keyword and semantic channels at once, each on its own pooled connection
+        (D-066). A failure cancels the others and is raised as itself, not as a group."""
+        try:
+            async with asyncio.TaskGroup() as group:
+                clients = group.create_task(self._client_candidates(query, type))
+                documents = group.create_task(
+                    self._documents.find(query, CANDIDATE_POOL, expansions)
+                )
+                semantic = group.create_task(self._semantic(query))
+        except ExceptionGroup as failed:
+            raise failed.exceptions[0]  # noqa: B904 - its own __cause__ stays
+        return clients.result(), documents.result(), semantic.result()
+
+    async def _client_candidates(
+        self, query: str, type: SearchType | None
+    ) -> list[ClientCandidate]:
+        return [] if type == "document" else await self._clients.find(query, SEARCH_WINDOW)
 
     async def _semantic(self, query: str) -> list[DocumentCandidate] | None:
         """Passages closest in meaning, or None when the embedding model is unavailable: search

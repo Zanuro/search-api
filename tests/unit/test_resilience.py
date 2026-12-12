@@ -58,7 +58,8 @@ async def test_limits_count_actual_bytes_and_check_auth_first(monkeypatch, keyed
 
 async def test_pool_has_finite_wait_queue():
     pool = make_pool("postgresql://localhost/test")
-    assert 0 < pool.max_waiting <= 100
+    # 0 would mean unlimited; 140 borrowers are 50 searches of three connections (D-066).
+    assert 0 < pool.max_waiting <= 150
 
 
 @pytest.mark.parametrize("raw", [b'{"email":', b'{"first_name":"\\ud800"}', b"\xff"])
