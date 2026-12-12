@@ -68,6 +68,11 @@ class PostgresDocumentRepository:
             row = await (await cursor.execute(_SELECT_BY_ID, (document_id,))).fetchone()
         return None if row is None else Document.model_validate(row)
 
+    async def count(self) -> int:
+        async with pooled_connection(self._pool) as conn:
+            [(total,)] = await (await conn.execute("SELECT count(*) FROM documents")).fetchall()
+        return int(total)
+
     async def list_for_client(
         self, client_id: UUID, limit: int = 20, after: DocumentPosition | None = None
     ) -> list[Document]:

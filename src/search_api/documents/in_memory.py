@@ -43,6 +43,9 @@ class InMemoryDocumentRepository:
     async def get(self, document_id: UUID) -> Document | None:
         return self._documents.get(document_id)
 
+    async def count(self) -> int:
+        return len(self._documents)
+
     async def list_for_client(
         self, client_id: UUID, limit: int = 20, after: DocumentPosition | None = None
     ) -> list[Document]:

@@ -6,6 +6,7 @@ Decisions referenced as D-NNN live in [`decision-log.md`](decision-log.md).
 
 ```
 HTTP (FastAPI, problem+json errors, optional X-API-Key)            web/
+   │   RequestGuard (key, 1 MiB cap) ─► KeyRateLimit ─► RequestCounter ─► Postgres rate_limit_windows
    │
    ├── POST /clients ───────────────► ClientService ──► ClientRepository ─┐
    ├── POST /clients/{id}/documents ► DocumentService                     │
@@ -36,8 +37,10 @@ src/search_api/
   embeddings/          port, fastembed adapter, fake
   summaries/           port, groq adapter, extractive adapter, fake
   db/                  pool, migration runner, database probe (/health)
+  rate_limit/          per-key budgets in fixed windows; counter port + postgres/in-memory (D-069)
   web/                 app factory, routers, problem+json handlers, OpenAPI docs,
-                       auth middleware (X-API-Key once + 1 MiB body cap, D-060)
+                       auth middleware (X-API-Key once + 1 MiB body cap, D-060),
+                       rate limit middleware (after the key is accepted, D-069)
   reindex.py           `make reindex`: rebuild document embeddings
   seed.py              `make seed`: golden dataset → public API (python -m search_api.seed)
 migrations/            NNNN_*.sql
@@ -60,6 +63,9 @@ The runtime image and the Vercel bundle copy only `src/search_api`, so they carr
   summary_source, tags text[], created_at, search_tsv tsvector generated: title A, tags B,
   content C)` + GIN index.
 - `document_chunks(document_id fk, ordinal, text, embedding vector(384))` + HNSW (cosine) index.
+- `rate_limit_windows(key_fingerprint, bucket, window_start, hits)`, primary key on the first
+  three. One upsert per keyed request also deletes that key's older windows for the bucket, so
+  the table holds about two rows per used key (D-069).
 
 ## Deletion (D-052)
 
@@ -90,10 +96,13 @@ per client repository and perform the same cascade without yielding.
 | Embeddings | `Embedder` | fastembed bge-small (in-process ONNX) | scripted unit vectors | document create, search, reindex |
 | Summaries | `Summarizer` | Groq `openai/gpt-oss-20b` (OpenAI-compatible) | scripted | document create (optional) |
 | Database | repositories | psycopg 3 async pool | in-memory | everything |
+| Database | `RequestCounter` | one upsert per keyed request | in-memory | per-key rate limits |
 
 ## Runtime topologies
 
 - **Local / reviewers:** `docker compose up` → `db` (pgvector/pgvector:pg17) + `api` (migrations on
   start, model baked into the image). No keys needed; summaries extractive unless a Groq key is set.
 - **Deployed** on [Vercel with Neon Postgres 18](adr/0005-vercel-neon.md). Data operations
-  require a [reviewer key](adr/0006-reviewer-keys.md). The demo uses extractive summaries.
+  require a [reviewer key](adr/0006-reviewer-keys.md), and each key has a read and a write
+  budget counted in Neon (D-069). At most 500 documents are stored (D-070). The demo uses
+  extractive summaries.

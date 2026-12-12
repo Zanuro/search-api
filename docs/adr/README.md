@@ -35,7 +35,7 @@ What gets easier, what gets harder, what we must watch.
 
 [0005. Deploy on Vercel with Neon Postgres](0005-vercel-neon.md) · accepted
 
-[0006. Require a reviewer key on deployed data operations](0006-reviewer-keys.md) · accepted
+[0006. Require a reviewer key on deployed data operations](0006-reviewer-keys.md) · accepted (per-key request budgets added by D-069)
 
 [0007. Keep records and search indexes in Postgres](0007-postgres-storage.md) · accepted
 

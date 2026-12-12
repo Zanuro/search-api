@@ -14,6 +14,7 @@ from starlette.exceptions import HTTPException
 from search_api.domain.errors import (
     ClientNotFound,
     DatabaseUnavailable,
+    DocumentLimitReached,
     DocumentNotFound,
     DuplicateEmail,
     EmbeddingUnavailable,
@@ -60,6 +61,17 @@ DOCUMENT_NOT_FOUND = Problem(
 )
 DUPLICATE_EMAIL = Problem(
     title="Duplicate email", status=409, detail="A client with this email already exists."
+)
+DOCUMENT_LIMIT = Problem(
+    title="Document limit reached",
+    status=409,
+    detail="This workspace stores at most its configured number of documents. "
+    "Delete one to make room.",
+)
+RATE_LIMITED = Problem(  # `detail` names the budget and the wait; this is the documented example.
+    title="Too many requests",
+    status=429,
+    detail="This API key has used its read budget for this minute. Retry in 42 s.",
 )
 DATABASE_UNAVAILABLE = Problem(
     title="Service unavailable",
@@ -138,6 +150,10 @@ async def _client_not_found_problem(_: Request, __: Exception) -> JSONResponse:
     return problem_response(CLIENT_NOT_FOUND)
 
 
+async def _document_limit_problem(_: Request, __: Exception) -> JSONResponse:
+    return problem_response(DOCUMENT_LIMIT)
+
+
 async def _document_not_found_problem(_: Request, __: Exception) -> JSONResponse:
     return problem_response(DOCUMENT_NOT_FOUND)
 
@@ -172,6 +188,7 @@ def install_problem_handlers(app: FastAPI) -> None:
     app.add_exception_handler(DuplicateEmail, _duplicate_email_problem)
     app.add_exception_handler(ClientNotFound, _client_not_found_problem)
     app.add_exception_handler(DocumentNotFound, _document_not_found_problem)
+    app.add_exception_handler(DocumentLimitReached, _document_limit_problem)
     # `Exception` is served by Starlette's outermost middleware: it answers with this handler's
     # response, then re-raises so the server logs it too.
     app.add_exception_handler(Exception, _unexpected_error_problem)

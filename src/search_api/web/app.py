@@ -13,6 +13,7 @@ from search_api import __version__
 from search_api.clients.service import ClientService
 from search_api.db.health import DatabaseProbe
 from search_api.documents.service import DocumentService
+from search_api.rate_limit import RateLimiter
 from search_api.search.service import SearchService
 from search_api.web.auth import RequestGuard
 from search_api.web.clients import build_clients_router
@@ -20,6 +21,7 @@ from search_api.web.documents import build_documents_router
 from search_api.web.health import build_health_router
 from search_api.web.openapi import API_DESCRIPTION, API_TITLE, TAGS, install_openapi
 from search_api.web.problems import install_problem_handlers
+from search_api.web.rate_limit import KeyRateLimit
 from search_api.web.search import build_search_router
 
 Lifespan = Callable[[FastAPI], AbstractAsyncContextManager[None]]
@@ -32,6 +34,7 @@ def create_app(
     database_probe: DatabaseProbe,
     lifespan: Lifespan | None = None,
     api_keys: tuple[SecretStr, ...] = (),
+    rate_limiter: RateLimiter | None = None,
 ) -> FastAPI:
     app = FastAPI(
         title=API_TITLE,
@@ -71,6 +74,8 @@ def create_app(
 
     app.mount("/playground", StaticFiles(directory=web / "assets"), name="playground")
     install_problem_handlers(app)
+    if rate_limiter:  # Added first, so it runs inside RequestGuard, after the key is accepted.
+        app.add_middleware(KeyRateLimit, limiter=rate_limiter)
     app.add_middleware(RequestGuard, api_keys=api_keys)
     app.include_router(build_clients_router(client_service, api_keys))
     app.include_router(build_documents_router(document_service, api_keys))
