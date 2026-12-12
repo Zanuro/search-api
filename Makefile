@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down seed reindex serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration test-live test-e2e test-e2e-local test-playground record-demos deploy eval eval-scorers eval-holdout eval-judge docker-test next-task run-tasks
+.PHONY: help setup up down seed reindex serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration test-live test-e2e test-e2e-local test-playground record-demos deploy eval eval-embeddings eval-scorers eval-holdout eval-judge docker-test next-task run-tasks
 
 PY_PATHS := src api tests evals
 TEST_DB_PORT ?= 55433
@@ -83,6 +83,12 @@ eval: ## Search quality on a fresh throwaway Postgres → docs/evals/<date>-sear
 	docker compose --profile eval rm -sfv evaldb >/dev/null
 	SEARCH_API_EVAL_DB_PORT=$(EVAL_DB_PORT) docker compose --profile eval up -d --wait evaldb
 	SEARCH_API_USE_FAKE_EMBEDDINGS=false uv run python -m evals $(if $(filter 1,$(EVAL_WITH_TAGS)),--with-tags) --database-url $(EVAL_DATABASE_URL) --dataset "$(EVAL_DATASET)" --label "$(EVAL_LABEL)" --out-dir "$(EVAL_OUT_DIR)"; \
+		status=$$?; docker compose --profile eval rm -sfv evaldb >/dev/null; exit $$status
+
+eval-embeddings: ## Opt in: compare embedding models on fresh eval databases → docs/evals/<date>-embeddings.{md,json} (EMBED_MODELS=a,b; models cached in ~/.cache/fastembed)
+	docker compose --profile eval rm -sfv evaldb >/dev/null
+	SEARCH_API_EVAL_DB_PORT=$(EVAL_DB_PORT) docker compose --profile eval up -d --wait evaldb
+	uv run python -m evals.embeddings --admin-url $(EVAL_DATABASE_URL) --out-dir "$(EVAL_OUT_DIR)" $(if $(EMBED_MODELS),--models "$(EMBED_MODELS)"); \
 		status=$$?; docker compose --profile eval rm -sfv evaldb >/dev/null; exit $$status
 
 eval-scorers: ## Score extractive output or replay EVAL_REPORT=<saved JSON> locally

@@ -1077,3 +1077,77 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
 - Revisit if: something starts rendering links as anchors (then validate or sanitise the scheme
   on output, e.g. allow only `http(s)` hrefs), an update endpoint needs to tell "clear" from
   "unchanged" (`null` vs omitted), or the hosted data should be backfilled (alternative 2).
+
+### D-073 Keep `BAAI/bge-small-en-v1.5`; with a multilingual requirement, switch to int8 `multilingual-e5-small`
+
+- Date: 2026-12-12 · Status: accepted (keep) · Source: spike (TASK-049,
+  [embedding benchmark](evals/2026-12-12-embeddings.md)) · Confirms D-004, D-036 and D-041 (no
+  supersession) · Refines D-021
+- Decision: production keeps fastembed's quantized `BAAI/bge-small-en-v1.5`, with no query
+  instruction and the 0.67 floor. If advisors need non-English queries or documents, the
+  candidate is `multilingual-e5-small` in its int8 ONNX export (`Xenova/multilingual-e5-small`,
+  `query: `/`passage: ` prefixes, floor about 0.80, still 384 dimensions). The owner decides
+  whether to adopt it. Nothing in production changed.
+- Why: 21 configurations of 19 models ran through the production pipeline on a fresh database
+  each. Every model was scored at its own best golden floor. Baseline: golden 18/18 (recall@5
+  1.00, MRR 0.97, client top-1 1.00), held-out MRR 0.84 (15/17), multilingual MRR 0.32 (14/32),
+  no negative false positives. 67 MB of model files, a 266 MB Vercel bundle, 2.5 ms per query,
+  11.5 ms per chunk and 363 MB peak RSS. No English model that fits Vercel cleared the bar of
+  "same golden passes, no new false positives, +0.10 held-out MRR". `all-MiniLM-L6-v2` (0.91)
+  gains one held-out query, which is noise at this size. `jina-v2-base-en` (0.91) and `gte-base`
+  (0.94) do not fit Vercel (747 and 635 MB) and add 4 and 3 multilingual false positives. Arctic xs/s/m, nomic v1.5 and potion tie or
+  lose. The documented BGE query instruction made no English difference and lowered multilingual
+  MRR from 0.32 to 0.27. Multilingual: the int8 e5-small gives multilingual MRR 0.63 (25/32) with
+  golden 18/18 and held-out MRR 0.94. It fits Vercel (334 MB bundle, 1.7 ms per query, 0.42 s cold
+  load, 736 MB peak RSS) and keeps the `vector(384)` column. `multilingual-e5-large` scores 0.66,
+  but its model files are 2.25 GB. The fp32 e5-small is 487 MB. `paraphrase-multilingual-MiniLM`
+  reaches 0.61 but scores 0.33 on Romanian.
+- Caveats: e5-small's best golden floor is a single point (0.80 passes 18, 0.75 passes 16
+  and 0.85 passes 17). At 0.67 it lets `quantum chromodynamics` through. Its golden client top-1 is
+  0.86: once the semantic channel agrees with the lexical one, `vineyard` ranks the sale
+  agreement above Sofia Rossi's description (the D-036 ceiling case). It adds one multilingual
+  false positive. fastembed 0.9.1 does not list e5-small, so production would need the same
+  `add_custom_model` registration the benchmark uses. FTS and the concept map stay English-only
+  (D-021). German is e5's weakest language (MRR 0.50 small, 0.33 large); only `paraphrase-multilingual-MiniLM` reaches 0.83 there. The datasets are small (17 to
+  32 queries), and the golden set tuned the floors.
+- Alternatives: (1) Switch to `bge-base` or `gte-base` for English. After floor tuning,
+  bge-base gains only 0.04 held-out MRR. gte-base gains 0.10 but adds 3 multilingual false
+  positives and does not fit Vercel. Both use about 3.4 times the ingest CPU per chunk and need a
+  768 column, and bge-base nearly fills the bundle (417 MB). (2) Switch to e5-small
+  now. That is a better multilingual and held-out result, but it is not asked for. It brings a
+  brittle floor, the client top-1 regression above and a custom model registration. (3) Switch
+  to `multilingual-e5-large`. It is the best multilingual result, but too big for Vercel (2.45 GB
+  bundle, 1.7 GB RSS, 36 ms per query).
+- Revisit if: a multilingual requirement arrives (follow the report's migration sketch:
+  same column, `make reindex`, floor re-tune, plus a `simple` FTS configuration). Also revisit
+  when fastembed lists e5-small natively, held-out queries grow and bge-small falls behind by
+  more than about two queries, or Vercel's bundle limit changes.
+
+### D-074 Embedding benchmark: one worker process and fresh databases per model, floor moved by composition
+
+- Date: 2026-12-12 · Status: accepted · Source: rec (TASK-049) · Refines D-034, D-059
+- Decision: `make eval-embeddings` plans candidates from the pinned fastembed's
+  `list_supported_models()` (`evals/embeddings/candidates.py`). Every model that is not run has a
+  recorded reason, and a unit test fails on unclassified newcomers. Each model runs in its own
+  worker process, loaded offline after a separate download step, against one fresh database per
+  dataset. Those databases are migrated in memory with the model's `vector(N)` (exactly one
+  `vector(384)` must exist, at most 2000 dimensions for HNSW). The worker composes the production
+  services with two eval adapters: `PrefixedEmbedder` (prefixes, query cache, timings) and
+  `FlooredDocuments`. `FlooredDocuments` shifts every semantic similarity by `0.67 − floor`, so the
+  unchanged ranker's 0.67 filter acts as the swept floor while order and RRF ties stay the same.
+  The floor is swept from 0.30 to 0.90 on golden only. The pick is most passes, then fewest false
+  positives, then MRR, then recall, and an even plateau takes the higher middle floor.
+- Why: a process per model makes peak RSS and cold load that model's own. Fresh databases keep
+  one model's vectors out of another's results. The similarity shift tests any floor without
+  making `SEMANTIC_FLOOR` configurable in production code that another task owns. Tuning only on
+  golden keeps the held-out and multilingual numbers honest.
+- Alternatives: (1) a floor parameter on `rank_documents`/`SearchService`. That is a production
+  change for an eval-only need. (2) One process for all models. ru_maxrss is a high-water mark,
+  so every model after the largest would report its RSS. (3) A parameterised migration in
+  `migrations/`. That changes the production schema files for an experiment. (4) Run only what
+  fastembed lists. That leaves out the owner's `multilingual-e5-small`, so the benchmark registers
+  it explicitly and labels it `custom`.
+- Revisit if: the ranker's floor logic changes, since the shift relies on a single `>=` threshold
+  over the rank. Also revisit if fastembed adds query/passage prefixes itself (they would double
+  up), or if a model with more than 2000 dimensions becomes a candidate (it would need
+  `halfvec` or no HNSW).

@@ -15,6 +15,10 @@ from search_api.seed import SeedError, seed
 _HITS: Final = TypeAdapter(list[SearchHit])
 
 
+# Fixture key of every seeded client and document, by result type and database id.
+type FixtureKeys = dict[tuple[str, UUID], str]
+
+
 async def run_eval(
     api: httpx.AsyncClient, dataset: EvalDataset, *, with_tags: bool = False
 ) -> list[QueryResult]:
@@ -22,7 +26,14 @@ async def run_eval(
 
     Raises EvalError when the database already holds a golden client or the API fails.
     """
-    keys = await _seed(api, dataset, with_tags)
+    keys = await seed_fixtures(api, dataset, with_tags=with_tags)
+    return await score_queries(api, dataset, keys)
+
+
+async def score_queries(
+    api: httpx.AsyncClient, dataset: EvalDataset, keys: FixtureKeys
+) -> list[QueryResult]:
+    """Every query of `dataset` through `GET /search`, scored by fixture key, in order."""
     results = []
     for query in dataset.queries:
         hits = await _search(api, query)
@@ -36,10 +47,10 @@ async def run_eval(
     return results
 
 
-async def _seed(
-    api: httpx.AsyncClient, dataset: EvalDataset, with_tags: bool
-) -> dict[tuple[str, UUID], str]:
-    """Fixture key of every seeded client and document, by database id."""
+async def seed_fixtures(
+    api: httpx.AsyncClient, dataset: EvalDataset, *, with_tags: bool = False
+) -> FixtureKeys:
+    """Seeds `dataset` into an empty database behind `api`. Raises EvalError as `run_eval`."""
     try:
         report = await seed(api, dataset, require_fresh=True)
     except SeedError as exc:
