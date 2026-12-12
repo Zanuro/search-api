@@ -74,22 +74,55 @@ Content-Type: application/problem+json
 {"type":"about:blank","title":"Unauthorized","status":401,"detail":"Missing or invalid X-API-Key."}
 ```
 
+### Rate limits and the document cap
+
+With keys configured, each key has two budgets in fixed windows aligned to the clock
+([D-069](decision-log.md#d-069-each-reviewer-key-has-a-request-budget-counted-in-postgres)).
+`GET` requests (reads and searches) spend the read budget; `POST` and `DELETE` spend the write
+budget. Every app instance counts in the same Postgres table, so the budgets hold across
+serverless instances. Public paths are not counted, and keyless local servers have no budget.
+
+| Setting | Default | Budget |
+|---|---|---|
+| `SEARCH_API_READS_PER_MINUTE` | `60` | `GET` requests per key per clock minute |
+| `SEARCH_API_WRITES_PER_HOUR` | `30` | `POST`/`DELETE` requests per key per clock hour |
+| `SEARCH_API_MAX_DOCUMENTS` | `500` | Documents stored in the whole workspace, keys or not |
+
+The request over a budget gets a `429` before the route runs, and nothing is stored. `Retry-After`
+and `detail` give the seconds until the window ends. Every request counts, including rejected
+ones such as a `422`.
+
+```http
+HTTP/1.1 429 Too Many Requests
+Retry-After: 42
+Content-Type: application/problem+json
+
+{"type":"about:blank","title":"Too many requests","status":429,
+ "detail":"This API key has used its read budget for this minute. Retry in 42 s."}
+```
+
+An upload when the workspace already holds `SEARCH_API_MAX_DOCUMENTS` documents is a `409`
+`Document limit reached`; deleting a document makes room
+([D-070](decision-log.md#d-070-a-full-document-store-answers-409-before-any-model-work)). The
+check runs before any summary or embedding work. Two uploads at the same moment can both pass a
+nearly full store, so the cap can be exceeded by the uploads in flight.
+
 ## Endpoints
 
-The table includes `401` responses for all eight operations protected by the
+The table includes `401` and `429` responses for all eight operations protected by the
 `ApiKey` security scheme. Local servers with authentication disabled omit them.
 
 | Method | Path | Success | Errors |
 |---|---|---|---|
-| `POST` | `/clients` | `201` Client, `Location: /clients/{id}` | `400`, `401`, `409`, `413`, `422`, `503`, `500` |
-| `GET` | `/clients/{client_id}` | `200` Client | `401`, `404`, `503`, `500` |
-| `POST` | `/clients/{client_id}/documents` | `201` Document, `Location: /documents/{id}` | `400`, `401`, `404`, `413`, `422`, `503`, `500` |
-| `GET` | `/clients/{client_id}/documents` | `200` Document[] (newest first) | `401`, `404`, `422`, `503`, `500` |
-| `GET` | `/documents/{document_id}` | `200` Document | `401`, `404`, `503`, `500` |
-| `DELETE` | `/documents/{document_id}` | `204` empty body | `401`, `404`, `503`, `500` |
-| `DELETE` | `/clients/{client_id}` | `204` empty body | `401`, `404`, `503`, `500` |
+| `POST` | `/clients` | `201` Client, `Location: /clients/{id}` | `400`, `401`, `409`, `413`, `422`, `429`, `503`, `500` |
+| `GET` | `/clients/{client_id}` | `200` Client | `401`, `404`, `429`, `503`, `500` |
+| `POST` | `/clients/{client_id}/documents` | `201` Document, `Location: /documents/{id}` | `400`, `401`, `404`, `409`, `413`, `422`, `429`, `503`, `500` |
+| `GET` | `/clients/{client_id}/documents` | `200` Document[] (newest first) | `401`, `404`, `422`, `429`, `503`, `500` |
+| `GET` | `/documents/{document_id}` | `200` Document | `401`, `404`, `429`, `503`, `500` |
+| `DELETE` | `/documents/{document_id}` | `204` empty body | `401`, `404`, `429`, `503`, `500` |
+| `DELETE` | `/clients/{client_id}` | `204` empty body | `401`, `404`, `429`, `503`, `500` |
 | `GET` | `/health` | `200` `{"status":"ok","database":"ok"}` | `503`, `500` |
-| `GET` | `/search?q=&type=&limit=` | `200` Hit[] (best first, `[]` when none) | `401`, `422`, `503`, `500` |
+| `GET` | `/search?q=&type=&limit=` | `200` Hit[] (best first, `[]` when none) | `401`, `422`, `429`, `503`, `500` |
 
 An unknown path is a `404` problem; a wrong method a `405` problem with an `Allow` header.
 
@@ -164,6 +197,8 @@ Tags are suggestions. Verify the original before accepting a document as evidenc
 A timeout, request failure or invalid summary or tag still returns 201 with the extractive
 summary. Extractive summaries always have `tags: []`.
 An unknown or malformed `client_id` returns `404 Client not found` before any call to Groq.
+A full workspace returns `409 Document limit reached`, also before any call to Groq or the
+embedding model (see [the document cap](#rate-limits-and-the-document-cap)).
 
 ```bash
 CLIENT_ID=$(curl -s --json '{"first_name":"Ada","last_name":"Lovelace","email":"ada@example.org"}' \
@@ -361,11 +396,12 @@ Every error is an RFC 9457 problem with `Content-Type: application/problem+json`
 | `401` | `Unauthorized` | Missing or invalid API key when [authentication](#authentication) is enabled |
 | `404` | `Client not found` / `Document not found` / `Not Found` | Unknown or malformed id; unknown path |
 | `405` | `Method Not Allowed` | Wrong method (`Allow` header lists the right ones) |
-| `409` | `Duplicate email` | `POST /clients` with an email that exists, ignoring case |
+| `409` | `Duplicate email` / `Document limit reached` | `POST /clients` with an email that exists, ignoring case; a document upload when the workspace is [full](#rate-limits-and-the-document-cap) |
 | `413` | `Request Entity Too Large` | JSON body exceeds 1 MiB |
 | `422` | `Invalid request` | Missing/invalid fields, unparseable JSON, or a non-JSON content type |
+| `429` | `Too many requests` | The key's [read or write budget](#rate-limits-and-the-document-cap) is spent; `Retry-After` gives the seconds to wait |
 | `500` | `Internal server error` | Anything unexpected, including a SQL, schema or data error in the database (logged server-side with its type; generic body) |
-| `503` | `Service unavailable` | Database connection lost, refused or timed out, or the embedding model failed during document creation or search. Client-only search skips embeddings. |
+| `503` | `Service unavailable` | Database connection lost, refused or timed out (including during the rate limit check), or the embedding model failed during document creation or search. Client-only search skips embeddings. |
 
 `422` lists every bad field at once. `field` is a dotted path into the body (`social_links.0`), or
 `body` when the body as a whole is unusable:

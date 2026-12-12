@@ -21,6 +21,11 @@ class Settings(BaseSettings):
     # Database test lane: real Postgres with deterministic vectors.
     use_fake_embeddings: bool = False
     api_keys: Annotated[tuple[SecretStr, ...], NoDecode] = ()
+    # Per-key budgets in fixed windows, only when keys are configured (D-069).
+    reads_per_minute: int = Field(default=60, gt=0)
+    writes_per_hour: int = Field(default=30, gt=0)
+    # Uploads beyond this many stored documents get a 409 (D-070), with or without keys.
+    max_documents: int = Field(default=500, gt=0)
     groq_api_key: SecretStr = SecretStr("")
     summary_model: str = Field(default="openai/gpt-oss-20b", pattern=r"^\S+$")
     summary_timeout_s: float = Field(default=5.0, gt=0, allow_inf_nan=False)

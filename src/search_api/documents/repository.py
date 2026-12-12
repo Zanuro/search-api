@@ -22,6 +22,10 @@ class DocumentRepository(Protocol):
 
     async def get(self, document_id: UUID) -> Document | None: ...
 
+    async def count(self) -> int:
+        """How many documents are stored, across every client."""
+        ...
+
     async def list_for_client(
         self, client_id: UUID, limit: int = 20, after: DocumentPosition | None = None
     ) -> list[Document]:

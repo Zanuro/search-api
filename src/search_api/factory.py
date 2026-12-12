@@ -23,6 +23,9 @@ from search_api.documents.service import DocumentService, reindex
 from search_api.embeddings import Embedder
 from search_api.embeddings.fake import FakeEmbedder
 from search_api.embeddings.fastembed import FastEmbedder, load_model
+from search_api.rate_limit import RateLimiter, RequestCounter
+from search_api.rate_limit.in_memory import InMemoryRequestCounter
+from search_api.rate_limit.postgres import PostgresRequestCounter
 from search_api.search.in_memory import InMemoryClientCandidates
 from search_api.search.in_memory_documents import InMemoryDocumentCandidates
 from search_api.search.postgres import PostgresClientCandidates
@@ -41,6 +44,10 @@ def make_embedder(settings: Settings, *, model_dir: Path | None = None) -> Embed
     return FastEmbedder(partial(load_model, model_dir))
 
 
+def make_rate_limiter(settings: Settings, counter: RequestCounter) -> RateLimiter:
+    return RateLimiter(counter, settings.reads_per_minute, settings.writes_per_hour)
+
+
 def build_app(settings: Settings, *, model_dir: Path | None = None) -> FastAPI:
     embedder = make_embedder(settings, model_dir=model_dir)
     if settings.use_fakes:
@@ -49,7 +56,13 @@ def build_app(settings: Settings, *, model_dir: Path | None = None) -> FastAPI:
         client_service = ClientService(client_repository)
         return create_app(
             client_service,
-            DocumentService(document_repository, client_service, embedder, ExtractiveSummarizer()),
+            DocumentService(
+                document_repository,
+                client_service,
+                embedder,
+                ExtractiveSummarizer(),
+                max_documents=settings.max_documents,
+            ),
             SearchService(
                 InMemoryClientCandidates(client_repository),
                 InMemoryDocumentCandidates(document_repository),
@@ -57,6 +70,7 @@ def build_app(settings: Settings, *, model_dir: Path | None = None) -> FastAPI:
             ),
             InMemoryDatabaseProbe(),
             api_keys=settings.api_keys,
+            rate_limiter=make_rate_limiter(settings, InMemoryRequestCounter()),
         )
     pool = make_pool(settings.database_url.get_secret_value(), settings.database_timeout_s)
     client_service = ClientService(PostgresClientRepository(pool))
@@ -69,11 +83,18 @@ def build_app(settings: Settings, *, model_dir: Path | None = None) -> FastAPI:
         summarizer = FallbackSummarizer(primary, summarizer, settings.summary_timeout_s)
     return create_app(
         client_service,
-        DocumentService(PostgresDocumentRepository(pool), client_service, embedder, summarizer),
+        DocumentService(
+            PostgresDocumentRepository(pool),
+            client_service,
+            embedder,
+            summarizer,
+            max_documents=settings.max_documents,
+        ),
         SearchService(PostgresClientCandidates(pool), PostgresDocumentCandidates(pool), embedder),
         PostgresDatabaseProbe(pool),
         lifespan=_lifespan(pool, http),
         api_keys=settings.api_keys,
+        rate_limiter=make_rate_limiter(settings, PostgresRequestCounter(pool)),
     )
 
 

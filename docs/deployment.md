@@ -10,7 +10,9 @@ Open [Swagger UI](https://nevis-search-api.vercel.app/docs), click **Authorize**
 and paste the key supplied privately. Open **GET /search**, choose **Try it out**,
 set `q` to `NevisWealth` or `address proof` and click **Execute**. Each key allows
 reads and writes across this shared workspace. Starting in 0.3 every key can
-permanently delete clients and documents. Use fictional data only.
+permanently delete clients and documents. Use fictional data only. Each key may
+send 60 reads a minute and 30 writes an hour; the next request gets `429` with
+`Retry-After` ([limits](api.md#rate-limits-and-the-document-cap)).
 
 For read-only checks, set `SEARCH_API_LIVE_URL=https://nevis-search-api.vercel.app`
 and `SEARCH_API_LIVE_KEY` in your environment or ignored local `.env`. Run
@@ -23,6 +25,14 @@ The eight checks cover public database readiness, Swagger with the header scheme
 separate 401 challenges for missing and invalid keys, both assignment examples,
 semantic search and an unrelated query. A clean demo returns no results for
 `quantum chromodynamics`. Check for added data before assuming a ranking failure.
+
+Each key's [request budget](api.md#rate-limits-and-the-document-cap) applies to
+these runs; requests answered `401` and public paths are not counted. Measured on a
+local stack, `make test-live` spends 6 reads. A hosted `make test-e2e` spends 42
+reads and 7 writes (its rejected POSTs). Both commands fit in one minute's read
+budget, and four e2e runs fit in an hour's write budget. A reviewer clicking through
+Swagger with the same key in that minute shares the budget. The disposable stacks
+raise both budgets.
 
 The suite starts with two searches for `employee shares vesting`. Both must find
 the seeded RSU grant in the first three results with no keyword match. The
@@ -87,6 +97,20 @@ PY
    startup without both. Local and Compose auth remains optional. Leave
    `SEARCH_API_GROQ_API_KEY` unset for this deployment to keep summaries extractive.
    Setting it would send document text to Groq for new uploads.
+   The abuse limits below have safe defaults in code, so they need no variable unless
+   the owner wants other values. Each is a positive integer.
+
+| Production variable | Default | Effect |
+|---|---|---|
+| `SEARCH_API_READS_PER_MINUTE` | `60` | `GET` requests per key per clock minute, counted in Neon (D-069) |
+| `SEARCH_API_WRITES_PER_HOUR` | `30` | `POST`/`DELETE` requests per key per clock hour, counted in Neon (D-069) |
+| `SEARCH_API_MAX_DOCUMENTS` | `500` | Stored documents before uploads get `409` (D-070) |
+
+   The counts live in the `rate_limit_windows` table (migration `0010`), keyed by the
+   SHA-256 fingerprint of each key, never the key. A key over its budget gets `429`
+   and `Retry-After`; nothing reaches the route. If Neon is unreachable during the
+   check the request gets `503`, never a free pass. A key removed from
+   `SEARCH_API_API_KEYS` leaves at most two small rows behind.
 4. Install Git, Bash, Make, uv, Python 3.12, `jq`, `shasum` and the Vercel CLI
    (tested with 50.17.1). Authenticate using `vercel login` and run `make setup`.
    Export the following variables from a secure shell or secret manager.
@@ -109,7 +133,13 @@ exports locked runtime requirements and stages the pinned model from fastembed's
 cache or Hugging Face. It checks all five SHA-256 digests before touching Neon.
 `make migrate` applies pending SQL, then `make seed` with `SEED_MODEL_DIR` set to
 the staged snapshot runs the API in process with real embeddings and local
-summaries. Plain `make seed` still targets Compose.
+summaries. Plain `make seed` still targets Compose. The in-process app takes its
+settings from the release shell. The release variables above do not include
+`SEARCH_API_API_KEYS`, so it runs keyless and spends no request budget. If the shell
+or an ignored `.env` sets keys, the seed spends the first key's write budget in Neon:
+26 of the 30 writes an hour on an empty database, and 8 per rerun, because each
+client is posted once and answered `409`. The seed then stops with `429` after about
+three releases in one clock hour.
 
 Run one seed or release at a time. An interruption can leave committed migrations
 and fixtures. After fixing the failed step, rerun the same command. Both seed paths
@@ -203,7 +233,7 @@ runs the production deploy script or changes DNS. The project is removed on exit
 
 | Stage | Expected evidence |
 |---|---|
-| Conflict in a changed copy of the input | `r1` still active, last migration `0009_search_tags`, 2 fixture clients and 3 documents committed |
+| Conflict in a changed copy of the input | `r1` still active, last migration `0010_rate_limit_windows`, 2 fixture clients and 3 documents committed |
 | Retry with original data | Creates 6 clients and 15 documents. Repeat creates zero, verifies all 8 and 18 |
 | Alias moves to `r2` | First semantic check gets 401 with the current key. Probes identify an unintended key on `r2` and the retired key on `r1` |
 | Recovery checks | Refuse `r1` and separately simulate a candidate declaring only migrations through `0008`. Both leave `r2` active |

@@ -11,7 +11,7 @@ from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from search_api.web.openapi import problem_responses
-from search_api.web.problems import BODY_TOO_LARGE, Problem, problem_response
+from search_api.web.problems import BODY_TOO_LARGE, RATE_LIMITED, Problem, problem_response
 
 logger = logging.getLogger(__name__)
 MAX_BODY_BYTES = 1_048_576
@@ -70,11 +70,14 @@ def _capped(receive: Receive) -> Receive:
 
 
 def data_router(tag: str, api_keys: tuple[SecretStr, ...]) -> APIRouter:
-    """Lists the key in `/openapi.json` for Swagger's Authorize. `RequestGuard` checks it."""
+    """Lists the key and its budget in `/openapi.json` for Swagger's Authorize.
+
+    `RequestGuard` checks the key and `KeyRateLimit` the budget."""
     if not api_keys:
         return APIRouter(tags=[tag])
-    responses = problem_responses(_UNAUTHORIZED)
+    responses = problem_responses(_UNAUTHORIZED, RATE_LIMITED)
     responses[401]["headers"] = {
         "WWW-Authenticate": {"schema": {"type": "string", "example": "ApiKey"}}
     }
+    responses[429]["headers"] = {"Retry-After": {"schema": {"type": "integer", "example": 42}}}
     return APIRouter(tags=[tag], dependencies=[Security(_SCHEME)], responses=responses)

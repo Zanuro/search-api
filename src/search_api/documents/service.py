@@ -7,7 +7,7 @@ from search_api.clients.service import ClientService
 from search_api.documents.chunker import chunk
 from search_api.documents.repository import Chunks, DocumentIndex, DocumentRepository
 from search_api.domain.documents import Document, DocumentCreate
-from search_api.domain.errors import DocumentNotFound
+from search_api.domain.errors import DocumentLimitReached, DocumentNotFound
 from search_api.domain.paging import DocumentPosition, Page, fit
 from search_api.embeddings import Embedder
 from search_api.summaries import Summarizer
@@ -26,15 +26,21 @@ class DocumentService:
         clients: ClientService,
         embedder: Embedder,
         summarizer: Summarizer,
+        *,
+        max_documents: int,
     ) -> None:
         self._repository = repository
         self._clients = clients
         self._embedder = embedder
         self._summarizer = summarizer
+        self._max_documents = max_documents
 
     async def create(self, client_id: str, new_document: DocumentCreate) -> Document:
-        """Raises ClientNotFound for a malformed or unknown client id."""
+        """Raises ClientNotFound for a malformed or unknown client id, DocumentLimitReached when
+        the store is full. Both are checked before any summary or embedding work."""
         client = await self._clients.get(client_id)
+        if await self._repository.count() >= self._max_documents:
+            raise DocumentLimitReached
         result = await self._summarizer.summarize(new_document.content)
         document = Document(
             summary=result.summary,

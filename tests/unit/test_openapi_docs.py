@@ -18,7 +18,7 @@ EXPECTED_ERRORS = {
     ("delete", "/documents/{document_id}"): {"404", "500", "503"},
     ("post", "/clients"): {"409", "400", "413", "422", "500", "503"},
     ("get", "/clients/{client_id}"): {"404", "500", "503"},
-    ("post", "/clients/{client_id}/documents"): {"404", "400", "413", "422", "500", "503"},
+    ("post", "/clients/{client_id}/documents"): {"404", "409", "400", "413", "422", "500", "503"},
     ("get", "/clients/{client_id}/documents"): {"404", "422", "500", "503"},
     ("get", "/documents/{document_id}"): {"404", "500", "503"},
     ("get", "/health"): {"500", "503"},

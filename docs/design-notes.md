@@ -331,3 +331,18 @@ Positive and negative controls use the same schema as candidates. Each dimension
 2 on the positive case and 0 on the negative case. Check exact case coverage before matching
 returned scores by number. Keep both controls out of the arithmetic means. Extractive
 summaries have no tag dimension even though the generation controls test tag grading.
+
+## TASK-040 — Scripted search Fakes (D-063)
+
+- **Supersedes "Matching lives twice, one contract" (TASK-006) and "Fake gaps" (TASK-007).** The
+  search Fakes no longer measure `MatchSignals`; the client Fake's substring fallback only reuses
+  `to_candidate` so the tier rules stay in one place.
+- **`script()` takes precedence; everything else is a substring match.** Unit tests that only need
+  "the obvious row is found" (auth, paging, delete, seed) keep using the fallback through fakes
+  mode; tests about search results script their candidates, usually from the JSON the API
+  returned at create (`Client.model_validate(body)`), because a candidate needs the stored id.
+- **The `script` hook lives on the contract class.** Postgres's override does nothing, so the
+  shared ordering tests read the same in both lanes. The unit override asserts the adapter is the
+  Fake, which keeps `ty` happy about the Protocol-typed parameter.
+- **Fakes-mode highlights are plain text** (title and content, cut at 300 characters); `<mark>`
+  snippets come from `ts_headline` only.
