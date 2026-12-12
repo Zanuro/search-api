@@ -17,13 +17,22 @@ class ClientService:
         await self._repository.add(client)
         return client
 
+    async def delete(self, client_id: str) -> None:
+        # UUID() accepts stray hyphens. Only delete by the canonical id we return.
+        key = _parse_id(client_id)
+        if str(key) != client_id.lower() or not await self._repository.delete(key):
+            raise ClientNotFound
+
     async def get(self, client_id: str) -> Client:
         """The client with this id. A malformed id is just an id no client has: ClientNotFound."""
-        try:
-            parsed_id = UUID(client_id)
-        except ValueError as exc:
-            raise ClientNotFound from exc
-        client = await self._repository.get(parsed_id)
+        client = await self._repository.get(_parse_id(client_id))
         if client is None:
             raise ClientNotFound
         return client
+
+
+def _parse_id(value: str) -> UUID:
+    try:
+        return UUID(value)
+    except ValueError as exc:
+        raise ClientNotFound from exc

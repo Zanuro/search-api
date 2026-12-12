@@ -117,3 +117,6 @@ if os.getenv("DEMO_LOCAL_PORT"):
 
     def test_page_boundaries(target):
         demo.continuations(*target)
+
+    def test_delete_document_then_client(target):
+        demo.delete_journey(*target)

@@ -106,3 +106,17 @@ def test_inventory_checks_later_pages_for_older_bills():
 
     with httpx.Client(base_url="https://test", transport=httpx.MockTransport(respond)) as api:
         demo.verify_inventory(api, SecretStr("example"), expected)
+
+
+def test_delete_journey_must_only_run_on_disposable_loopback():
+    def unexpected(request):
+        pytest.fail("unexpected write")
+
+    with (
+        httpx.Client(
+            base_url="https://zanuro-search-api.vercel.app",
+            transport=httpx.MockTransport(unexpected),
+        ) as api,
+        pytest.raises(pytest.fail.Exception, match="loopback"),
+    ):
+        demo.delete_journey(api, SecretStr("example"))

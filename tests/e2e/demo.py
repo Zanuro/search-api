@@ -32,13 +32,14 @@ def request(
     status: int = 200,
     *,
     body: bytes | None = None,
+    method: str = "GET",
 ):
     headers = {"X-API-Key": key.get_secret_value()}
     if body is not None:
         headers["Content-Type"] = "application/json"
     try:
         response = api.request(
-            "GET" if body is None else "POST",
+            method if body is None else "POST",
             path,
             headers=headers,
             content=body,
@@ -202,3 +203,33 @@ def continuations(api, key):
         if len(a) != 1 or len(b) != 1 or a == b:
             pytest.fail("page boundary mismatch", pytrace=False)
         rejected(api, key, "invalid cursor", path + "&cursor=invalid", 422)
+
+
+def delete_journey(api: httpx.Client, key: SecretStr):
+    """Delete only the newly created records on our isolated demo stack."""
+    if api.base_url.host != "127.0.0.1":
+        pytest.fail("deletion requires loopback", pytrace=False)
+    payload = b'{"first_name":"Demo","last_name":"Cleanup","email":"cleanup@example.org"}'
+    created = request(api, key, "new owner", "/clients", 201, body=payload)
+    owner = checks._json("new owner", created, TypeAdapter(Client))
+    owner_path = f"/clients/{owner.id}"
+    records = []
+    for title in ("Marigold", "Hyacinth"):
+        body = f'{{"title":"{title}","content":"{title} receipt"}}'.encode()
+        response = request(api, key, "new receipt", owner_path + "/documents", 201, body=body)
+        doc = checks._json("new receipt", response, TypeAdapter(Document))
+        if doc.client_id != owner.id:
+            pytest.fail("unexpected owner", pytrace=False)
+        records.append(f"/documents/{doc.id}")
+    for path in (records[0], owner_path):
+        removed = request(api, key, "delete resource", path, 204, method="DELETE")
+        if removed.content:
+            pytest.fail("expected empty 204 on deletion", pytrace=False)
+        rejected(api, key, "removed resource", path, 404)
+        if path == records[0]:
+            request(api, key, "sibling preserved", records[1])
+    rejected(api, key, "cascade", records[1], 404)
+    for title in ("Marigold", "Hyacinth"):
+        hits = search(api, key, "deleted receipts", q=title, type="document")
+        if any(h.type == "document" and h.document.client_id == owner.id for h in hits):
+            pytest.fail("stale search result", pytrace=False)

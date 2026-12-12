@@ -3,7 +3,6 @@ from collections.abc import AsyncIterator
 from uuid import uuid4
 
 import pytest
-from psycopg import AsyncConnection
 from psycopg.errors import UniqueViolation
 from psycopg_pool import AsyncConnectionPool
 from pydantic import SecretStr
@@ -36,18 +35,23 @@ class TestPostgresDocumentRepository(DocumentRepositoryContract):
         return PostgresDocumentRepository(pool)
 
 
-async def test_deleting_a_client_deletes_its_documents(pool, empty_database):
-    john = make_client()
-    await PostgresClientRepository(pool).add(john)
-    repository = PostgresDocumentRepository(pool)
-    document = make_document(john.id)
-    await repository.add(document)
-
-    # No delete endpoint yet (out of scope); the FK's ON DELETE CASCADE is checked in SQL.
-    async with await AsyncConnection.connect(empty_database, autocommit=True) as conn:
-        await conn.execute("DELETE FROM clients WHERE id = %s", (john.id,))
-
-    assert await repository.get(document.id) is None
+async def test_client_delete_cascades_through_chunks_and_preserves_other_owner(pool):
+    clients = PostgresClientRepository(pool)
+    docs = PostgresDocumentRepository(pool)
+    john, jane = make_client(), make_client(email="jane@example.org")
+    for owner in (john, jane):
+        await clients.add(owner)
+    kept = make_document(jane.id)
+    for row in (make_document(john.id), make_document(john.id), kept):
+        await docs.add(row, [("first", [1.0] * 384), ("second", [1.0] * 384)])
+    assert await clients.delete(john.id)
+    assert not await clients.delete(john.id)
+    assert await clients.get(john.id) is None
+    assert await docs.list_for_client(john.id) == []
+    assert await docs.get(kept.id) == kept
+    async with pool.connection() as conn:
+        rows = await (await conn.execute("SELECT document_id FROM document_chunks")).fetchall()
+        assert rows == [(kept.id,), (kept.id,)]
 
 
 async def test_a_duplicate_document_id_is_not_reported_as_a_missing_client(pool):
@@ -128,3 +132,20 @@ def test_reindex_reports_unreachable_database_without_credentials(capsys):
     message = capsys.readouterr().err
     assert "reindex failed: database" in message
     assert "secret" not in message
+
+
+async def test_delete_document_removes_only_its_chunks_and_has_one_winner(pool):
+    client = make_client()
+    await PostgresClientRepository(pool).add(client)
+    repo = PostgresDocumentRepository(pool)
+    doc, sibling = make_document(client.id), make_document(client.id)
+    for row in (doc, sibling):
+        await repo.add(row, [("passage", [1.0] * 384)])
+    results = await asyncio.gather(repo.delete(doc.id), repo.delete(doc.id))
+    assert sorted(results) == [False, True]
+    assert await repo.get(doc.id) is None
+    assert await repo.get(sibling.id) == sibling
+    async with pool.connection() as conn:
+        assert await (await conn.execute("SELECT document_id FROM document_chunks")).fetchall() == [
+            (sibling.id,)
+        ]

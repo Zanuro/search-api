@@ -90,7 +90,11 @@ Bodies must be JSON with `Content-Type: application/json` (`curl --json`, or `-H
 |---|---|
 | `POST /clients` | `201` with the client and a `Location` header. Duplicate email returns `409`. |
 | `POST /clients/{client_id}/documents` | `201` with the indexed document and its summary. Unknown client returns `404`. |
+| `DELETE /documents/{document_id}` | `204` removes one document and its search entries. |
+| `DELETE /clients/{client_id}` | `204` removes the client **and all their documents**. |
 | `GET /search?q=…` | `200` with ranked clients and documents. Filter by `type` or cap results with `limit`. Blank queries return `422`. |
+
+**API 0.3** adds [permanent deletion](docs/api.md#permanent-deletion-in-api-03). Every configured key can delete records in this shared workspace. Unknown and previously deleted IDs return `404`. Test with `make test-e2e-local`.
 
 See [all operations and error bodies](docs/api.md) or the [live schema](https://zanuro-search-api.vercel.app/openapi.json).
 
@@ -360,6 +364,7 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 | TASK-027 | [Held-out summary benchmark](docs/evals/2026-12-12-holdout.md) with repeated trials and fixed scorers. | Run `make eval-holdout > report.json` with a Groq key. |
 | TASK-028 | [Pagination and load test](docs/evals/2026-12-12-search-pages.md#scale-check). | Follow the [cursor example](docs/api.md#pagination). |
 | TASK-029 | [Hosted walkthrough](docs/demo.md), input limits and error recovery. | Run `make test-e2e` and `make test-e2e-local`. |
+| TASK-030 | [Delete one document or a client and every owned document](docs/api.md#permanent-deletion-in-api-03). | Run `make test-e2e-local` on disposable data. |
 
 ## Key design decisions
 
@@ -397,4 +402,5 @@ Full reasoning and revisit triggers in [`docs/decision-log.md`](docs/decision-lo
 | Separate no-match, fact and tag checks from model grades (D-048) | A high average can hide false positives, omitted amounts and incorrect tags. |
 | Freeze expectations before comparing variants (D-049) | Keeps the test separate from the examples that prompted the revision. |
 | Keyset pagination and fixed ranking windows (D-050) | Bound responses while keeping page boundaries stable. |
-| Separate hosted rejections from disposable writes (D-051) | The reviewer demo has no delete operation. |
+| Separate hosted rejections from disposable writes (D-051) | Keep the shared demo stable while testing successful creates and deletes locally. |
+| Delete by primary key and cascade in Postgres (D-052) | One transaction removes the record and its search entries without loading the inventory. |

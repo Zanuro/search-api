@@ -768,3 +768,19 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
 - Each process has ten database connections and at most 40 waiting borrowers.
   A full queue or timeout returns 503. Unlimited waiting can exhaust memory.
   Tune per-instance limits against observed concurrency and database capacity.
+
+### D-052 Delete by ID in a single transaction
+
+- Accepted 2026-12-12 for TASK-030. Extends D-051 under the shared workspace
+  permissions in [ADR 0006](adr/0006-reviewer-keys.md).
+- API 0.3 deletes permanently. Use existing indexed foreign key cascades for
+  documents and chunks. Count affected rows to distinguish a 204 from a 404
+  even for concurrent requests. Accept only hyphenated UUIDs on destructive
+  routes because the UUID parser silently discards misplaced hyphens.
+- A soft delete would require filtering every search channel and retaining
+  removed data. Revisit retention, recovery and separate delete permissions
+  before using real customer data. Every accepted reviewer key can delete
+  any demo record, so automated deletes remain restricted to local fixtures.
+- Reindex locks the surviving document row only after embedding. A concurrent
+  deletion either wins first and the rebuild skips the document, or follows
+  the index replacement and removes the new chunks as well.

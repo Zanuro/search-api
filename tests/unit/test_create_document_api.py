@@ -112,6 +112,9 @@ class UnavailableDocumentRepository:
     async def add(self, document, chunks=()):
         raise DatabaseUnavailable
 
+    async def delete(self, document_id):
+        raise DatabaseUnavailable
+
     async def get(self, document_id):
         raise DatabaseUnavailable
 
@@ -123,10 +126,11 @@ class UnavailableDocumentRepository:
     ("method", "path"),
     [
         ("POST", "/clients/{john_id}/documents"),
+        ("DELETE", f"/documents/{uuid4()}"),
         ("GET", f"/documents/{uuid4()}"),
         ("GET", "/clients/{john_id}/documents"),
     ],
-    ids=["create", "get", "list"],
+    ids=["create", "delete", "get", "list"],
 )
 async def test_unreachable_database_is_a_503_problem_for_document_endpoints(method, path):
     app = make_app(document_repository=UnavailableDocumentRepository())

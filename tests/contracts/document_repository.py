@@ -98,3 +98,19 @@ class DocumentRepositoryContract:
         first = await repository.ids(None, 2)
         assert first == sorted(ids)[:2]
         assert await repository.ids(first[-1], 2) == [max(ids)]
+
+    async def test_delete_while_reindex_is_embedding_skips_vanished_document(
+        self, repository, clients, john_id
+    ):
+        from search_api.documents.service import reindex
+        from search_api.embeddings.fake import FakeEmbedder
+
+        class DeleteDuringEmbedding(FakeEmbedder):
+            async def passages(self, texts):
+                await clients.delete(john_id)
+                return await super().passages(texts)
+
+        doc = make_document(john_id)
+        await repository.add(doc)
+        assert await reindex(repository, DeleteDuringEmbedding()) == 0
+        assert await repository.get(doc.id) is None

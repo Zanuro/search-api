@@ -6,7 +6,7 @@ once the stack runs. The brief's original sketch is in
 [`assignment/openapi-original.yaml`](assignment/openapi-original.yaml); field names and required
 fields match it.
 
-This reference describes API 0.2. The earlier contract was checked against the [live OpenAPI 3.1.0 schema](https://zanuro-search-api.vercel.app/openapi.json)
+This reference describes API 0.3. The earlier contract was checked against the [live OpenAPI 3.1.0 schema](https://zanuro-search-api.vercel.app/openapi.json)
 on 2026-12-12 (API version 0.1.0). [Try it in Swagger](https://zanuro-search-api.vercel.app/docs)
 using the key supplied privately. The deployed workspace uses extractive summaries.
 Use fictional records and search terms only.
@@ -65,7 +65,7 @@ Content-Type: application/problem+json
 
 ## Endpoints
 
-The table includes the live `401` responses for the six operations using the
+The table includes `401` responses for all eight operations protected by the
 `ApiKey` security scheme. Local servers with authentication disabled omit them.
 
 | Method | Path | Success | Errors |
@@ -75,6 +75,8 @@ The table includes the live `401` responses for the six operations using the
 | `POST` | `/clients/{client_id}/documents` | `201` Document, `Location: /documents/{id}` | `400`, `401`, `404`, `413`, `422`, `503`, `500` |
 | `GET` | `/clients/{client_id}/documents` | `200` Document[] (newest first) | `401`, `404`, `422`, `503`, `500` |
 | `GET` | `/documents/{document_id}` | `200` Document | `401`, `404`, `503`, `500` |
+| `DELETE` | `/documents/{document_id}` | `204` empty body | `401`, `404`, `503`, `500` |
+| `DELETE` | `/clients/{client_id}` | `204` empty body | `401`, `404`, `503`, `500` |
 | `GET` | `/health` | `200` `{"status":"ok","database":"ok"}` | `503`, `500` |
 | `GET` | `/search?q=&type=&limit=` | `200` Hit[] (best first, `[]` when none) | `401`, `422`, `503`, `500` |
 
@@ -174,6 +176,29 @@ curl localhost:8000/clients/$CLIENT_ID/documents
 
 ```bash
 curl -i localhost:8000/documents/$DOCUMENT_ID   # 200 Document; 404 Document not found
+```
+
+### Permanent deletion in API 0.3
+
+**Every configured workspace key can delete any record.** Local servers without
+configured keys allow deletion without authentication. Use only disposable records
+that you created for testing. There is no undo operation.
+
+- `DELETE /documents/{document_id}` removes that document and its search chunks.
+  The owner and all other documents remain.
+- `DELETE /clients/{client_id}` removes the client and **all** their documents
+  and chunks atomically, including those beyond the first inventory page.
+  The email becomes available for reuse.
+
+Use the hyphenated UUID returned by the API. Send no request body. A successful
+delete returns `204 No Content`. A malformed, unknown or previously deleted ID
+returns the same `404` problem as GET. A failed authentication returns `401`.
+After a timeout, check the resource with GET before deciding whether to retry.
+
+```bash
+# Use only the IDs from your own local create responses.
+curl -i -X DELETE "http://127.0.0.1:8000/documents/${DOCUMENT_ID:?}"
+curl -i -X DELETE "http://127.0.0.1:8000/clients/${CLIENT_ID:?}"
 ```
 
 ### `GET /health` — readiness
@@ -343,4 +368,5 @@ curl -i -X DELETE localhost:8000/clients            # 405, Allow: POST
 
 `make seed` posts the golden dataset (`evals/datasets/search_golden.json`: 8 clients, 18
 documents, fictional) through this API and prints each fixture key with its new id. Re-running it
-is safe: a client whose email already exists (`409`) is skipped together with its documents.
+verifies existing fixtures and recreates missing clients or documents, including
+intentionally deleted seed data. Conflicts stop the import.

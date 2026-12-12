@@ -13,7 +13,7 @@ class TestInMemoryDocumentCandidates(DocumentExpansionContract):
 
     @pytest.fixture
     def documents(self, clients: InMemoryClientRepository) -> InMemoryDocumentRepository:
-        return InMemoryDocumentRepository(clients)
+        return clients.documents
 
     @pytest.fixture
     def candidates(self, documents: InMemoryDocumentRepository) -> InMemoryDocumentCandidates:

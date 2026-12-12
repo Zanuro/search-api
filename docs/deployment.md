@@ -9,7 +9,8 @@ release smoke command remains read-only.
 Open [Swagger UI](https://zanuro-search-api.vercel.app/docs), click **Authorize**
 and paste the key supplied privately. Open **GET /search**, choose **Try it out**,
 set `q` to `NevisWealth` or `address proof` and click **Execute**. Each key allows
-writes and reads across this shared workspace. Use fictional data only.
+reads and writes across this shared workspace. Starting in 0.3 every key can
+permanently delete clients and documents. Use fictional data only.
 
 For read-only checks, set `SEARCH_API_LIVE_URL=https://zanuro-search-api.vercel.app`
 and `SEARCH_API_LIVE_KEY` in your environment or ignored local `.env`. Run

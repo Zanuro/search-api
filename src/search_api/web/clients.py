@@ -73,4 +73,19 @@ def build_clients_router(service: ClientService, api_keys: tuple[SecretStr, ...]
         """An unknown or malformed id is a `404`."""
         return await service.get(client_id)
 
+    @router.delete(
+        "/clients/{client_id}",
+        status_code=status.HTTP_204_NO_CONTENT,
+        response_class=Response,
+        summary="Delete a client and all their documents and search index entries.",
+        responses={
+            204: {"description": "Deleted. No response body."},
+            **problem_responses(CLIENT_NOT_FOUND, DATABASE_UNAVAILABLE, INTERNAL_ERROR),
+        },
+    )
+    async def delete_client(client_id: str) -> Response:
+        """Deletion is permanent. A missing, malformed or previously deleted id returns 404."""
+        await service.delete(client_id)
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+
     return router

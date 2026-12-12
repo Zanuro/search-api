@@ -55,6 +55,14 @@ evals/                 golden dataset (seed + eval queries)
   content C)` + GIN index.
 - `document_chunks(document_id fk, ordinal, text, embedding vector(384))` + HNSW (cosine) index.
 
+## Deletion (D-052)
+
+The API deletes one primary key within a transaction. The indexed foreign keys
+cascade from clients to documents to chunks, including the underlying search
+indexes. Reindex acquires a row lock after inference and skips any document
+that has since disappeared. The in-memory adapters share one document store
+per client repository and perform the same cascade without yielding.
+
 ## Search pipeline (D-003, D-005, D-006, D-010, D-011, D-014)
 
 1. Normalise `q` (trim, collapse spaces, length 1–200).
