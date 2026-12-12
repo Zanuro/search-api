@@ -1720,3 +1720,7 @@ Accepted 2026-12-12 for TASK-060. Reuse five curated phrase lists in the playgro
 ### D-092 Compare keyword and hybrid search
 
 Accepted 2026-12-13 for TASK-061. Keep the hybrid default. The opt-in keyword mode skips query embedding while preserving client matching, scoped filtering and purpose expansion. Bind cursors to the selected mode. A separate comparison reads both lists on demand and spends two reads, so concurrent writes can affect the comparison. Suppress the comparison and stop benchmark runs when the API reports degraded search. Report unavailable targets separately from failures. Revisit the default using independently labelled cases if ambiguous client topics become frequent.
+
+### D-093 Refresh reviewer demos and quick start
+
+Accepted 2026-12-13 for TASK-062. Separate the read-only advisor review from edge cases so reviewers can try the central workflow without creating shared records. Verify that every recorded clip appears in the README. Keep longer architecture explanations in the linked guide. Revisit the walkthroughs when UI actions or example results change.

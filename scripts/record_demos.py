@@ -163,11 +163,17 @@ def generate(page: Page) -> None:
     note(page, "200 · EMPTY", "The deleted client no longer appears in search.", 2100)
 
 
-def boundaries(page: Page) -> None:
+def advisor_review(page: Page) -> None:
     login(page)
     note(page, "OWNER + PURPOSE", "Find proof of address for one client, even without accents.")
     click(page.get_by_text("Maria Garcia proof of address", exact=True))
     expect(page.locator("#results")).to_contain_text("Water and gas invoice")
+    invoice = page.locator("#results article").filter(has_text="Water and gas invoice")
+    click(invoice.get_by_text("Why this matched"))
+    expect(invoice.locator("mark").first).to_be_visible()
+    note(
+        page, "MATCHED TERMS", "The water invoice matches a phrase used for proof of address.", 2300
+    )
     click(page.locator("#results .row").filter(has_text="maria.garcia@"))
     click(page.get_by_role("button", name="Evidence", exact=True))
     group = page.locator("#detail details").filter(has_text="Proof of address")
@@ -176,6 +182,31 @@ def boundaries(page: Page) -> None:
     note(
         page, "REVIEW", "Two possible address documents. Inspect the sources before deciding.", 2600
     )
+    click(group.get_by_text("Bank statement June 2024", exact=True))
+    expect(page.locator("#detail .content mark")).to_have_text("bank statement")
+    expect(page.locator("#detail .content")).to_contain_text("Calle Mayor")
+    note(page, "ORIGINAL", "Check the statement address in the source document.", 2500)
+    note(page, "COMPARE", "Can a search for employee shares find a grant letter?", 1700)
+    search(page, "employee shares vesting")
+    expect(page.locator("#results")).to_contain_text("RSU grant letter")
+    click(page.get_by_role("button", name="Compare documents"))
+    expect(page.locator("#comparison .hybrid")).to_contain_text("RSU grant letter")
+    expect(page.locator("#comparison .keyword")).not_to_contain_text("RSU grant letter")
+    note(page, "SEMANTIC SEARCH", "Only hybrid search finds the restricted stock unit grant.", 3300)
+
+
+def boundaries(page: Page) -> None:
+    login(page)
+    page.locator("#type").select_option("client")
+    search(page, "Maria Garsia")
+    expect(page.locator("#results")).to_contain_text("María García")
+    note(page, "CLIENT FILTER", "A misspelled surname still finds María García.", 2000)
+    search(page, "bakery owner")
+    expect(page.locator("#results")).to_contain_text("maria.garcia@")
+    click(page.locator("#results summary").first)
+    expect(page.locator("#results .passage").first).to_contain_text("Owns a chain of bakeries")
+    note(page, "DESCRIPTION", "Bakery owner matches the description of María’s business.", 2300)
+    page.locator("#type").select_option("")
     search(page, "income")
     next_page = page.get_by_text("Next", exact=True)
     expect(next_page).to_be_visible()
@@ -188,12 +219,6 @@ def boundaries(page: Page) -> None:
     search(page, "quantum chromodynamics")
     expect(page.locator("#results")).to_contain_text("No matches")
     note(page, "200 · NO MATCHES", "An unrelated query returns an empty list.", 2000)
-    search(page, "employee shares vesting")
-    expect(page.locator("#results")).to_contain_text("RSU grant letter")
-    click(page.get_by_role("button", name="Compare documents"))
-    expect(page.locator("#comparison .hybrid")).to_contain_text("RSU grant letter")
-    expect(page.locator("#comparison .keyword")).not_to_contain_text("RSU grant letter")
-    note(page, "SEMANTIC SEARCH", "Only hybrid search finds the restricted stock unit grant.", 3300)
 
 
 def recovery(page: Page) -> None:
@@ -238,6 +263,7 @@ def recovery(page: Page) -> None:
 
 
 SCENES = {
+    "advisor-review": advisor_review,
     "search": find_evidence,
     "sample-data": generate,
     "edge-cases": boundaries,
@@ -264,7 +290,8 @@ def record(browser: Browser, name: str, journey: Callable[[Page], None], folder:
         assert not errors and all(code < 500 for _, _, code in responses), errors
         assert os.environ["DEMO_LOCAL_KEY"] not in page.content()
         assert ("GET", "/search", 200) in responses
-        if name == "search":
+        if name in {"search", "advisor-review"}:
+            assert all(method == "GET" for method, _, _ in responses)
             assert any(
                 m == "GET" and p.endswith("/documents") and s == 200 for m, p, s in responses
             )

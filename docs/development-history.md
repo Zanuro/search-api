@@ -2,6 +2,12 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-062
+
+**2026-12-13 · Refresh reviewer demos and quick start.** Start with the 21-second [advisor review](demos/advisor-review.mp4). It follows an owner-scoped query to a highlighted source and compares the same request across retrieval modes. The [README](../README.md) links all five journeys, local setup, example responses and design records.
+
+Checkpoint — All five Playwright recordings passed on disposable data and decoded fully in FFmpeg. All 872 unit tests passed locally and in Docker, including documentation link checks.
+
 ## TASK-061
 
 **2026-12-13 · Compare keyword and hybrid search.** Compare the first five document results for the same query. The playground explains hybrid-only hits, reports degraded search, and supports a collapsible sample generator. Updated all four videos. See the [reproducible benchmark](evals/061-modes.md).
