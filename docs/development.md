@@ -125,6 +125,12 @@ make test-e2e       # verified reviewer alias, seeded reads and expected rejecti
 make test-live      # read-only checks with SEARCH_API_LIVE_URL and SEARCH_API_LIVE_KEY
 ```
 
+On pull requests and pushes to main, the Playwright job installs Chromium's
+system dependencies and runs `make test-playground` against isolated Docker
+services with a temporary key. It checks Swagger, owner searches, the sample
+generator, manual writes, errors and a 390 px viewport. Run the same target
+locally to reproduce a failure. No hosted credentials are needed.
+
 Outside Docker, fastembed downloads its weights on first use. To reuse an existing cache offline,
 set `FASTEMBED_CACHE_PATH` to its root and `HF_HUB_OFFLINE=1`. Repeated same-day evals get
 numbered filenames under `docs/evals/`. Set `EVAL_OUT_DIR` to direct reports elsewhere.

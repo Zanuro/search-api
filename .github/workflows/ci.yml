@@ -28,3 +28,20 @@ jobs:
           python-version: "3.12"
       - run: uv sync --locked
       - run: make test-db
+
+  playground:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Install Chromium system dependencies
+        run: uv run --no-project --with playwright==1.66.0 python -m playwright install-deps chromium
+      - name: Check Swagger, search and sample data in Chromium
+        run: make test-playground
