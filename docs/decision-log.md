@@ -975,6 +975,46 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   2). Revisit also if second-level domains (`co` in `.co.uk`) show up as noise, or if the
   database locale's `[:alnum:]` disagrees with Python's Unicode letters for non-Latin names.
 
+### D-072 Concept map 2026-12-12.2: short purposes guarded by evidence, filler words not required, checked on held-out queries
+
+- Date: 2026-12-12 · Status: accepted · Source: spike + rec (TASK-046, PRD 006; search-lab E3 and
+  [the before/after report](evals/2026-12-12-search-concept-map-gaps.md)) · Refines: D-035
+- Decision: `CONCEPT_MAP_VERSION 2026-12-12.2` adds purposes to existing concepts. Proof of
+  identity gets `id` and `identification`. Proof of address gets `evidence of address` and
+  `address evidence`. Source of wealth gets `wealth source`. It also adds four concepts:
+  tenancy (`lease`, `rental contract`, … → tenancy, rental and lease agreement), driving licence
+  (US spellings `driving license`, `drivers license`, `driver license`, `drivers licence` → the UK
+  spelling), politically exposed person (`pep`, `pep check`, `pep status` → `politically
+  exposed`, `kyc questionnaire`) and equity compensation (`stock options`, `share options`,
+  `ipo`, `equity compensation` → restricted stock, stock unit, RSU, grant letter, initial public
+  offering). Two rules in `expand` support them. (1) A trigger that overlaps words already naming
+  evidence does not fire. `id card`, `national id` and `lease agreement` stay precise. Phrases
+  that are both purpose and evidence (`risk tolerance`) still trigger. (2) `FILLER_WORDS`
+  (`document(s)`, `doc(s)`, `file(s)`, `copy`/`copies`, `scan(s)`, `paperwork`, `client(s)` and
+  the stop words `for`, `the`, `a`, `of`) are left out of the context, so `proof of identity docs`
+  requires nothing extra and `ID copy for Maria` requires `Maria`.
+- Why: these are common advisor words for purposes the map already serves, and they returned
+  nothing or only a client. Filler words were required context: no document says `docs`, so
+  `ID docs` was empty, and a non-empty context also narrowed the semantic channel to lexical
+  candidates (D-035). The lab tuned E3 on its own 40 queries, so a fresh held-out set of 17
+  fictional queries (`evals/datasets/search_heldout.json`) was committed before the change and
+  measured on both sides: 5/17 → 15/17 pass, document recall@5 0.25 → 0.88, MRR 0.25 → 0.84, with
+  no query lost. The golden set is identical (18/18, recall@5 1.00, MRR 0.97). The lab set went
+  25/40 → 33/40 (recall@5 0.55 → 0.91). The evidence guard is needed because short triggers sit
+  inside evidence names: without it, `id card` would expand to every passport and licence
+  (unit tests pin this).
+- Alternatives: (1) Take E3 as is. It also had `kyc id` and `source of money`, which are not
+  among the gaps the task names, so they were left out to keep the map reviewable. (2) Stem or
+  pluralise triggers (`identity documents`). That is broader and harder to reason about, and it
+  is one of the two held-out misses left, deferred rather than tuned on the held-out set.
+  (3) Drop context for every unknown word. That breaks D-035's `proof of income 2023` → only
+  the 2023 return. (4) Let the semantic channel find these. It does not: before the change
+  `ID`, `PEP` and `IPO paperwork` returned nothing.
+- Revisit if: a short trigger (`id`, `pep`, `ipo`, `lease`) produces false positives in real
+  queries; `identity documents` or other plurals show up (consider plural-tolerant triggers);
+  narrowing words the documents do not hold (`employee stock options`) need to stay optional,
+  which would change D-035's context rule.
+
 ### D-062 Every search pages one ranked window; only document lists use a keyset cursor
 
 - Date: 2026-12-12 · Status: accepted · Source: rec (TASK-039, PRD 006) · Supersedes: the

@@ -1,0 +1,341 @@
+{
+  "version": 1,
+  "notes": "Held-out queries for concept-map changes (TASK-046): written before the map was changed and never used to tune it. Seed data is a copy of search_golden.json (a unit test keeps them equal). Run with `make eval EVAL_DATASET=evals/datasets/search_heldout.json`. Fictional people and companies only.",
+  "clients": [
+    {
+      "key": "john_doe",
+      "first_name": "John",
+      "last_name": "Doe",
+      "email": "john.doe@neviswealth.com",
+      "description": "Senior partner at Nevis Wealth. Interested in sustainable equity funds and early retirement planning.",
+      "social_links": [
+        "https://www.linkedin.com/in/john-doe-example"
+      ]
+    },
+    {
+      "key": "maria_garcia",
+      "first_name": "María",
+      "last_name": "García",
+      "email": "maria.garcia@example.com",
+      "description": "Owns a chain of bakeries in Madrid; wants to diversify business profits into a balanced portfolio.",
+      "social_links": []
+    },
+    {
+      "key": "akira_tanaka",
+      "first_name": "Akira",
+      "last_name": "Tanaka",
+      "email": "a.tanaka@tanaka-family-office.jp",
+      "description": "Runs the Tanaka family office. Focus on estate planning and a trust for three grandchildren.",
+      "social_links": [
+        "https://x.com/akira_tanaka_example"
+      ]
+    },
+    {
+      "key": "emma_brown",
+      "first_name": "Emma",
+      "last_name": "Brown",
+      "email": "emma.brown@gmail.com",
+      "description": "Software engineer, recently received stock options (RSUs) from an IPO; concerned about tax.",
+      "social_links": []
+    },
+    {
+      "key": "liam_oconnor",
+      "first_name": "Liam",
+      "last_name": "O'Connor",
+      "email": "liam@oconnor-architects.ie",
+      "description": "Architect, self-employed. Saving for a house deposit, low risk tolerance.",
+      "social_links": []
+    },
+    {
+      "key": "sofia_rossi",
+      "first_name": "Sofia",
+      "last_name": "Rossi",
+      "email": "sofia.rossi@rossiwines.it",
+      "description": "Inherited a vineyard business; needs help with succession and source of wealth documentation.",
+      "social_links": [
+        "https://www.instagram.com/rossiwines_example"
+      ]
+    },
+    {
+      "key": "jane_doe",
+      "first_name": "Jane",
+      "last_name": "Doe",
+      "email": "jane.d@outlook.com",
+      "description": "Retired teacher, pension income, prefers dividend-paying investments.",
+      "social_links": []
+    },
+    {
+      "key": "noah_wealth",
+      "first_name": "Noah",
+      "last_name": "Wealthy",
+      "email": "noah@wealthy-ventures.com",
+      "description": "Venture capital investor; frequent angel investments in fintech startups.",
+      "social_links": []
+    }
+  ],
+  "documents": [
+    {
+      "key": "jd_utility",
+      "client": "john_doe",
+      "title": "Electricity bill March 2024",
+      "content": "Con Edison electricity utility bill for the service address 12 Main Street, New York, NY. Billing period 1 March 2024 to 31 March 2024. Amount due $84.20 by 20 April 2024. Account holder: John Doe."
+    },
+    {
+      "key": "jd_passport",
+      "client": "john_doe",
+      "title": "Passport scan",
+      "content": "Copy of the passport of John Doe, United States of America, passport number redacted, date of birth 1979, expiry date 2031. Photo page only."
+    },
+    {
+      "key": "jd_kyc",
+      "client": "john_doe",
+      "title": "KYC questionnaire",
+      "content": "Know your customer questionnaire. Risk tolerance: moderate. Investment horizon: 15 years. Objectives: sustainable growth, early retirement at 55. Politically exposed person: no."
+    },
+    {
+      "key": "mg_bank",
+      "client": "maria_garcia",
+      "title": "Bank statement June 2024",
+      "content": "Monthly bank statement for current account ending 4421 at Banco Ejemplo. Statement address: Calle Mayor 5, Madrid. Closing balance EUR 12,400. Incoming transfers from bakery business account."
+    },
+    {
+      "key": "mg_tax",
+      "client": "maria_garcia",
+      "title": "2023 tax return",
+      "content": "Annual personal income tax return for 2023. Business income from bakeries, rental income from one apartment, deductions for pension contributions."
+    },
+    {
+      "key": "mg_water",
+      "client": "maria_garcia",
+      "title": "Water and gas invoice",
+      "content": "Invoice from the municipal water and gas provider for January and February. Supply point: Calle Mayor 5, Madrid. Total due EUR 96.10, direct debit."
+    },
+    {
+      "key": "at_trust",
+      "client": "akira_tanaka",
+      "title": "Trust deed draft",
+      "content": "Draft deed establishing a discretionary family trust for three grandchildren. Trustees: Akira Tanaka and an independent trustee. Distribution of income at trustees' discretion until beneficiaries turn 25."
+    },
+    {
+      "key": "at_meeting",
+      "client": "akira_tanaka",
+      "title": "Meeting notes 12 May",
+      "content": "Discussed estate planning, inheritance tax exposure in Japan and the UK, and gifting shares to grandchildren. Next step: lawyer to review the trust deed draft."
+    },
+    {
+      "key": "eb_rsu",
+      "client": "emma_brown",
+      "title": "RSU grant letter",
+      "content": "Restricted stock unit grant of 2,000 shares vesting quarterly over four years following the initial public offering. Tax withholding applies at vesting."
+    },
+    {
+      "key": "eb_payslip",
+      "client": "emma_brown",
+      "title": "Payslip October",
+      "content": "Monthly salary slip from employer. Gross salary 9,500, income tax withheld, pension contribution 5 percent. Net pay transferred to checking account."
+    },
+    {
+      "key": "lo_lease",
+      "client": "liam_oconnor",
+      "title": "Tenancy agreement",
+      "content": "Residential tenancy agreement for the apartment at 5 Elm Road, Dublin, between landlord and tenant Liam O'Connor. Monthly rent EUR 1,800, term twelve months."
+    },
+    {
+      "key": "lo_risk",
+      "client": "liam_oconnor",
+      "title": "Risk profile assessment",
+      "content": "Suitability assessment: client has low risk tolerance, short time horizon of three years, goal is a house deposit. Recommended allocation: 80 percent cash and short-term bonds."
+    },
+    {
+      "key": "sr_inheritance",
+      "client": "sofia_rossi",
+      "title": "Certificate of inheritance",
+      "content": "Notarial certificate confirming that Sofia Rossi inherited the shares of Rossi Wines S.r.l. and the vineyard land from her father. Used to evidence the origin of the client's assets."
+    },
+    {
+      "key": "sr_sale",
+      "client": "sofia_rossi",
+      "title": "Sale agreement for vineyard plot",
+      "content": "Agreement for the sale of a 3 hectare vineyard plot for EUR 1.2 million. Proceeds to be deposited into the client's investment account."
+    },
+    {
+      "key": "jn_pension",
+      "client": "jane_doe",
+      "title": "Pension statement 2024",
+      "content": "Annual statement from the teachers' pension scheme. Monthly pension income 2,150. Statement sent to the member's home address in Leeds."
+    },
+    {
+      "key": "jn_dividends",
+      "client": "jane_doe",
+      "title": "Portfolio review Q3",
+      "content": "Quarterly portfolio review. Allocation: 55 percent dividend-paying equities, 35 percent bonds, 10 percent cash. Dividend yield 3.8 percent. No rebalancing needed."
+    },
+    {
+      "key": "nw_driving",
+      "client": "noah_wealth",
+      "title": "Driving licence",
+      "content": "Front and back scan of a California driver's licence for Noah Wealthy, valid until 2029."
+    },
+    {
+      "key": "nw_cap_table",
+      "client": "noah_wealth",
+      "title": "Angel investment cap table",
+      "content": "Capitalization table of a seed-stage fintech startup showing the client's 4 percent stake after a convertible note conversion."
+    }
+  ],
+  "queries": [
+    {
+      "id": "h-id-docs",
+      "q": "ID docs",
+      "kind": "document",
+      "expect_any_top3": [
+        "jd_passport",
+        "nw_driving"
+      ],
+      "note": "Abbreviation plus a filler word."
+    },
+    {
+      "id": "h-identification-owner",
+      "q": "identification Noah",
+      "kind": "document",
+      "expect_any_top3": [
+        "nw_driving"
+      ],
+      "note": "Purpose narrowed by a word the document holds."
+    },
+    {
+      "id": "h-identity-filler",
+      "q": "proof of identity documents",
+      "kind": "document",
+      "expect_any_top3": [
+        "jd_passport",
+        "nw_driving"
+      ],
+      "note": "Filler word after a known purpose."
+    },
+    {
+      "id": "h-identity-plural",
+      "q": "identity documents",
+      "kind": "document",
+      "expect_any_top3": [
+        "jd_passport",
+        "nw_driving"
+      ],
+      "note": "Plural of an existing trigger."
+    },
+    {
+      "id": "h-address-evidence",
+      "q": "address evidence",
+      "kind": "document",
+      "expect_any_top5": [
+        "jd_utility",
+        "mg_water",
+        "mg_bank",
+        "lo_lease"
+      ]
+    },
+    {
+      "id": "h-evidence-address-city",
+      "q": "evidence of address Madrid",
+      "kind": "document",
+      "expect_any_top3": [
+        "mg_bank",
+        "mg_water"
+      ],
+      "note": "Narrowed by a city the bank statement and invoice hold."
+    },
+    {
+      "id": "h-lease-city",
+      "q": "lease Dublin",
+      "kind": "document",
+      "expect_any_top3": [
+        "lo_lease"
+      ]
+    },
+    {
+      "id": "h-lease-copy",
+      "q": "copy of the lease",
+      "kind": "document",
+      "expect_any_top3": [
+        "lo_lease"
+      ],
+      "note": "Filler words around a purpose."
+    },
+    {
+      "id": "h-lease-agreement",
+      "q": "lease agreement",
+      "kind": "document",
+      "expect_any_top3": [
+        "lo_lease"
+      ],
+      "note": "Names the evidence: must not expand to every proof of address."
+    },
+    {
+      "id": "h-license-scan",
+      "q": "driver license scan",
+      "kind": "document",
+      "expect_any_top3": [
+        "nw_driving"
+      ],
+      "note": "US spelling, no possessive."
+    },
+    {
+      "id": "h-pep-status",
+      "q": "PEP status",
+      "kind": "document",
+      "expect_any_top3": [
+        "jd_kyc"
+      ]
+    },
+    {
+      "id": "h-pep-long",
+      "q": "politically exposed person",
+      "kind": "document",
+      "expect_top": [
+        "jd_kyc"
+      ],
+      "note": "Control: the literal words."
+    },
+    {
+      "id": "h-ipo-paperwork",
+      "q": "IPO paperwork",
+      "kind": "document",
+      "expect_any_top3": [
+        "eb_rsu"
+      ]
+    },
+    {
+      "id": "h-share-options",
+      "q": "share options",
+      "kind": "document",
+      "expect_any_top3": [
+        "eb_rsu"
+      ]
+    },
+    {
+      "id": "h-employee-options",
+      "q": "employee stock options",
+      "kind": "document",
+      "expect_any_top3": [
+        "eb_rsu"
+      ],
+      "note": "Narrowing word the grant letter does not hold."
+    },
+    {
+      "id": "h-wealth-source-docs",
+      "q": "wealth source documents",
+      "kind": "document",
+      "expect_any_top5": [
+        "sr_inheritance",
+        "sr_sale"
+      ]
+    },
+    {
+      "id": "h-neg-id-theft",
+      "q": "ID theft insurance",
+      "kind": "any",
+      "expect_empty": true,
+      "note": "A purpose word in an unrelated query must not surface identity documents."
+    }
+  ]
+}
