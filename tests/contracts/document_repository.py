@@ -27,7 +27,7 @@ def make_document(client_id: UUID, **overrides: object) -> Document:
         "created_at": T0,
         "summary": "March bill.",
         "summary_source": "llm",
-        "tags": ["utility bill", "proof of address"],
+        "tags": [],
     }
     return Document.model_validate(fields | overrides)
 
@@ -42,7 +42,7 @@ class DocumentRepositoryContract:
     async def test_added_document_reads_back_with_every_field(
         self, repository: DocumentRepository, john_id: UUID
     ):
-        document = make_document(john_id)
+        document = make_document(john_id, tags=["utility bill", "proof of address"])
 
         await repository.add(document)
 

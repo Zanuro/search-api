@@ -1,6 +1,6 @@
 """Postgres document candidates: English full-text search over `documents.search_tsv` (D-033).
 
-`migrations/0005_document_search.sql` builds the vector (title weight A, content weight C) with
+`migrations/0009_search_tags.sql` builds the vector (title A, tags B, content C) with
 the `search_english` configuration: English stemming and stop words, accents ignored. The query
 is bound as a parameter and read by `plainto_tsquery` as plain words, so tsquery operators in it
 (`&`, `|`, `!`, `:*`) are never interpreted. Concept-map expansions (D-005) arrive as arrays of
@@ -45,8 +45,7 @@ HEADLINE_OPTIONS = (
 # the pool gets the per-expansion and per-field checks and ts_headline, the costly part. An
 # expansion matched when the document holds its phrase and its context; a field matched when it
 # holds a query term or a matched expansion's phrase. The snippet is cut from the title and
-# content together (HIGHLIGHT_SEPARATOR between them), so it shows the best-matching passage
-# wherever it is.
+# content, plus the tags when they matched (HIGHLIGHT_SEPARATOR between fields).
 _SELECT_CANDIDATES = """
 WITH query AS (
     SELECT plainto_tsquery('public.search_english', %(query)s) AS whole,
@@ -63,7 +62,7 @@ WITH query AS (
 ), expanded AS (
     SELECT public.tsquery_or_agg(match_query ORDER BY ordinal) AS evidence FROM expansion
 ), ranked AS (
-    SELECT d.id, d.client_id, d.title, d.content, d.summary, d.created_at, d.search_tsv,
+    SELECT d.id, d.client_id, d.title, d.content, d.tags, d.summary, d.created_at, d.search_tsv,
            d.search_tsv @@ query.whole AS query_hit,
            CASE WHEN d.search_tsv @@ query.whole
                 THEN ts_rank(d.search_tsv, query.whole) ELSE 0 END
@@ -88,16 +87,21 @@ WITH query AS (
            ts_filter(hits.search_tsv, '{a}') @@ ANY (query.terms || hits.phrase_queries)
                AS title_hit,
            ts_filter(hits.search_tsv, '{c}') @@ ANY (query.terms || hits.phrase_queries)
-               AS content_hit
+               AS content_hit,
+           ts_filter(hits.search_tsv, '{b}') @@ ANY (query.terms || hits.phrase_queries)
+               AS tags_hit
     FROM hits, query
 )
 SELECT fields.id, fields.client_id, fields.title, fields.summary, fields.created_at, fields.rank,
        CASE WHEN fields.query_hit THEN ARRAY[%(query)s] ELSE '{}' END || fields.phrases
            AS matched_terms,
-       fields.title_hit, fields.content_hit,
+       fields.title_hit, fields.content_hit, fields.tags_hit,
        left(fields.content, %(preview_chars)s) AS content_preview,
        ts_headline('public.search_english',
-                   fields.title || %(separator)s || fields.content,
+                   fields.title || %(separator)s || fields.content
+                   || CASE WHEN fields.tags_hit
+                           THEN %(separator)s || array_to_string(fields.tags, ', ')
+                           ELSE '' END,
                    CASE WHEN expanded.evidence IS NULL THEN query.whole
                         ELSE query.whole || expanded.evidence END,
                    %(headline_options)s) AS highlight
@@ -160,12 +164,19 @@ class PostgresDocumentCandidates:
         }
         async with pooled_connection(self._pool) as conn:
             cursor = conn.cursor(row_factory=dict_row)
-            rows = await (await cursor.execute(_SELECT_CANDIDATES, params)).fetchall()
+            try:
+                rows = await (await cursor.execute(_SELECT_CANDIDATES, params)).fetchall()
+            except psycopg.Error as exc:
+                raise DatabaseUnavailable from exc
         return [_candidate(row) for row in rows]
 
 
 def _candidate(row: Mapping[str, object]) -> DocumentCandidate:
-    hits: dict[DocumentField, object] = {"title": row["title_hit"], "content": row["content_hit"]}
+    hits: dict[DocumentField, object] = {
+        "title": row["title_hit"],
+        "content": row["content_hit"],
+        "tags": row["tags_hit"],
+    }
     return DocumentCandidate.model_validate(
         {
             "document": row,

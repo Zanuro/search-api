@@ -17,7 +17,7 @@ from search_api.embeddings import Vector
 # Highlight snippets: at most this many fragments of at most this many words (`ts_headline`).
 HIGHLIGHT_MAX_FRAGMENTS = 2
 HIGHLIGHT_MAX_WORDS = 35
-# Between the title and the content in the text a snippet is cut from.
+# Between fields in the text a snippet is cut from.
 HIGHLIGHT_SEPARATOR = " — "
 # Concept-map evidence (D-005) counts half as much as the query's own words: a document matching
 # what the advisor typed ranks above one matching only what the query stands for.
@@ -44,11 +44,11 @@ class DocumentCandidateRepository(Protocol):
     async def find(
         self, query: str, limit: int, expansions: Sequence[QueryExpansion] = ()
     ) -> list[DocumentCandidate]:
-        """Documents holding every word of the query in their title or content (English
+        """Documents holding every word of the query in their title, tags or content (English
         full-text search, D-033), or an expansion's phrase and every word of its context
         (concept map, D-005). Each comes with the terms that matched (the query, then the
         expansion phrases in the given order), the fields holding a query word or a matched
-        phrase, its channel rank (title words weigh more than content words; expansion matches
+        phrase, its channel rank (title > tags > content, expansion matches
         EXPANSION_WEIGHT of a query match) and a highlight snippet; best rank first, then newest;
         at most `limit`.
 

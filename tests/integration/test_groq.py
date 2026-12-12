@@ -42,6 +42,11 @@ async def test_keyed_upload_summarizes_golden_facts(empty_database, migrations, 
     assert response.status_code == 201
     body = response.json()
     assert body["summary_source"] == "llm"
+    tags = body["tags"]
+    assert 1 <= len(tags) <= 8
+    assert all(1 <= len(tag) <= 40 and tag == tag.lower() for tag in tags)
+    if key == "jd_utility":
+        assert "proof of address" in tags
     summary = body["summary"].lower().replace(",", "")
     for fact in facts:
         assert fact in summary

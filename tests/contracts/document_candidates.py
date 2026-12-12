@@ -3,7 +3,7 @@
 Subclass in each lane and provide `clients`, `documents` (repositories to store through) and
 `candidates` (the adapter under test, over the same data): in-memory in `tests/unit`, Postgres in
 `tests/db`. Queries arrive normalised (`search/normalizer.py`). Every query word must occur in the
-title or the content; letter case and accents are ignored. English stemming and stop words are
+title, tags or content; letter case and accents are ignored. English stemming and stop words are
 Postgres-only (tested in `tests/db`). Concept-map expansions (D-005) add documents holding an
 evidence phrase and its context, ranked below documents matching the query itself.
 """
@@ -112,6 +112,19 @@ class DocumentCandidateRepositoryContract:
 
     async def test_every_query_word_must_occur(self, candidates, seeded):
         assert await self.find(candidates, "cap table pizza") == {}
+
+    async def test_tag_matches_rank_between_title_and_content_and_explain_the_hit(
+        self, candidates, documents, owner
+    ):
+        for fields in ({"title": "Residency"}, {"tags": ["residency"]}, {"content": "Residency"}):
+            await documents.add(make_document(owner, **fields))
+
+        title, tag, body = await candidates.find("residency", limit=POOL)
+
+        assert title.rank > tag.rank > body.rank
+        assert tag.matched_fields == ["tags"]
+        assert tag.matched_terms == ["residency"]
+        assert "<mark>residency</mark>" in tag.highlight
 
     async def test_a_title_match_outranks_a_content_only_match(self, candidates, seeded):
         found = await candidates.find("cap table", limit=POOL)
@@ -274,6 +287,19 @@ class DocumentExpansionContract(DocumentCandidateRepositoryContract):
         found = await self.expanded(candidates, "address proof", expansion("utility bill"))
 
         assert "Phone contract" not in found  # "bill … utility", not "utility bill"
+
+    async def test_evidence_phrase_must_not_bridge_separate_tags_or_content(
+        self, candidates, documents, owner
+    ):
+        for tags in (["bill"], ["utility", "bill"], ["utility bill"]):
+            await documents.add(make_document(owner, title="Records", content="Utility", tags=tags))
+
+        [hit] = await candidates.find(
+            "address proof", limit=POOL, expansions=[expansion("utility bill")]
+        )
+
+        assert hit.matched_fields == ["tags"]
+        assert hit.matched_terms == ["utility bill"]
 
     async def test_the_context_words_stay_required(self, candidates, bills):
         johns = await self.expanded(

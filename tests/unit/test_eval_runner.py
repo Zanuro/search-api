@@ -12,6 +12,9 @@ from search_api.evals.golden import EvalError, load_eval_dataset
 from search_api.evals.runner import run_eval
 from search_api.factory import build_app
 from search_api.seed import DEFAULT_DATASET
+from search_api.summaries import SummaryResult
+from search_api.summaries.fake import FakeSummarizer
+from tests.unit.wiring import make_app
 
 DATASET = load_eval_dataset(DEFAULT_DATASET)
 
@@ -80,3 +83,39 @@ async def test_a_seed_failure_stops_the_eval():
     ) as api:
         with pytest.raises(EvalError, match="seed failed: client john_doe: 500"):
             await run_eval(api, DATASET)
+
+
+async def test_tag_comparison_refuses_an_extractive_fallback(api):
+    with pytest.raises(EvalError, match="0/18 documents with LLM tags"):
+        await run_eval(api, DATASET, with_tags=True)
+
+
+@pytest.mark.parametrize("with_tags", [True, False])
+async def test_full_tag_coverage_is_only_valid_when_requested(with_tags):
+    fake = FakeSummarizer(SummaryResult(summary="A record.", source="llm", tags=["record"]))
+    transport = httpx.ASGITransport(app=make_app(summarizer=fake))
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as api:
+        if with_tags:
+            assert len(await run_eval(api, DATASET, with_tags=True)) == len(DATASET.queries)
+        else:
+            with pytest.raises(EvalError, match="18/18 documents with LLM tags"):
+                await run_eval(api, DATASET)
+
+
+async def test_one_missing_tag_set_stops_the_comparison_before_search():
+    count = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal count
+        assert request.method == "POST"
+        count += 1
+        body = {"id": f"00000000-0000-0000-0000-{count:012d}"}
+        if request.url.path.endswith("/documents"):
+            body.update(summary_source="llm", tags=[] if count == 2 else ["record"])
+        return httpx.Response(201, json=body)
+
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(handler), base_url="http://test"
+    ) as api:
+        with pytest.raises(EvalError, match="17/18 documents with LLM tags"):
+            await run_eval(api, DATASET, with_tags=True)

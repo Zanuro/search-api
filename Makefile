@@ -8,6 +8,7 @@ EVAL_DB_PORT ?= 55434
 EVAL_DATABASE_URL := postgresql://search:search@localhost:$(EVAL_DB_PORT)/search_eval
 EVAL_LABEL ?= current ranking
 EVAL_OUT_DIR ?= docs/evals
+EVAL_WITH_TAGS ?= 0
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
@@ -75,7 +76,7 @@ test-integration: ## Real embeddings and Postgres, plus two Groq uploads if keye
 eval: ## Golden-set search quality on a fresh throwaway Postgres → docs/evals/<date>-search.{md,json} (EVAL_LABEL="…")
 	docker compose --profile eval rm -sfv evaldb >/dev/null
 	SEARCH_API_EVAL_DB_PORT=$(EVAL_DB_PORT) docker compose --profile eval up -d --wait evaldb
-	SEARCH_API_USE_FAKE_EMBEDDINGS=false uv run python -m search_api.evals --database-url $(EVAL_DATABASE_URL) --label "$(EVAL_LABEL)" --out-dir "$(EVAL_OUT_DIR)"; \
+	SEARCH_API_USE_FAKE_EMBEDDINGS=false uv run python -m search_api.evals $(if $(filter 1,$(EVAL_WITH_TAGS)),--with-tags) --database-url $(EVAL_DATABASE_URL) --label "$(EVAL_LABEL)" --out-dir "$(EVAL_OUT_DIR)"; \
 		status=$$?; docker compose --profile eval rm -sfv evaldb >/dev/null; exit $$status
 
 docker-test: ## Green gate (check + unit tests) inside a clean container

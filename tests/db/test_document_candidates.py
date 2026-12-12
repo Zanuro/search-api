@@ -75,3 +75,10 @@ async def test_missing_chunk_index_is_reported_as_database_unavailable(pool):
         await conn.execute("DROP TABLE document_chunks")
     with pytest.raises(DatabaseUnavailable):
         await PostgresDocumentCandidates(pool).nearest([1.0] + [0.0] * 383, limit=1)
+
+
+async def test_missing_tag_index_column_is_reported_as_database_unavailable(pool):
+    async with pool.connection() as conn:
+        await conn.execute("ALTER TABLE documents DROP COLUMN search_tsv")
+    with pytest.raises(DatabaseUnavailable):
+        await PostgresDocumentCandidates(pool).find("residency", limit=1)

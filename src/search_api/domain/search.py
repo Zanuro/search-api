@@ -12,7 +12,7 @@ from search_api.search.normalizer import QUERY_MAX_CHARS, normalize_query
 from search_api.summaries import SummaryText
 
 ClientField = Literal["first_name", "last_name", "email", "description"]
-DocumentField = Literal["title", "content"]
+DocumentField = Literal["title", "content", "tags"]
 
 # `type=` filter of `GET /search`: only clients or only documents.
 SearchType = Literal["client", "document"]

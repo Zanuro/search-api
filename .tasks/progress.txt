@@ -245,3 +245,11 @@ TASK-014 — Groq with extractive fallback (2026-12-12)
   returned 201 with local extraction. Both reads and Postgres matched.
 - 413 unit tests locally and in Docker, 124 database tests, four keyed integration tests.
   Without the key two integration tests passed and the two Groq examples skipped.
+
+TASK-015 — Groq type and purpose tags (2026-12-12)
+- D-039 / ADR 0004. Kept weight B tags after a paired comparison with full LLM coverage.
+  18/18 pass, MRR 0.970588, recall@5 and client top-1 1.00 on both runs. Three top fives
+  changed. Use make eval EVAL_WITH_TAGS=1 to opt in to the paced vendor run.
+- The real bill returned utility bill and proof of address. Unkeyed vectors unchanged
+  across upgrade. 431 local and Docker unit tests, 127 DB tests and 4 keyed integration
+  tests passed. Unkeyed integration passed both embedding tests and skipped Groq.

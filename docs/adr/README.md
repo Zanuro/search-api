@@ -30,3 +30,5 @@ What gets easier, what gets harder, what we must watch.
 [0002. Compute document summaries during upload](0002-summaries-at-ingest.md) · accepted
 
 [0003. Use a Groq-hosted open model with extractive fallback](0003-groq-summaries.md) · accepted
+
+[0004. Index document type and purpose tags in keyword search](0004-search-tags.md) · accepted

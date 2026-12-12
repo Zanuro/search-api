@@ -3,7 +3,7 @@
 Migrates the database, seeds `evals/datasets/search_golden.json` through the API (in process, real
 Postgres adapters), runs every golden query through `GET /search` and writes
 `docs/evals/<date>-search.md` + `.json`. Refuses a database that already holds golden clients.
-Run: `python -m search_api.evals --database-url URL [--dataset PATH] [--out-dir DIR] [--label L]`.
+Use `python -m search_api.evals --help` for dataset, output and tag options.
 """
 
 import argparse
@@ -15,7 +15,7 @@ from typing import Final
 
 import httpx
 import psycopg
-from pydantic import SecretStr
+from pydantic import SecretStr, ValidationError
 
 from search_api.config import Settings
 from search_api.db.migrations import MIGRATIONS_DIR, discover_migrations, migrate
@@ -29,27 +29,54 @@ from search_api.seed import DEFAULT_DATASET
 
 DEFAULT_OUT_DIR: Final = Path("docs/evals")
 DEFAULT_LABEL: Final = "current ranking"
+# Leave room for generated tokens on rate-limited accounts. Only the optional
+# comparison waits between fixtures. The API still makes one bounded attempt.
+TAG_UPLOAD_DELAY_S: Final = 6.0
 
 
-async def evaluate(database_url: str, dataset: EvalDataset) -> list[QueryResult]:
+async def _pace_tag_uploads(request: httpx.Request) -> None:
+    if request.method == "POST" and request.url.path.endswith("/documents"):
+        await asyncio.sleep(TAG_UPLOAD_DELAY_S)
+
+
+def _eval_settings(database_url: str, with_tags: bool) -> Settings:
+    url = SecretStr(database_url)
+    try:
+        if not with_tags:
+            return Settings(database_url=url, use_fakes=False, groq_api_key=SecretStr(""))
+        settings = Settings(database_url=url, use_fakes=False)
+    except ValidationError as exc:
+        fields = ", ".join(f"SEARCH_API_{str(e['loc'][0]).upper()}" for e in exc.errors())
+        raise EvalError(f"invalid configuration. Check {fields}.") from exc
+    if not settings.groq_api_key:
+        raise EvalError("--with-tags requires SEARCH_API_GROQ_API_KEY")
+    return settings
+
+
+async def evaluate(
+    database_url: str, dataset: EvalDataset, *, with_tags: bool = False
+) -> list[QueryResult]:
     """Migrate, then seed and query through the app over `database_url` (real adapters)."""
+    settings = _eval_settings(database_url, with_tags)
     await migrate(database_url, discover_migrations(MIGRATIONS_DIR))
-    app = build_app(
-        Settings(database_url=SecretStr(database_url), use_fakes=False, groq_api_key=SecretStr(""))
-    )
+    app = build_app(settings)
     transport = httpx.ASGITransport(app=app)
     async with (
         app.router.lifespan_context(app),
-        httpx.AsyncClient(transport=transport, base_url="http://eval") as api,
+        httpx.AsyncClient(
+            transport=transport,
+            base_url="http://eval",
+            event_hooks={"request": [_pace_tag_uploads]} if with_tags else None,
+        ) as api,
     ):
-        return await run_eval(api, dataset)
+        return await run_eval(api, dataset, with_tags=with_tags)
 
 
 def main(argv: list[str] | None = None, today: date | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
         dataset = load_eval_dataset(args.dataset)  # sync file read, outside the event loop
-        results = asyncio.run(evaluate(args.database_url, dataset))
+        results = asyncio.run(evaluate(args.database_url, dataset, with_tags=args.with_tags))
         report = build_report(
             results,
             day=today or date.today(),
@@ -72,6 +99,11 @@ def main(argv: list[str] | None = None, today: date | None = None) -> int:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
     parser.add_argument("--database-url", required=True, help="an empty, throwaway database")
+    parser.add_argument(
+        "--with-tags",
+        action="store_true",
+        help="send document content to Groq and require tags on every upload",
+    )
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET)
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument("--label", default=DEFAULT_LABEL, help="what this run measures")
