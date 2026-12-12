@@ -831,3 +831,22 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   tarball when upgrading Swagger UI, retain the notices and rerun
   `make test-playground` with its third-party request block. The hosted
   smoke check fetches the local assets and checks MIME types and contents.
+
+### D-057 Name path parameters after the resource they identify
+
+- Accepted 2026-12-12 after the requirements audit. The brief's sketch names the
+  parameter of `POST /clients/{id}/documents` `id`. The implementation names it
+  `client_id`, and likewise `document_id` on `/documents/...`. The URL, request,
+  response and status codes are identical, so HTTP callers see no difference. Only
+  the OpenAPI parameter name changes, and with it the argument name in clients
+  generated from `/openapi.json`.
+- Why: the name says which resource the segment identifies, which stays unambiguous
+  when routes nest (`/clients/{client_id}/documents/{document_id}`). It matches the
+  `client_id` field in Document responses, and the handler argument does not shadow
+  Python's `id()`. FastAPI derives the OpenAPI name from the handler argument, so
+  this was a side effect of the code at first. It is recorded here as a deliberate
+  choice.
+- Alternative: keep `{id}` in the spec with an alias in the handler. That is an exact
+  match with the sketch, but the parameter name is less clear once routes nest.
+- Revisit if the reviewers generate a client from the original sketch and need the
+  exact parameter names.

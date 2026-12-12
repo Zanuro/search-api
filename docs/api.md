@@ -87,6 +87,10 @@ The table includes `401` responses for all eight operations protected by the
 
 An unknown path is a `404` problem; a wrong method a `405` problem with an `Allow` header.
 
+Path parameters are named `client_id` and `document_id`; the brief's sketch calls the first one
+`id`. The URLs are the same ([D-057](decision-log.md#d-057-name-path-parameters-after-the-resource-they-identify)).
+In the `Location` column, `{id}` is the `id` field of the created resource.
+
 ### `POST /clients` — create a client
 
 | Field | Type | Rules |
