@@ -143,6 +143,13 @@ def paged_response(
             "description": "Most ranked hits any search pages through.",
             "schema": {"type": "integer"},
         }
+        headers["X-Search-Degraded"] = {
+            "description": (
+                "`semantic` when the embedding model was unavailable: hits come from names, "
+                "emails and keywords only, and documents score at most 0.4. Absent otherwise."
+            ),
+            "schema": {"type": "string", "enum": ["semantic"]},
+        }
     response[200]["headers"] = headers
     return response
 

@@ -113,6 +113,15 @@ async def test_search_documents_the_typed_hits_and_the_query_rules(spec):
     assert "content" not in example[1]["document"]
 
 
+async def test_search_documents_the_degraded_header(spec):
+    headers = _success(_operation(spec, "get", "/search"))["headers"]
+
+    assert "semantic" in headers["X-Search-Degraded"]["description"]
+    assert headers["X-Search-Degraded"]["schema"] == {"type": "string", "enum": ["semantic"]}
+    documents = _success(_operation(spec, "get", "/clients/{client_id}/documents"))["headers"]
+    assert "X-Search-Degraded" not in documents
+
+
 def test_document_hit_summary_has_no_full_content(spec):
     summary = spec["components"]["schemas"]["DocumentSummary"]
 

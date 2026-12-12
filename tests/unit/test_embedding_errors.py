@@ -49,7 +49,7 @@ async def test_loader_failures_are_reported_as_unavailable(error):
         await FastEmbedder(fail).query("Confidential")
 
 
-async def test_model_failure_returns_a_sanitized_503_and_leaves_no_document(caplog):
+async def test_model_failure_rejects_new_documents_and_degrades_search_to_keywords(caplog):
     def fail():
         raise RuntimeError("private query")
 
@@ -59,19 +59,18 @@ async def test_model_failure_returns_a_sanitized_503_and_leaves_no_document(capl
     ) as api:
         owner = (await api.post("/clients", json=JOHN)).json()["id"]
         path = f"/clients/{owner}/documents"
-        for response in (
-            await api.post(path, json=UTILITY_BILL),
-            await api.get("/search", params={"q": "private query"}),
-        ):
-            assert response.status_code == 503
-            assert response.headers["content-type"] == "application/problem+json"
-            assert (
-                response.json()["detail"]
-                == "Document embeddings are unavailable. Try again shortly."
-            )
+        # Fail closed: a document stored without vectors would never be found by meaning (D-065).
+        created = await api.post(path, json=UTILITY_BILL)
+        assert created.status_code == 503
+        assert created.headers["content-type"] == "application/problem+json"
+        assert created.json()["detail"] == "Document embeddings are unavailable. Try again shortly."
         assert (await api.get(path)).json() == []
+        # Fail open: names, emails and keywords still answer, marked as degraded.
+        found = await api.get("/search", params={"q": "private query"})
+        assert found.status_code == 200
+        assert found.headers["X-Search-Degraded"] == "semantic"
         assert (await api.get("/search", params={"q": "John", "type": "client"})).status_code == 200
-    assert "embeddings unavailable" in caplog.text
+    assert "search degraded to keywords: embeddings unavailable: RuntimeError" in caplog.text
     assert "private query" not in caplog.text
 
 

@@ -2,6 +2,22 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-042
+
+**2026-12-12 · Search keeps working when the embedding model fails.** A failing query
+embedding no longer turns `GET /search` into a `503`: the response is `200` with the client and
+keyword document hits, concept map included, and `X-Search-Degraded: semantic` (D-065). With the
+model down, `NevisWealth` still lists John Doe first and `address proof` still finds the utility
+bill. A healthy search and client-only search never carry the header. Database errors keep
+their status: a lost connection is a `503`, any other error a `500` (D-058). The degraded
+search logs `search degraded to keywords: embeddings unavailable: <cause type>` without the
+query. A page cursor is bound to the degraded state, so a walk that started degraded restarts
+with `422` once the model is back, and the other way round. Document creation still fails with
+`503` and stores nothing: a document without vectors would never be found by meaning. The header
+is in `/openapi.json` and `docs/api.md`. The API sends no CORS headers, so none needed exposing.
+Verify: `make test`, or run the API with a broken model (see the commit's `Verified:` block)
+and `curl -iG localhost:8000/search -d q=NevisWealth`.
+
 ## TASK-047
 
 **2026-12-12 · Faster document ingest.** `SEARCH_API_EMBEDDING_THREADS` sets the ONNX threads

@@ -12,7 +12,7 @@ import pytest
 from search_api.clients.in_memory import InMemoryClientRepository
 from search_api.domain.clients import Client
 from search_api.domain.documents import Document
-from search_api.domain.errors import DatabaseUnavailable
+from search_api.domain.errors import DatabaseUnavailable, EmbeddingUnavailable
 from search_api.domain.search import (
     ClientCandidate,
     ClientField,
@@ -21,6 +21,7 @@ from search_api.domain.search import (
     MatchTier,
     QueryExpansion,
 )
+from search_api.embeddings import Vector
 from search_api.embeddings.fake import FakeEmbedder
 from search_api.search.in_memory import InMemoryClientCandidates
 from search_api.search.in_memory_documents import InMemoryDocumentCandidates
@@ -486,3 +487,127 @@ async def test_similar_passages_cannot_drop_required_context_from_a_purpose(
     hits = (await api.get("/search", params={"q": "proof of income 2023"})).json()
 
     assert [hit["document"]["title"] for hit in hits] == ["Tax return 2023"]
+
+
+class OutageEmbedder(FakeEmbedder):
+    """Embeds stored passages as usual; while `down`, query embedding fails like a broken model."""
+
+    def __init__(self, dimensions: dict[str, int] | None = None, *, down: bool = False) -> None:
+        super().__init__(dimensions)
+        self.down = down
+
+    async def query(self, text: str) -> Vector:
+        if self.down:
+            raise EmbeddingUnavailable from RuntimeError(text)
+        return await super().query(text)
+
+
+@pytest.mark.parametrize("embedder", [OutageEmbedder()])
+async def test_brief_examples_keep_working_on_keywords_while_the_embedding_model_is_down(
+    api, client_channel, document_channel, seeded, embedder
+):
+    bill = await add_document(api, seeded["john"], UTILITY_BILL)
+    client_channel.script("NevisWealth", matched(seeded["john"], "substring", "email"))
+    document_channel.script(
+        "address proof", found(bill, "title", terms=("utility bill", "electricity bill"))
+    )
+    healthy = await api.get("/search", params={"q": "NevisWealth"})
+    assert "X-Search-Degraded" not in healthy.headers
+
+    embedder.down = True
+    clients = await api.get("/search", params={"q": "NevisWealth"})
+    documents = await api.get("/search", params={"q": "address proof"})
+    only_documents = await api.get("/search", params={"q": "address proof", "type": "document"})
+
+    for response in (clients, documents, only_documents):
+        assert response.status_code == 200
+        assert response.headers["X-Search-Degraded"] == "semantic"
+    assert clients.json()[0]["client"] == seeded["john"]
+    assert [hit["document"]["id"] for hit in documents.json()] == [bill["id"]]
+    assert documents.json() == only_documents.json()
+    # Client-only search never needs the model, so it is never degraded.
+    john = await api.get("/search", params={"q": "NevisWealth", "type": "client"})
+    assert "X-Search-Degraded" not in john.headers
+
+
+LEDGERS = [{"title": f"Ledger {name}", "content": "Ledger entries."} for name in "AB"]
+
+
+@pytest.mark.parametrize(
+    "embedder", [OutageEmbedder({"ledger": 2, "Ledger A\nLedger entries.": 2})]
+)
+async def test_a_cursor_never_mixes_a_degraded_window_with_a_healthy_one(
+    api, document_channel, seeded, embedder
+):
+    # A is the best keyword match and the only passage close in meaning, so both windows list
+    # A then B, scored differently: 0.7 with the channels agreeing, 0.4 on keywords alone.
+    a, b = [await add_document(api, seeded["john"], ledger) for ledger in LEDGERS]
+    document_channel.script(
+        "ledger",
+        found(a, "title", terms=("ledger",)).model_copy(update={"rank": 0.2}),
+        found(b, "title", terms=("ledger",)),
+    )
+    first = {"q": "ledger", "limit": 1}
+
+    def resume(page: httpx.Response) -> dict:
+        return first | {"cursor": page.headers["X-Next-Cursor"]}
+
+    healthy = await api.get("/search", params=first)
+    embedder.down = True
+    degraded = await api.get("/search", params=first)
+    assert degraded.status_code == 200
+    assert [h["document"]["id"] for h in healthy.json() + degraded.json()] == [a["id"], a["id"]]
+    assert healthy.json()[0]["score"] > degraded.json()[0]["score"]
+
+    rest = await api.get("/search", params=resume(degraded))
+    assert [h["document"]["id"] for h in rest.json()] == [b["id"]]
+    assert rest.headers["X-Search-Degraded"] == "semantic"
+    assert (await api.get("/search", params=resume(healthy))).status_code == 422
+    embedder.down = False
+    assert (await api.get("/search", params=resume(degraded))).status_code == 422
+    assert (await api.get("/search", params=resume(healthy))).status_code == 200
+
+
+class FailingNearest:
+    """No keyword matches; the semantic query fails with `error`."""
+
+    def __init__(self, error: Exception) -> None:
+        self.error = error
+
+    async def nearest(self, vector, limit):
+        raise self.error
+
+    async def find(
+        self, query: str, limit: int, expansions: Sequence[QueryExpansion] = ()
+    ) -> list[DocumentCandidate]:
+        return []
+
+
+@pytest.mark.parametrize(
+    ("fakes", "status"),
+    [
+        (
+            {
+                "document_candidates": UnavailableDocumentCandidates(),
+                "embedder": OutageEmbedder(down=True),
+            },
+            503,
+        ),
+        ({"document_candidates": FailingNearest(DatabaseUnavailable())}, 503),
+        ({"document_candidates": FailingNearest(RuntimeError("bad SQL"))}, 500),
+    ],
+    ids=["model-and-database-down", "semantic-query-connection-lost", "semantic-query-bug"],
+)
+async def test_only_a_model_failure_degrades_search_database_errors_keep_their_status(
+    fakes, status
+):
+    app = make_app(**fakes)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app, raise_app_exceptions=False),
+        base_url="http://test",
+    ) as api:
+        response = await api.get("/search", params={"q": "NevisWealth"})
+
+    assert response.status_code == status  # D-058
+    assert response.headers["content-type"] == "application/problem+json"
+    assert "X-Search-Degraded" not in response.headers

@@ -1356,3 +1356,43 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
 - Revisit if: typo matches (`0.5`–`0.7`) are seen crowding out strong documents, or an eval
   query wants a secondary document above a description-only client; then band documents
   separately (e.g. 0.4–0.7 instead of 0–0.7).
+
+### D-065 Search degrades to keywords when the embedding model fails; document creation stays fail-closed
+
+- Date: 2026-12-12 · Status: accepted · Source: rec (TASK-042, PRD 006, audit N2) ·
+  Supersedes: fail-closed search, where `EmbeddingUnavailable` made document and mixed search a
+  `503` (TASK-011 behaviour, `docs/api.md` errors table; no earlier entry recorded it) · Refines:
+  D-012, D-062
+- Decision: when the query embedding fails, `GET /search` answers `200` with the client and
+  keyword document hits (concept map included) and the header `X-Search-Degraded: semantic`.
+  `SearchService._semantic` returns the nearest passages or `None` for "model unavailable"; only
+  `EmbeddingUnavailable` from the embedder is caught. A database error in either document
+  query keeps its status (`503` for a lost connection, `500` otherwise, D-058). Each degraded
+  search logs `search degraded to keywords: embeddings unavailable: <cause type>` at warning,
+  never the query or the model's message. The window cursor is also bound to the degraded state:
+  a page-1 cursor from a degraded window is a `422` once the model is back, and the other way
+  round, even when both windows hold the same ids. Healthy cursors are unchanged.
+  `POST /clients/{id}/documents` still answers `503` and stores nothing while the model is down.
+- Why: the client and keyword channels had already run when the `503` was raised, so an advisor
+  lost name, email and keyword search, the brief's two examples included, to an outage of the
+  one optional channel. A header keeps the response a plain array (D-010) and tells callers and
+  monitoring the results are partial. Without semantic matches no document is in both lists, so
+  documents score at most 0.4 and the same ids can come back in the same order with other
+  scores; binding the mode into the cursor scope keeps every page of a walk ranked the same way,
+  for one extra token in a string. Creation stays fail-closed because a document stored without
+  vectors would never be found by meaning, with nothing telling the advisor; the only repair is
+  `make reindex`.
+- CORS: the API sets no CORS headers (no CORS middleware, none in `vercel.json`); the playground
+  and Swagger UI are served from the API origin (D-053, D-056). So there is no
+  `Access-Control-Expose-Headers` to extend.
+- Alternatives: (1) keep the `503`: correct but throws away results already computed. (2) Degrade
+  without a header: callers cannot tell partial results from a real miss. (3) Rely on the
+  ids already in the cursor scope: rejects most mixed walks for free, but not one whose ids and
+  order match while scores differ. (4) Carry the degraded state in the cursor and rank page 2
+  without the model even when it is back: needs the cursor parsed before ranking and skips a
+  healthy model. (5) Store documents without vectors and backfill later: needs a pending state,
+  a backfill job and a way to show that a document is not yet semantically searchable. (6) A
+  flag in the body: breaks the top-level array contract.
+- Revisit if: CORS is added (expose `X-Next-Cursor`, `X-Search-Window` and
+  `X-Search-Degraded`), a long outage floods the log with one warning per search (log the
+  transition instead), or ingest must accept documents during a model outage (alternative 5).

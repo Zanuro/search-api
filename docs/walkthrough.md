@@ -294,7 +294,8 @@ change, without a running database.
    problem with `errors[]` (D-012).
 4. **Errors** are mapped once in `web/problems.py`: `ClientNotFound`/`DocumentNotFound` → 404,
    `DuplicateEmail` → 409, `DatabaseUnavailable`/`EmbeddingUnavailable` → 503, `InvalidCursor` →
-   422, anything else → generic 500 with no stack trace.
+   422, anything else → generic 500 with no stack trace. Search never sees `EmbeddingUnavailable`:
+   it degrades to keywords instead (D-065).
 
 ### 4.1 `POST /clients`
 
@@ -386,12 +387,12 @@ Entry: `web/search.py` → `SearchService.search` (`search/service.py`).
 | 4. Client tiers | One SQL query measures signals; `to_candidate` picks the tier | `search/postgres.py`, `search/matching.py` |
 | 5. Concept expansion | Find purpose phrases; produce evidence phrases + context | `search/concept_map.py` |
 | 6. Document lexical | FTS on title (A), tags (B), content (C) + OR-ed evidence phrases | `search/postgres_documents.py` |
-| 7. Document semantic | Embed query; 120 nearest passages by cosine; best passage per doc | `_NEAREST`, `CANDIDATE_POOL = 120` |
+| 7. Document semantic | Embed query; 120 nearest passages by cosine; best passage per doc. Model down → skip this channel, rank on keywords, mark the page degraded | `_NEAREST`, `CANDIDATE_POOL = 120`, `_semantic` (D-065) |
 | 8. Context rule | If the purpose had extra words (a name, a year), semantic hits must also be lexical hits | `service.py` (D-035, D-036) |
 | 9. Fusion | Drop cosine < 0.67; RRF `1/(60 + position)` per channel; normalise | `search/ranker.py` |
 | 10. Merge | Clients and documents by score; ties → clients first, then newest | `merge` (D-011) |
-| 11. Page | Offset cursor bound to the window's ordered ids; 3 MB page budget | `domain/paging.py` (ADR 0009) |
-| 12. Respond | JSON array; headers `X-Next-Cursor`, `X-Search-Window: 200` | `web/search.py` |
+| 11. Page | Offset cursor bound to the window's ordered ids and to whether it was degraded; 3 MB page budget | `domain/paging.py` (ADR 0009, D-065) |
+| 12. Respond | JSON array; headers `X-Next-Cursor`, `X-Search-Window: 200`, `X-Search-Degraded: semantic` when the model was down | `web/search.py` |
 
 #### Client tiers (D-032, `search/ranker.py`)
 
@@ -978,8 +979,11 @@ compared 20B and 120B with two prompts: both kept all required facts; 120B showe
 these rules and had higher p95 latency, so 20B stayed (`docs/evals/2026-12-12-holdout.md`).
 
 **24. What if the embedding model fails?**
-Vectors are validated; failure raises `EmbeddingUnavailable` → `503` for document creation and
-document or mixed search. Client-only search skips the model and keeps working (`docs/api.md`).
+Vectors are validated; failure raises `EmbeddingUnavailable`. Document creation answers `503`
+and stores nothing, because a document without vectors would never be found by meaning. Search
+answers `200` from names, emails and keywords (the concept map still finds the utility bill for
+`address proof`), sets `X-Search-Degraded: semantic` and logs the outage without the query
+(D-065). Client-only search never calls the model.
 
 **25. Why not use an LLM at query time to rewrite the query?**
 Latency and a key on every search, and non-deterministic ranking (D-005). The concept map gives
