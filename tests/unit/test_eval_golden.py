@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from search_api.evals.golden import EvalError, GoldenQuery, load_eval_dataset
+from evals.golden import EvalError, GoldenQuery, load_eval_dataset
 from search_api.seed import DEFAULT_DATASET
 
 CLIENT = {"key": "jo", "first_name": "Jo", "last_name": "Doe", "email": "jo@example.com"}

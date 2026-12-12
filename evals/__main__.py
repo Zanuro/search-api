@@ -3,7 +3,7 @@
 Migrates the database, seeds `evals/datasets/search_golden.json` through the API (in process, real
 Postgres adapters), runs every golden query through `GET /search` and writes
 `docs/evals/<date>-search.md` + `.json`. Refuses a database that already holds golden clients.
-Use `python -m search_api.evals --help` for dataset, output and tag options.
+Use `python -m evals --help` for dataset, output and tag options.
 """
 
 import argparse
@@ -17,13 +17,13 @@ import httpx
 import psycopg
 from pydantic import SecretStr, ValidationError
 
+from evals.golden import EvalDataset, EvalError, load_eval_dataset
+from evals.metrics import QueryResult
+from evals.report import EvalReport, build_report, write_report
+from evals.runner import run_eval
 from search_api.config import Settings
 from search_api.db.migrations import MIGRATIONS_DIR, discover_migrations, migrate
 from search_api.domain.errors import DatabaseUnavailable
-from search_api.evals.golden import EvalDataset, EvalError, load_eval_dataset
-from search_api.evals.metrics import QueryResult
-from search_api.evals.report import EvalReport, build_report, write_report
-from search_api.evals.runner import run_eval
 from search_api.factory import build_app
 from search_api.seed import DEFAULT_DATASET, api_headers
 

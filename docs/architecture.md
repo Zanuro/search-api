@@ -39,11 +39,16 @@ src/search_api/
   web/                 app factory, routers, problem+json handlers, OpenAPI docs, auth
   reindex.py           `make reindex`: rebuild document embeddings
   seed.py              `make seed`: golden dataset → public API (python -m search_api.seed)
-  evals/               `make eval`: golden queries → metrics → docs/evals/ report (D-034)
-  evals/judge/         Optional local Opus adapter, controls and per-case grades (D-047)
 migrations/            NNNN_*.sql
-evals/                 golden dataset (seed + eval queries)
+evals/                 eval tooling, outside the runtime package (D-059)
+  datasets/            golden dataset (seed + eval queries)
+  __main__.py          `make eval`: golden queries → metrics → docs/evals/ report (D-034)
+  judge/               `make eval-judge`: optional local Opus adapter and per-case grades (D-047)
+  benchmark.py         `make eval-scorers`; holdout.py: `make eval-holdout`
 ```
+
+The runtime image and the Vercel bundle copy only `src/search_api`, so they carry no eval code.
+`evals` imports `search_api`, never the reverse (`tests/unit/test_package_boundary.py`).
 
 ## Data model
 

@@ -2,7 +2,7 @@
 
 import json
 
-from search_api.evals import benchmark
+from evals import benchmark
 
 
 def test_offline_extractor_reports_real_denominators_and_skips_tags(capsys):
@@ -16,7 +16,7 @@ def test_offline_extractor_reports_real_denominators_and_skips_tags(capsys):
 
 
 def _record():
-    from search_api.evals.judge.cases import fictional_dataset, sources
+    from evals.judge.cases import fictional_dataset, sources
 
     cases = {
         key: {"document": text, "summary": text, "tags": ["receipt"]}

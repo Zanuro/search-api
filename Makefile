@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 .PHONY: help setup up down seed reindex serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration test-live test-e2e test-e2e-local test-playground record-demos deploy eval eval-scorers eval-holdout eval-judge docker-test next-task run-tasks
 
-PY_PATHS := src api tests
+PY_PATHS := src api tests evals
 TEST_DB_PORT ?= 55433
 TEST_DATABASE_URL := postgresql://search:search@localhost:$(TEST_DB_PORT)/search_test
 EVAL_DB_PORT ?= 55434
@@ -81,19 +81,19 @@ test-integration: ## Real embeddings and Postgres, plus two Groq uploads if keye
 eval: ## Golden-set search quality on a fresh throwaway Postgres → docs/evals/<date>-search.{md,json} (EVAL_LABEL="…")
 	docker compose --profile eval rm -sfv evaldb >/dev/null
 	SEARCH_API_EVAL_DB_PORT=$(EVAL_DB_PORT) docker compose --profile eval up -d --wait evaldb
-	SEARCH_API_USE_FAKE_EMBEDDINGS=false uv run python -m search_api.evals $(if $(filter 1,$(EVAL_WITH_TAGS)),--with-tags) --database-url $(EVAL_DATABASE_URL) --label "$(EVAL_LABEL)" --out-dir "$(EVAL_OUT_DIR)"; \
+	SEARCH_API_USE_FAKE_EMBEDDINGS=false uv run python -m evals $(if $(filter 1,$(EVAL_WITH_TAGS)),--with-tags) --database-url $(EVAL_DATABASE_URL) --label "$(EVAL_LABEL)" --out-dir "$(EVAL_OUT_DIR)"; \
 		status=$$?; docker compose --profile eval rm -sfv evaldb >/dev/null; exit $$status
 
 eval-scorers: ## Score extractive output or replay EVAL_REPORT=<saved JSON> locally
-	@uv run --locked python -m search_api.evals.benchmark $(if $(filter 1,$(EVAL_GROQ)),--groq) $${EVAL_REPORT:+--report "$$EVAL_REPORT"}
+	@uv run --locked python -m evals.benchmark $(if $(filter 1,$(EVAL_GROQ)),--groq) $${EVAL_REPORT:+--report "$$EVAL_REPORT"}
 
 eval-holdout: ## Run 96 Groq calls across two models and two prompts on fixed fictional inputs
-	@uv run --locked python -m search_api.evals.holdout
+	@uv run --locked python -m evals.holdout
 
 eval-judge: ## Opt in to Opus judging of fictional cases (EVAL_GROQ=1 for Groq summaries)
 	docker compose --profile eval rm -sfv evaldb >/dev/null
 	SEARCH_API_EVAL_DB_PORT=$(EVAL_DB_PORT) docker compose --profile eval up -d --wait evaldb
-	SEARCH_API_USE_FAKE_EMBEDDINGS=false uv run python -m search_api.evals.judge $(if $(filter 1,$(EVAL_GROQ)),--groq) --port $(EVAL_DB_PORT) --label "$${EVAL_LABEL:-current}" --out-dir "$${EVAL_OUT_DIR:-build/judge}"; \
+	SEARCH_API_USE_FAKE_EMBEDDINGS=false uv run python -m evals.judge $(if $(filter 1,$(EVAL_GROQ)),--groq) --port $(EVAL_DB_PORT) --label "$${EVAL_LABEL:-current}" --out-dir "$${EVAL_OUT_DIR:-build/judge}"; \
 		status=$$?; docker compose --profile eval rm -sfv evaldb >/dev/null; exit $$status
 
 deploy: ## Release a clean HEAD to Vercel, migrate and seed Neon, run live tests

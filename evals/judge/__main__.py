@@ -11,12 +11,9 @@ from pathlib import Path
 import psycopg
 from pydantic import SecretStr, ValidationError
 
-from search_api.config import Settings
-from search_api.domain.errors import DatabaseUnavailable
-from search_api.embeddings.fastembed import MODEL as EMBEDDING
-from search_api.evals.__main__ import evaluate
-from search_api.evals.golden import EvalDataset, EvalError
-from search_api.evals.judge.cases import (
+from evals.__main__ import evaluate
+from evals.golden import EvalDataset, EvalError
+from evals.judge.cases import (
     Batch,
     configuration,
     fictional_dataset,
@@ -24,8 +21,11 @@ from search_api.evals.judge.cases import (
     review_flags,
     search_cases,
 )
-from search_api.evals.judge.claude import MODEL, make_judge
-from search_api.evals.judge.scoring import GENERATION, RUBRIC, SEARCH, Assessment, assess
+from evals.judge.claude import MODEL, make_judge
+from evals.judge.scoring import GENERATION, RUBRIC, SEARCH, Assessment, assess
+from search_api.config import Settings
+from search_api.domain.errors import DatabaseUnavailable
+from search_api.embeddings.fastembed import MODEL as EMBEDDING
 
 
 async def collect(

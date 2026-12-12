@@ -8,16 +8,16 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
-from search_api.config import Settings
-from search_api.evals.generation import check_facts, check_tags, review
-from search_api.evals.golden import EvalDataset, EvalError
-from search_api.evals.judge.cases import (
+from evals.generation import check_facts, check_tags, review
+from evals.golden import EvalDataset, EvalError
+from evals.judge.cases import (
     configuration,
     fictional_dataset,
     generate,
     generate_candidate,
     sources,
 )
+from search_api.config import Settings
 from search_api.summaries import SummaryText, Tags
 from search_api.summaries.extractive import ExtractiveSummarizer
 

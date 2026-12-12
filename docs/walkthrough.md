@@ -227,9 +227,9 @@ flowchart TB
 | `summaries/` | `Summarizer` port, Groq, extractive, fallback wrapper, fake | `groq.py`, `fallback.py` |
 | `db/` | Connection pool, SQL migration runner, health probe | `pool.py`, `migrations.py` |
 | `seed.py`, `reindex.py` | Load golden data through the API; rebuild embeddings | |
-| `evals/` | `make eval` harness, metrics, reports; optional judge and benchmarks | `metrics.py`, `runner.py` |
 
 Outside the package: `migrations/` (9 SQL files), `api/index.py` (Vercel entry point),
+`evals/` (the `make eval*` harness, metrics, reports, judge and benchmarks, D-059) with
 `evals/datasets/search_golden.json` (8 clients, 18 documents, 18 queries), `compose.yaml`,
 `Makefile`, `Dockerfile`.
 
@@ -624,7 +624,7 @@ Defaults exclude `integration` and `live` markers (`pyproject.toml`).
 
 ### Golden-set evaluation (`make eval`)
 
-How it works (D-034, `src/search_api/evals/`):
+How it works (D-034, `evals/`):
 
 1. Recreate an empty Postgres (`evaldb`, tmpfs, port 55434).
 2. Migrate, then seed 8 clients and 18 documents **through the API**, in process, with the real

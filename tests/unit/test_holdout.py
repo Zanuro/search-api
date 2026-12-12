@@ -1,4 +1,4 @@
-from search_api.evals import holdout
+from evals import holdout
 from search_api.summaries import SummaryResult
 
 
@@ -21,7 +21,7 @@ def test_correction_scored_separately_from_citing_void_figures():
 def test_trial_and_corpus_are_distinct_and_prompts_match_previous_experiment():
     from hashlib import sha256
 
-    from search_api.evals.judge.cases import fictional_dataset, sources
+    from evals.judge.cases import fictional_dataset, sources
 
     assert len(holdout.CASES) == 12
     assert not set(sources(fictional_dataset()).values()) & {

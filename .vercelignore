@@ -8,7 +8,6 @@
 tests/
 docs/
 evals/
-search_api/evals/
 migrations/
 scripts/
 **/__pycache__/

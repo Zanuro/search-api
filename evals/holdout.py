@@ -12,8 +12,8 @@ from time import perf_counter
 import httpx
 from pydantic import BaseModel, ValidationError
 
+from evals.generation import has_euros
 from search_api.config import Settings
-from search_api.evals.generation import has_euros
 from search_api.summaries import Summarizer, SummaryResult, SummaryUnavailable
 from search_api.summaries.groq import _SYSTEM_PROMPT, GroqSummarizer
 

@@ -2,6 +2,16 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-036
+
+**2026-12-12 · Eval tooling out of the runtime package.** The golden runner, metrics, report,
+scorers, Groq holdout and Opus judge moved from `src/search_api/evals/` to the top-level
+[`evals/`](../evals/) package beside its datasets (D-059). The runtime image, the wheel and the
+Vercel stage no longer carry them. `make eval`, `make eval-scorers`, `make eval-holdout` and
+`make eval-judge` keep their commands. `make eval` reproduced the committed report (18/18,
+MRR 0.97, document recall@5 1.00) and `make eval-scorers` scored 3/6 extractive cases as before.
+A unit test pins the boundary in both directions.
+
 ## TASK-035
 
 **2026-12-12 · Database errors: 503 only for a lost connection.** A connection failure on

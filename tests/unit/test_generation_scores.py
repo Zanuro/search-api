@@ -2,7 +2,7 @@
 
 import pytest
 
-from search_api.evals import generation
+from evals import generation
 
 
 @pytest.mark.parametrize(

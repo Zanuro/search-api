@@ -1,8 +1,8 @@
 import pytest
 
+from evals.__main__ import evaluate
+from evals.golden import load_eval_dataset
 from search_api.embeddings.fastembed import FastEmbedder
-from search_api.evals.__main__ import evaluate
-from search_api.evals.golden import load_eval_dataset
 from search_api.seed import DEFAULT_DATASET
 
 

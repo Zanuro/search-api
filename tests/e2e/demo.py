@@ -4,11 +4,11 @@ import httpx
 import pytest
 from pydantic import SecretStr, TypeAdapter
 
+from evals.golden import GoldenQuery, load_eval_dataset
+from evals.metrics import evaluate_query
 from search_api.domain.clients import Client
 from search_api.domain.documents import Document
 from search_api.domain.search import SearchHit
-from search_api.evals.golden import GoldenQuery, load_eval_dataset
-from search_api.evals.metrics import evaluate_query
 from search_api.seed import DEFAULT_DATASET
 from search_api.web.problems import PROBLEM_JSON, Problem
 from tests.live import checks

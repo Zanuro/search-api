@@ -143,6 +143,12 @@ queries and generated examples to Claude in two calls. Search always runs withou
 to Groq for summaries and tags using `SEARCH_API_GROQ_API_KEY`. These calls consume quota.
 Compare labelled JSON reports under `build/judge/` or set `EVAL_OUT_DIR`.
 
+The eval tooling is the top-level [`evals`](../evals/) package, beside `evals/datasets/`:
+`__main__.py` (`make eval`), `benchmark.py` (`make eval-scorers`), `holdout.py`
+(`make eval-holdout`) and `judge/` (`make eval-judge`). Run it from the repository root, e.g.
+`uv run python -m evals --help`. It is not installed with `search_api`, so the runtime image and
+the Vercel bundle do not contain it (D-059). `make check` and `make test` cover it.
+
 For the [live checks](deployment.md#try-the-reviewer-api), use the verified production URL and a private key.
 
 Other targets: `make serve` (local uvicorn with reload; `make db-up && make migrate` first),
