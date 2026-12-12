@@ -1,6 +1,6 @@
 # PRD 001 — Core API and storage (clients, documents, docker-compose)
 
-Status: planned · Owner decisions: see `docs/decision-log.md` (D-001, D-002, D-012, D-013, D-015,
+Status: completed 2026-12-12 · Owner decisions: see `docs/decision-log.md` (D-001, D-002, D-012, D-013, D-015,
 D-020, D-022) · Requirements: `docs/SCOPE.md` R1, R2, R6–R10
 
 ## Problem Statement

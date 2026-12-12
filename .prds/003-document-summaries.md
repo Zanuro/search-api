@@ -1,6 +1,6 @@
 # PRD 003 — Document summaries (and enrichment tags that feed search)
 
-Status: planned · Depends on: PRD 001 (PRD 002 for the enrichment slice) · Decisions: D-007,
+Status: completed 2026-12-12 · Depends on: PRD 001 (PRD 002 for the enrichment slice) · Decisions: D-007,
 D-008, D-009 · Requirements: `docs/SCOPE.md` R11 (optional in the brief)
 
 ## Problem Statement

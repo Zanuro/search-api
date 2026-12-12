@@ -281,3 +281,10 @@ TASK-019 — Production on Vercel and Neon (2026-12-12)
   were verified. Reseeding skipped all clients. See docs/deployment.md for rotation.
 - 482 unit tests passed locally and in Docker, 127 database tests and 2 real-model
   integrations passed. Groq disabled. TASK-020 is unblocked.
+
+TASK-020 — Submission and broad regression (2026-12-12)
+- All 13 requirements linked to evidence. Nine README examples matched the
+  keyless stack and production. Credential rotation verified outside git.
+- Fixed local access logs exposing search queries (D-043). No API changes.
+- 483 unit tests each locally and in Docker, 127 DB, 4 real integrations,
+  5 live checks and 18/18 golden queries passed. All four PRDs complete.

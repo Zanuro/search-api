@@ -1,6 +1,6 @@
 # PRD 002 — Hybrid search across clients and documents
 
-Status: planned · Depends on: PRD 001 · Decisions: D-003, D-004, D-005, D-006, D-010, D-011,
+Status: completed 2026-12-12 · Depends on: PRD 001 · Decisions: D-003, D-004, D-005, D-006, D-010, D-011,
 D-014, D-015, D-018, D-021, D-024 · Evidence: `docs/spikes/2026-12-11-embedding-models.md`,
 `docs/spikes/2026-12-11-search-engine-options.md` · Requirements: `docs/SCOPE.md` R3–R5, R9, R10
 

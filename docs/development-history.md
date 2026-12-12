@@ -2,6 +2,38 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-020
+
+**2026-12-12 · Submission and regression.** The [scope checklist](SCOPE.md)
+links all 13 requirements to tests, results and documentation. The [reference](api.md)
+matches the seven operations and response codes in the live schema.
+
+| Verification | Observed |
+|---|---|
+| `make check && make test`, `make docker-test` | Formatting, lint and types passed. 483 unit tests passed on each platform. |
+| `make test-db` | 127 passed against disposable Postgres. |
+| `make test-integration` | 4 passed, including two fictional uploads with real Groq summaries and tags. |
+| `make eval` | 18/18 passed. All ranks and metrics matched the [extractive run](evals/2026-12-12-search-no-tags.md). Recall@5 1.00, MRR 0.97, client top-1 1.00. |
+| `make test-live` | 5 passed. After rotation the previous key returned 401 and the replacement returned 200. Reviewer materials stayed outside git. |
+| [Nine README searches](../README.md#examples) | The live and keyless local APIs matched all shown fields and result order, including eight 200 responses and one 422. |
+
+A fresh local clone of main at `19d44d4` ran `docker compose up -d --build --wait`
+and `make seed` with isolated ports, an empty volume, no `.env` and no API keys.
+Postgres held 8 clients and 18 documents with extractive summaries and 384-dimensional
+vectors. A second seed added zero rows. John Doe and the March electricity bill
+ranked first for `NevisWealth` and `address proof`, respectively.
+
+The [review](../.agents/docs/review.md) since scaffold `e30d79f` found a local
+Uvicorn access log containing a fictional email query. A regression test failed
+before the fix. After rebuilding with D-043, the same search returned 200 and
+the marker was absent from both Compose and `make serve` logs. The keyless
+rebuild also passed all nine examples. A single host HTTPX client issued the
+18 golden queries ten times sequentially after warm-up. The 171st of 180 sorted
+HTTP response times was **23.0 ms**. This measures warm local requests only.
+
+No blocking findings remain. Keep migrations serial and check for missing
+documents if a seed is interrupted, as described in the [release guide](deployment.md#release-and-rotate).
+
 ## 2026-12-12 — TASK-019 Protected Vercel and Neon deployment
 
 [`make deploy`](deployment.md) applied nine migrations and loaded 8 clients and

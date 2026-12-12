@@ -11,23 +11,25 @@ is for** (e.g. *address proof*) rather than the exact words it contains (e.g. *u
 
 ## Requirement checklist
 
-| ID | Requirement | Source | PRD / tasks | Done |
+| ID | Requirement | Source | PRD / tasks | Done and evidence |
 |---|---|---|---|---|
-| R1 | `POST /clients` creates a client (`first_name`, `last_name`, `email` required; `description`, `social_links` optional) → `201 Client` | brief | 001 / T001–T002 | [ ] |
-| R2 | `POST /clients/{id}/documents` creates a document (`title`, `content`) → `201 Document` with `created_at` | brief | 001 / T003 | [ ] |
-| R3 | `GET /search?q=` returns a JSON array of matching clients and documents | brief | 002 / T006, T008 | [ ] |
-| R4 | Client matches on email, name, description — `NevisWealth` → `john.doe@neviswealth.com` | brief | 002 / T006–T007 | [ ] |
-| R5 | Document matches on similar terms — `address proof` → document containing `utility bill` | brief | 002 / T010–T011 | [ ] |
-| R6 | REST conventions and proper HTTP codes (201, 404, 409, 422, 401, 503) | brief | 001 / T002–T003, 004 / T018 | [ ] |
-| R7 | API documented (Swagger UI at `/docs` + `docs/api.md`) | brief | 001 / T004, 004 / T020 | [ ] |
-| R8 | `docker-compose` reproduces the whole stack (API + Postgres) offline, no keys | brief | 001 / T001 | [ ] |
-| R9 | Tests for core logic and edge cases | brief | every task (TDD) | [ ] |
-| R10 | README: setup + example search queries **and responses** | brief | 001 / T004, 004 / T020 | [ ] |
-| R11 | Optional: quick summary of document content | brief (optional) | 003 / T013–T015 | [ ] |
-| R12 | Bonus: deployed with credentials for reviewers | brief (bonus) | 004 / T017–T020 | [ ] |
-| R13 | Decision trade-offs documented | brief (evaluation) | `decision-log.md`, ongoing | [ ] |
+| R1 | `POST /clients` creates a client (`first_name`, `last_name`, `email` required; `description`, `social_links` optional) → `201 Client` | brief | 001 / T001–T002 | [x] [client creation](../tests/unit/test_create_client_api.py) |
+| R2 | `POST /clients/{id}/documents` creates a document (`title`, `content`) → `201 Document` with `created_at` | brief | 001 / T003 | [x] [document creation](../tests/unit/test_create_document_api.py) |
+| R3 | `GET /search?q=` returns a JSON array of matching clients and documents | brief | 002 / T006, T008 | [x] [mixed results and filters](../tests/db/test_search_api.py) |
+| R4 | Client matches on email, name, description — `NevisWealth` → `john.doe@neviswealth.com` | brief | 002 / T006–T007 | [x] [client queries](evals/2026-12-12-search-no-tags.md) |
+| R5 | Document matches on similar terms — `address proof` → document containing `utility bill` | brief | 002 / T010–T011 | [x] [document ranks](evals/2026-12-12-search-no-tags.md) |
+| R6 | REST conventions and proper HTTP codes (201, 404, 409, 422, 401, 503) | brief | 001 / T002–T003, 004 / T018 | [x] [response contracts](../tests/unit/test_openapi_docs.py), [auth](../tests/unit/test_auth.py) |
+| R7 | API documented (Swagger UI at `/docs` + `docs/api.md`) | brief | 001 / T004, 004 / T020 | [x] [reference](api.md), [Swagger](https://zanuro-search-api.vercel.app/docs) |
+| R8 | `docker-compose` reproduces the whole stack (API + Postgres) offline after build, no keys | brief | 001 / T001 | [x] [clean setup](development-history.md#task-020), [offline model](decision-log.md#d-036-hybrid-document-retrieval-and-cross-type-scores) |
+| R9 | Tests for core logic and edge cases | brief | every task (TDD) | [x] [unit](../tests/unit/), [DB](../tests/db/), [integration](../tests/integration/) |
+| R10 | README: setup + example search queries **and responses** | brief | 001 / T004, 004 / T020 | [x] [quick start](../README.md#quick-start), [live examples](../README.md#examples) |
+| R11 | Optional: quick summary of document content | brief (optional) | 003 / T013–T015 | [x] [offline](../tests/unit/test_summaries.py), [Groq](../tests/integration/test_groq.py) |
+| R12 | Bonus: deployed with credentials for reviewers | brief (bonus) | 004 / T017–T020 | [x] [reviewer access](deployment.md#try-the-reviewer-api), [live tests](../tests/live/test_smoke.py) |
+| R13 | Decision trade-offs documented | brief (evaluation) | `decision-log.md`, ongoing | [x] [decision log](decision-log.md), [ADRs](adr/README.md) |
 
-## Quality targets (measured by `make eval`)
+## Quality targets
+
+[`make eval`](evals/2026-12-12-search-no-tags.md) checks ranking. A separate [local HTTP run](development-history.md#task-020) measures latency.
 
 - Both brief examples rank their target in the **top 3** (hard assertion in tests).
 - Golden set (`evals/datasets/search_golden.json`): document recall@5 ≥ 0.9, MRR ≥ 0.7;

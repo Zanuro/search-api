@@ -34,7 +34,7 @@ reindex: ## Re-embed all stored documents in the running stack (make up first)
 	docker compose exec -T api python -m search_api.reindex
 
 serve: ## Local uvicorn with reload against SEARCH_API_DATABASE_URL (make db-up && make migrate first)
-	uv run uvicorn search_api.factory:create_app_from_env --factory --reload --port 8000
+	uv run uvicorn search_api.factory:create_app_from_env --factory --no-access-log --reload --port 8000
 
 migrate: ## Apply pending SQL migrations to SEARCH_API_DATABASE_URL
 	uv run python -m search_api.db.migrations
