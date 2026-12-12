@@ -2,6 +2,12 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-032
+
+**2026-12-12 · Nevis Search API identity.** The page and documentation use the Nevis name and
+a dedicated reviewer alias. Checked the public title, asset loading, exact origin
+protection and Chromium flows. Passed 703 tests locally and in Docker.
+
 ## TASK-031
 
 **2026-12-12 · Browser playground.** Use the root page to run searches, inspect responses,

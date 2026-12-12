@@ -53,7 +53,7 @@ and a credentials hand-off that never lands in git.
 - fastembed + onnxruntime + numpy + tokenizers + PIL ≈ 148 MB; bge-small-Q model ≈ 67 MB.
 - Neon Free: pgvector on all plans, pg_trgm and unaccent supported, 1 GB storage, scale-to-zero
   after 5 min idle.
-- The reference project `Zanuro/support-intake-agent` deployed FastAPI on Vercel (prior art for
+- The reference project `support-intake-agent` deployed FastAPI on Vercel (prior art for
   `vercel.json`, `api/index.py`, `scripts/deploy.sh`); reuse its approach where it fits.
 - Settings: `SEARCH_API_API_KEYS` (comma-separated), `SEARCH_API_DATABASE_URL` (Neon, pooled).
 

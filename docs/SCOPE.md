@@ -23,7 +23,7 @@ also verified the hosted checks and local release recovery.
 | R4 | Client matches on email, name, description — `NevisWealth` → `john.doe@neviswealth.com` | brief | 002 / T006–T007 | [x] [client queries](evals/2026-12-12-search-no-tags.md) |
 | R5 | Document matches on similar terms — `address proof` → document containing `utility bill` | brief | 002 / T010–T011 | [x] [document ranks](evals/2026-12-12-search-no-tags.md) |
 | R6 | REST conventions and proper HTTP codes (201, 404, 409, 422, 401, 503) | brief | 001 / T002–T003, 004 / T018 | [x] [response contracts](../tests/unit/test_openapi_docs.py), [auth](../tests/unit/test_auth.py) |
-| R7 | API documented (Swagger UI at `/docs` + `docs/api.md`) | brief | 001 / T004, 004 / T020 | [x] [reference](api.md), [Swagger](https://zanuro-search-api.vercel.app/docs) |
+| R7 | API documented (Swagger UI at `/docs` + `docs/api.md`) | brief | 001 / T004, 004 / T020 | [x] [reference](api.md), [Swagger](https://nevis-search-api.vercel.app/docs) |
 | R8 | `docker-compose` reproduces the whole stack (API + Postgres) offline after build, no keys | brief | 001 / T001 | [x] [clean setup](development-history.md#task-020), [offline model](decision-log.md#d-036-hybrid-document-retrieval-and-cross-type-scores) |
 | R9 | Tests for core logic and edge cases | brief | every task (TDD) | [x] [unit](../tests/unit/), [DB](../tests/db/), [integration](../tests/integration/) |
 | R10 | README: setup + example search queries **and responses** | brief | 001 / T004, 004 / T020 | [x] [quick start](../README.md#quick-start), [live examples](../README.md#examples) |

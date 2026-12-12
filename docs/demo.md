@@ -1,6 +1,6 @@
 # Assignment demo paths
 
-Open the [playground](https://zanuro-search-api.vercel.app/). Click **Connect**
+Open the [playground](https://nevis-search-api.vercel.app/). Click **Connect**
 and enter the private reviewer key. Choose an example or type a query and
 filter by result type. Select a match to read the full record. **View JSON**
 shows the last response, including its status and next cursor.
@@ -15,7 +15,7 @@ For an isolated browser check, run `make test-playground`. It installs
 Playwright Chromium through uv, creates a disposable Docker stack and runs
 desktop and mobile layout checks. No hosted credentials are used.
 
-For the API reference start at [Swagger on Vercel](https://zanuro-search-api.vercel.app/docs).
+For the API reference start at [Swagger on Vercel](https://nevis-search-api.vercel.app/docs).
 Authorize with the private reviewer key. Only enter fictional data. Anyone
 with a key can search the whole workspace. Use the local walkthrough for
 successful creates and deletes to keep the shared fixtures intact.

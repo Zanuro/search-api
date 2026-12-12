@@ -796,3 +796,10 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   the client and recover. Revisit a bulk API if sample sets grow.
 - Playwright runs against an isolated loopback stack. It exercises actual
   database and model behavior without changing the shared fixtures.
+
+### D-054 Use a neutral reviewer domain
+
+- Accepted 2026-12-12 for TASK-032. Use a project domain for reviewer links and
+  the exact-origin check instead of an account-specific address. Keep the
+  existing deployment project and database. Verify the alias before sending
+  credentials and update both the docs and the allowlist if it moves.

@@ -72,7 +72,7 @@ def test_local_creation_flow_rejects_non_loopback_before_writes():
 
     with (
         httpx.Client(
-            base_url="https://zanuro-search-api.vercel.app",
+            base_url="https://nevis-search-api.vercel.app",
             transport=httpx.MockTransport(unexpected),
         ) as api,
         pytest.raises(pytest.fail.Exception, match="loopback"),
@@ -114,7 +114,7 @@ def test_delete_journey_must_only_run_on_disposable_loopback():
 
     with (
         httpx.Client(
-            base_url="https://zanuro-search-api.vercel.app",
+            base_url="https://nevis-search-api.vercel.app",
             transport=httpx.MockTransport(unexpected),
         ) as api,
         pytest.raises(pytest.fail.Exception, match="loopback"),
