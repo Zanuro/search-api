@@ -2,6 +2,22 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-041
+
+**2026-12-12 · A document never outranks a client name or email match.** When the keyword and
+semantic channels agree on a document, the best document now scores 0.7, the top of the client
+typo band, instead of 1.0 (`DOCUMENT_CEILING` in `search/ranker.py`, D-064). A client whose
+name or email matches `q` (exact `1.0`, substring `0.8`) therefore always lists above
+documents: `NevisWealth` lists John Doe before a memo titled "NevisWealth onboarding memo",
+which used to come first (audit N1). Order among documents is unchanged; without agreement
+documents still top out at 0.4. New tests script that memo with both channels agreeing in the
+unit lane and store a matching passage vector in the DB lane over the golden seed. `make eval`
+before and after gave identical reports on the golden set (18/18, MRR 0.97) and the held-out
+set (15/17, MRR 0.84) ([report](evals/2026-12-12-search-document-ceiling.md)). `docs/api.md`
+explains how client and document scores compare.
+Verify: `make test-db`, or `make serve` over a seeded database and
+`curl -G --data-urlencode "q=cap table" localhost:8000/search` (top document score `0.7`).
+
 ## TASK-049
 
 **2026-12-12 · Embedding model benchmark: keep bge-small; int8 multilingual-e5-small if

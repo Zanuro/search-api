@@ -10,10 +10,12 @@ from collections.abc import AsyncIterator
 
 import httpx
 import pytest
+from psycopg import AsyncConnection
 from pydantic import SecretStr
 
 from search_api.config import Settings
 from search_api.db.migrations import MIGRATIONS_DIR, discover_migrations, migrate
+from search_api.embeddings.fake import FakeEmbedder
 from search_api.factory import build_app
 from search_api.seed import DEFAULT_DATASET, load_dataset, seed
 
@@ -56,6 +58,34 @@ async def test_brief_example_neviswealth_finds_john_doe_first_by_email(api):
     # Noah Wealthy is a near miss: pg_trgm similarity('neviswealth', 'noah wealthy') = 0.25 < 0.3.
     clients = [hit["client"]["email"] for hit in response.json() if hit["type"] == "client"]
     assert clients == ["john.doe@neviswealth.com"]
+
+
+async def test_neviswealth_lists_john_doe_above_a_document_both_channels_agree_on(
+    api, empty_database
+):
+    # Not in the golden seed: a memo that is the best document by keyword (its title) and by
+    # meaning, so it fuses to the top document score (TASK-041, audit N1).
+    [john] = (await api.get("/search", params={"q": "NevisWealth", "type": "client"})).json()
+    memo = await api.post(
+        f"/clients/{john['client']['id']}/documents",
+        json={"title": "NevisWealth onboarding memo", "content": "Welcome pack for new advisors."},
+    )
+    # This lane's FakeEmbedder keeps passages orthogonal to queries; storing the query's own
+    # vector as the memo's passage makes the semantic channel rank it first.
+    query_vector = await FakeEmbedder().query("NevisWealth")
+    async with await AsyncConnection.connect(empty_database, autocommit=True) as conn:
+        await conn.execute(
+            "UPDATE document_chunks SET embedding = %s::vector WHERE document_id = %s",
+            (str(query_vector), memo.json()["id"]),
+        )
+
+    hits = (await api.get("/search", params={"q": "NevisWealth"})).json()
+
+    assert [(hit["type"], hit.get("client", hit.get("document"))["id"]) for hit in hits[:2]] == [
+        ("client", john["client"]["id"]),
+        ("document", memo.json()["id"]),
+    ]
+    assert "title" in hits[1]["matched_fields"]  # the keyword channel's evidence
 
 
 async def test_cap_table_finds_the_cap_table_document_first_with_a_highlight(api):

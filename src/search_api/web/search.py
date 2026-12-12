@@ -61,7 +61,8 @@ def build_search_router(service: SearchService, api_keys: tuple[SecretStr, ...])
 
         **Documents** use English full-text search (title weighted higher), wealth/KYC
         expansion and semantic passage matches. Reciprocal rank fusion combines the two lists.
-        The best document scores 1.0 with agreement and 0.4 when no document appears in both.
+        The best document scores 0.7 with agreement and 0.4 when no document appears in both,
+        so a client whose name or email matches (`0.8`, `1.0`) always lists above documents.
         Hits include a 300-character preview and a snippet. Semantic-only hits show the closest
         passage, with empty `matched_terms`. Document search needs the embedding model (503
         when unavailable). Client-only search skips the model.
