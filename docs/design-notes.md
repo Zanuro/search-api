@@ -268,3 +268,16 @@ Replay checks compare every displayed value, array length, result order and HTTP
 status. The [live tests](../tests/live/test_smoke.py) separately exercise the key
 challenge. [Local launch settings](../tests/unit/test_deployment.py) suppress
 Uvicorn access logs because a search URL can contain a client's email.
+
+## TASK-021 — Hosted search checks (PRD 005, D-044)
+
+The [checks](../tests/live/checks.py) take an HTTPX client so a mock transport can
+supply errors and redirects without network access. The response models keep the
+wire summaries intact for exact comparison. Only a validated UUID enters the
+document path. Each GET sets a 60-second timeout and disables redirect following.
+
+A pytest failure raised while handling a validation exception can print the original
+payload even with `pytrace=False`. Leave the handler before failing and disable
+HTTPX request logging in the live command. A [regression test](../tests/unit/test_live_checks.py)
+runs a deliberately malformed response through pytest with local variables and
+INFO logging enabled.

@@ -27,7 +27,7 @@ Add a tested recovery procedure to [deployment.md](../docs/deployment.md). Rehea
 Demonstrate the two missing recovery cases before writing the procedure. Use `/tdd` for executable changes. Run the documented steps on a disposable stack and verify the resulting revision, schema, records and access by value.
 
 ## Blocked by
-- [ ] TASK-021
+- [x] TASK-021
 - [ ] TASK-022
 
 ## User stories addressed

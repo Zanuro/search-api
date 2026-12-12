@@ -326,15 +326,15 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 | TASK-018 | [Optional API keys](#optional-api-keys) protect reads, writes and searches. | Set `SEARCH_API_API_KEYS`, run `make seed` and use **Authorize** at `/docs`. |
 | TASK-019 | Vercel serves the seeded Neon workspace. | Follow the [deployment guide](docs/deployment.md) and run `make test-live` to verify access and rankings. |
 | TASK-020 | [All 13 requirements](docs/SCOPE.md) verified. Local access logs omit search queries. | Run [Quick start](#quick-start) and replay the [nine examples](#examples) or run [the checks](#testing). |
+| TASK-021 | Eight read-only checks cover reviewer access, the original examples, semantic search, summary consistency and empty results. | [Run `make test-live`](docs/deployment.md#try-the-reviewer-api) to see first and repeat search times. |
 
 ### Planned hosting work
 
 | Task | Depends on |
 |---|---|
-| [021 · Expand live search and auth checks](.tasks/TASK-021-live-search-checks.md) | Ready |
 | [022 · Resume interrupted demo seeding](.tasks/TASK-022-resume-demo-seed.md) | Ready |
-| [023 · Rehearse release recovery locally](.tasks/TASK-023-release-recovery.md) | 021 and 022 |
-| [024 · Verify the full hosting workflow](.tasks/TASK-024-broad-regression-check.md) | 021, 022 and 023 |
+| [023 · Rehearse release recovery locally](.tasks/TASK-023-release-recovery.md) | 022 |
+| [024 · Verify the full hosting workflow](.tasks/TASK-024-broad-regression-check.md) | 022 and 023 |
 
 ## Key design decisions
 
@@ -351,6 +351,7 @@ Full reasoning and revisit triggers in [`docs/decision-log.md`](docs/decision-lo
 | `/search` returns a typed array with `matched_fields`/`matched_terms` (D-010) | Keeps the brief's array contract and explains each hit |
 | problem+json errors, 404/409/422/401/503 (D-012) | "Proper HTTP codes" is an explicit requirement |
 | Document content stored verbatim; FK to clients backs the service check (D-028) | The advisor's text is not rewritten; orphan documents are impossible |
+| Time the same hosted search twice (D-044) | The first and repeat requests show reviewer experience. Worker idle time is unknown. |
 | Disable local Uvicorn access logs (D-043) | Search URLs can contain full names and email addresses. Startup and error logs remain available. |
 | Production credentials required (D-042) | A missing key blocks Vercel startup. In-process seeding uses the direct Neon connection and the same model as the deployed API. |
 | Vercel + Neon with [bundled bge-small](docs/deployment.md#vercel-embedding-measurements) (D-016, D-041) | The probe fit at 265.62 MB before optimization and loaded the model without a runtime download. |

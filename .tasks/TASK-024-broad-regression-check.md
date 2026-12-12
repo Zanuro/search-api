@@ -27,7 +27,7 @@ Close PRD 005 with a full regression run and recorded evidence. No new applicati
 Run existing suites and the documented drill. No new tests in this task. Inspect response values and stored rows. Resolve any blocking regression before closing the PRD.
 
 ## Blocked by
-- [ ] TASK-021
+- [x] TASK-021
 - [ ] TASK-022
 - [ ] TASK-023
 

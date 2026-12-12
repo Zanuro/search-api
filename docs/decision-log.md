@@ -664,3 +664,16 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   additional logging. Revisit when operational monitoring needs per-route metrics.
 - Browser history and hosting infrastructure have separate logging policies.
   Keep the shared reviewer demo limited to fictional data.
+
+### D-044 Time two read-only semantic searches on the reviewer deployment
+
+- Accepted 2026-12-12 for TASK-021. Keep [ADR 0005](adr/0005-vercel-neon.md)
+  and [ADR 0006](adr/0006-reviewer-keys.md) in force.
+- Run the same paraphrase twice before the other checks. Confirm a semantic hit in
+  the first three results each time, then compare its ID and both summaries with
+  the stored grant. A healthy database and the original examples alone can pass
+  with broken semantic retrieval.
+- Report both durations. Worker reuse and database wake-up are unknown, and two
+  remote samples cannot establish a p95. The local performance target still applies
+  to local measurements. Revisit if we gain worker lifecycle data and a hosted
+  latency objective.

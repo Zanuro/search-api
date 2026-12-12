@@ -293,3 +293,9 @@ PRD 005 — Hosting reliability plan (2026-12-12)
 - TASK-021 and TASK-022 are ready. TASK-023 waits for both. TASK-024 closes the PRD.
 - See docs/requirements-review.md for the reproduced seed issue and live evidence.
 - All four tasks remain Todo. No production changes during planning.
+
+TASK-021 — Hosted search checks (2026-12-12)
+- Eight read-only scenarios passed on a fresh Compose seed and the verified production alias.
+- The first and repeat hosted semantic searches took 163 ms and 105 ms. Summaries matched.
+- All gates passed, 503 unit tests locally and in Docker. No production writes or API changes.
+- TASK-022 is next. TASK-023 and TASK-024 now have their TASK-021 dependency checked.
