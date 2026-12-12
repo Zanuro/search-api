@@ -31,7 +31,7 @@ PRD 004 slice 3: Neon project (extensions enabled by migrations), `make migrate`
 - Shape modules first with `/python-design-patterns`; follow `.agents/docs/task-verification-playbook.md` for the `Verified:` block.
 
 ## Blocked by
-- [ ] TASK-017
+- [x] TASK-017
 - [x] TASK-018
 
 ## User stories addressed

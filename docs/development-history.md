@@ -2,6 +2,14 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## 2026-12-12 — TASK-017 Vercel embedding preview
+
+[Two protected previews](deployment.md#vercel-embedding-measurements) returned
+384-dimensional unit vectors for `address proof`. The bundled model loaded in
+0.34 s. The first HTTP request took 3.36 s. D-041 records the choice for TASK-019.
+[Repeat the measurements](deployment.md#repeat-the-comparison) with a disposable
+probe. All temporary deployments and the automation credential were removed.
+
 ## 2026-12-12 — TASK-018 Optional reviewer API keys
 
 Follow the [local demo](../README.md#optional-api-keys) to enable authentication and

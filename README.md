@@ -273,8 +273,9 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 | TASK-014 | [Optional Groq summaries](#optional-groq-summaries) fall back to local extraction. | Set `SEARCH_API_GROQ_API_KEY` and run `make test-integration` to check facts from a utility bill and an RSU grant. |
 | TASK-015 | [Groq tags in keyword search](docs/evals/2026-12-12-search-tags.md) carry more weight than content and less than the title. | Compare `make eval` with `make eval EVAL_WITH_TAGS=1` using a Groq key. |
 | TASK-016 | Uploads returned 201 with or without a key and when Groq was unreachable. | Upload the same fictional bill using [these settings](#optional-groq-summaries) in each mode and compare `GET /documents/{id}` with the [regression results](docs/development-history.md#2026-12-12--task-016-summary-regression). |
+| TASK-017 | A protected Vercel preview embedded `address proof` in 17 ms warm (median). | [Repeat the bundled and download trials](docs/deployment.md#repeat-the-comparison). |
 | TASK-018 | [Optional API keys](#optional-api-keys) protect reads, writes and searches. | Set `SEARCH_API_API_KEYS`, run `make seed` and use **Authorize** at `/docs`. |
-| TASK-017, 019–020 | _Vercel spike, deploy, submission_ | |
+| TASK-019–020 | _Deploy, submission_ | |
 
 ## Key design decisions
 
@@ -291,7 +292,7 @@ Full reasoning and revisit triggers in [`docs/decision-log.md`](docs/decision-lo
 | `/search` returns a typed array with `matched_fields`/`matched_terms` (D-010) | Keeps the brief's array contract and explains each hit |
 | problem+json errors, 404/409/422/401/503 (D-012) | "Proper HTTP codes" is an explicit requirement |
 | Document content stored verbatim; FK to clients backs the service check (D-028) | The advisor's text is not rewritten; orphan documents are impossible |
-| Vercel + Neon (D-016) | Owner's choice of free tiers |
+| Vercel + Neon with [bundled bge-small](docs/deployment.md#vercel-embedding-measurements) (D-016, D-041) | The probe fit at 265.62 MB before optimization and loaded the model without a runtime download. |
 | Optional `X-API-Key` (D-017, D-040) | Reviewers can use curl or Swagger without accounts. Every key grants access to the same workspace. |
 | Same `make test-db` (compose throwaway Postgres) locally and in CI (D-025) | One code path for the SQL lane; never touches dev data |
 | Strict JSON content type kept (D-026) | Don't guess body formats; FastAPI's CSRF-safe default |
