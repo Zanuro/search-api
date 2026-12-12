@@ -17,7 +17,7 @@ WORKDIR /app
 FROM base AS runtime
 
 # Dependencies first (cached layer), project second.
-COPY pyproject.toml uv.lock README.md ./
+COPY pyproject.toml uv.lock ./
 RUN UV_COMPILE_BYTECODE=1 uv sync --locked --no-dev --no-install-project
 
 # Prime the model cache during the build. The non-root worker only reads it.
@@ -26,6 +26,8 @@ RUN python -c "from fastembed import TextEmbedding; TextEmbedding(model_name='BA
     && chmod -R a+rX /opt/fastembed
 ENV HF_HUB_OFFLINE=1
 
+# Project metadata needs the README only at install time.
+COPY README.md ./
 COPY src ./src
 COPY migrations ./migrations
 RUN uv sync --locked --no-dev \
@@ -42,7 +44,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends make \
     && rm -rf /var/lib/apt/lists/*
 
-COPY pyproject.toml uv.lock README.md ./
+COPY pyproject.toml uv.lock ./
 RUN UV_COMPILE_BYTECODE=1 uv sync --locked --no-install-project
 
 COPY . .

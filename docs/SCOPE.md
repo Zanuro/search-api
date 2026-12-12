@@ -9,8 +9,8 @@ Financial advisors need to find a client, or a client's document, from one searc
 and "intelligently": by fragments of names, emails or company names, and by **what a document
 is for** (e.g. *address proof*) rather than the exact words it contains (e.g. *utility bill*).
 
-The [requirements review](requirements-review.md) documents what was rerun, the
-client description schema caveat and the interrupted seed fix. The [PRD 005 regression](development-history.md#task-024)
+The [requirements review](requirements-review.md) covers the original PDF, current verification,
+remaining search limitations and historical fixes. The [PRD 005 regression](development-history.md#task-024)
 also verified the hosted checks and local release recovery.
 
 ## Requirement checklist
@@ -20,8 +20,8 @@ also verified the hosted checks and local release recovery.
 | R1 | `POST /clients` creates a client (`first_name`, `last_name`, `email` required; `description`, `social_links` optional) → `201 Client` | brief | 001 / T001–T002 | [x] [client creation](../tests/unit/test_create_client_api.py) |
 | R2 | `POST /clients/{id}/documents` creates a document (`title`, `content`) → `201 Document` with `created_at` | brief | 001 / T003 | [x] [document creation](../tests/unit/test_create_document_api.py) |
 | R3 | `GET /search?q=` returns a JSON array of matching clients and documents | brief | 002 / T006, T008 | [x] [mixed results and filters](../tests/db/test_search_api.py) |
-| R4 | Client matches on email, name, description — `NevisWealth` → `john.doe@neviswealth.com` | brief | 002 / T006–T007 | [x] [client queries](evals/2026-12-12-search-no-tags.md) |
-| R5 | Document matches on similar terms — `address proof` → document containing `utility bill` | brief | 002 / T010–T011 | [x] [document ranks](evals/2026-12-12-search-no-tags.md) |
+| R4 | Client matches on email, name, description — `NevisWealth` → `john.doe@neviswealth.com` | brief | 002 / T006–T007 | [x] [client queries](evals/061-hybrid-golden.md) |
+| R5 | Document matches on similar terms — `address proof` → document containing `utility bill` | brief | 002 / T010–T011 | [x] [document ranks](evals/061-hybrid-golden.md) |
 | R6 | REST conventions and proper HTTP codes (201, 404, 409, 422, 401, 503) | brief | 001 / T002–T003, 004 / T018 | [x] [response contracts](../tests/unit/test_openapi_docs.py), [auth](../tests/unit/test_auth.py) |
 | R7 | API documented (Swagger UI at `/docs` + `docs/api.md`) | brief | 001 / T004, 004 / T020 | [x] [reference](api.md), [Swagger](https://nevis-search-api.vercel.app/docs) |
 | R8 | `docker-compose` reproduces the whole stack (API + Postgres) offline after build, no keys | brief | 001 / T001 | [x] [clean setup](development-history.md#task-020), offline model ([D-004](decision-log.md#d-004-embeddings-local-fastembed-baaibge-small-en-v15-384-d-quantized-onnx), [D-041](decision-log.md#d-041-bundle-bge-small-for-vercel)) |
@@ -33,7 +33,7 @@ also verified the hosted checks and local release recovery.
 
 ## Quality targets
 
-[`make eval`](evals/README.md) checks ranking; the index names the current report. A separate [local HTTP run](development-history.md#task-024) measures latency.
+[`make eval`](evals/README.md) checks ranking; the index names the current report. The [local benchmark](evals/064-scale.md) measures warm search latency.
 
 - Both brief examples rank their target in the **top 3** (hard assertion in tests).
 - Golden set (`evals/datasets/search_golden.json`): document recall@5 ≥ 0.9, MRR ≥ 0.7;
@@ -48,7 +48,7 @@ also verified the hosted checks and local release recovery.
 - English content — D-021.
 - Data volume: hundreds to low thousands of documents (demo scale).
 
-[Pagination](api.md#pagination) was added in TASK-028 after the original brief. The [local scale check](evals/2026-12-12-search-pages.md#scale-check) covers 5,018 documents.
+[Pagination](api.md#pagination) was added in TASK-028 after the original brief. The [local benchmark](evals/064-scale.md) checks reads and page continuity at up to 20,018 documents. The default upload cap remains 500.
 
 [Permanent deletes](api.md#permanent-deletion-in-api-03) were added in TASK-030 as a follow-up to the demo walkthrough.
 

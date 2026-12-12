@@ -12,6 +12,7 @@ from uuid import UUID
 
 import psycopg
 import pytest
+from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
 from search_api.clients.postgres import PostgresClientRepository
@@ -132,6 +133,21 @@ class TestPostgresDocumentCandidates(DocumentCandidateRepositoryContract):
         assert tag.matched_fields == ["tags"]
         assert tag.matched_terms == ["residency"]
         assert "<mark>residency</mark>" in tag.highlight
+
+    async def test_exact_retry_checks_the_whole_inventory_or_skips_it(self, pool, documents, owner):
+        from search_api.search.postgres_documents import _EXACT_RETRY
+
+        query = [1.0] + [0.0] * 383
+        grant = make_document(owner, title="RSU grant letter")
+        await documents.add(make_document(owner), [("unrelated", [0.0, 1.0] + [0.0] * 382)])
+        await documents.add(grant, [("grant", query)])
+        params = {"vector": str(query), "preview": CONTENT_PREVIEW_CHARS, "limit": 1}
+        async with pool.connection() as conn, conn.cursor(row_factory=dict_row) as cur:
+            await cur.execute(_EXACT_RETRY, {**params, "cap": 2})
+            [hit] = await cur.fetchall()
+            assert hit["id"] == grant.id
+            await cur.execute(_EXACT_RETRY, {**params, "cap": 1})
+            assert await cur.fetchall() == []
 
     async def test_a_title_match_outranks_a_content_only_match(self, candidates, seeded):
         found = await candidates.find("cap table", limit=POOL)

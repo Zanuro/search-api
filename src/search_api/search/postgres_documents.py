@@ -30,6 +30,7 @@ from search_api.search.candidates import (
     HIGHLIGHT_SEPARATOR,
     semantic_candidate,
 )
+from search_api.search.ranker import SEMANTIC_FLOOR
 
 # ts_headline options: a constant of this module, never built from input.
 HEADLINE_OPTIONS = (
@@ -137,6 +138,22 @@ WITH nearest AS (
     + _BEST
 )
 
+# A dense cluster can hide an isolated match from HNSW (TASK-064). Retry only
+# an empty semantic channel. The independent existence check stops at cap + 1
+# and prevents partial scans from returning a biased subset. Adding zero keeps
+# the distance identical but makes the ordering ineligible for the ANN index.
+EXACT_RETRY_MAX_CHUNKS = 25_000
+_EXACT_RETRY = (
+    """
+WITH nearest AS (
+    SELECT document_id, ordinal, text, (embedding <=> %(vector)s::vector) + 0 AS distance
+    FROM document_chunks
+    WHERE NOT EXISTS (SELECT 1 FROM document_chunks LIMIT 1 OFFSET %(cap)s)
+    ORDER BY distance, document_id, ordinal LIMIT %(limit)s
+"""
+    + _BEST
+)
+
 # Materialize the filtered inventory before measuring distances so a global ANN scan
 # cannot exhaust its candidates before reaching even one document of the owner.
 _SCOPED_NEAREST = (
@@ -173,6 +190,9 @@ class PostgresDocumentCandidates:
             rows = await (
                 await cursor.execute(_NEAREST if owners is None else _SCOPED_NEAREST, params)
             ).fetchall()
+            if owners is None and (not rows or rows[0]["similarity"] < SEMANTIC_FLOOR):
+                await cursor.execute(_EXACT_RETRY, {**params, "cap": EXACT_RETRY_MAX_CHUNKS})
+                rows = await cursor.fetchall() or rows
         return [
             semantic_candidate(DocumentSummary.model_validate(row), row["text"], row["similarity"])
             for row in rows
