@@ -1,5 +1,6 @@
 import hashlib
 import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -11,6 +12,8 @@ from evals.judge.cases import Batch, candidate, configuration
 from evals.judge.scoring import Assessment
 from search_api.config import Settings
 from search_api.seed import DEFAULT_DATASET
+
+EXTENDED_DATASET = Path("evals/datasets/search_extended.json")
 
 
 async def test_report_tracks_actual_candidate_model_and_prompt_but_never_key():
@@ -71,14 +74,15 @@ def test_reports_keep_each_run_and_separate_retrieval_from_generation(tmp_path):
         run("blocked")
 
 
-def test_changed_local_dataset_cannot_send_private_records(monkeypatch, tmp_path, capsys):
-    altered = DEFAULT_DATASET.read_text().replace("Senior partner", "Private user")
+@pytest.mark.parametrize("dataset", [DEFAULT_DATASET, EXTENDED_DATASET])
+def test_changed_local_dataset_cannot_send_private_records(monkeypatch, tmp_path, capsys, dataset):
+    altered = dataset.read_text().replace("Senior partner", "Private user")
     monkeypatch.chdir(tmp_path)
-    DEFAULT_DATASET.parent.mkdir(parents=True)
-    DEFAULT_DATASET.write_text(altered)
+    dataset.parent.mkdir(parents=True)
+    dataset.write_text(altered)
     monkeypatch.setenv("SEARCH_API_USE_FAKE_EMBEDDINGS", "false")
-    assert main(["--port", "1"]) == 1
-    assert "golden dataset" in capsys.readouterr().err
+    assert main(["--port", "1", "--dataset", str(dataset)]) == 1
+    assert f"unapproved dataset {dataset.name}" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(

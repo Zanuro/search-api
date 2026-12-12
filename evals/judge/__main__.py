@@ -26,6 +26,7 @@ from evals.judge.scoring import GENERATION, RUBRIC, SEARCH, Assessment, assess
 from search_api.config import Settings
 from search_api.domain.errors import DatabaseUnavailable
 from search_api.embeddings.fastembed import MODEL as EMBEDDING
+from search_api.seed import DEFAULT_DATASET
 
 
 async def collect(
@@ -47,7 +48,7 @@ def run(args: argparse.Namespace) -> None:
         raise EvalError("Groq requires SEARCH_API_GROQ_API_KEY")
     if settings.use_fake_embeddings or not 1 <= args.port <= 65535:
         raise EvalError("real embeddings and a valid local evaldb port required")
-    dataset = fictional_dataset()
+    dataset = fictional_dataset(args.dataset)
     retrieval, generated = asyncio.run(collect(args.port, dataset, settings, args.groq))
     judge = make_judge()
     search = assess(retrieval, judge)
@@ -71,6 +72,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--groq", action="store_true")
     parser.add_argument("--port", type=int, default=55434)
     parser.add_argument("--label", default="current")
+    parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET)
     parser.add_argument("--out-dir", type=Path, default=Path("build/judge"))
     args = parser.parse_args(argv)
     try:

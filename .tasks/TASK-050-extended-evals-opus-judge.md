@@ -4,12 +4,12 @@
 ../.prds/006-audit-fixes.md
 
 ## Status
-- [ ] Todo
+- [x] Todo
 - [x] In Progress
-- [ ] Done
+- [x] Done
 
 ## What to build
-Owner request 2026-12-12, after v0.4.0 went live. Three parts:
+Owner request 2026-12-12, after v0.4.0 went live. Three parts, plus an owner addition:
 
 1. **More golden-style tests, written before measuring and never tuned on.** Commit
    `evals/datasets/search_extended.json`: 30–40 fictional queries over the golden seed data. It mixes
@@ -32,18 +32,24 @@ Owner request 2026-12-12, after v0.4.0 went live. Three parts:
    line, the walkthrough a panel answer, and `docs/deployment.md` "Deploying this version" records
    that production has served 0.4.0 since 2026-12-12 (deployed after TASK-048, migration 0010,
    live smoke 8/8).
+4. **Owner addition: "Models tested".** One findable page, `docs/models.md`, linked from the README
+   and the walkthrough and covered by the link check: every embedding model that ran (dimension,
+   MRR per set at its best cut-off, fits Vercel, memory, licence, verdict), the skipped models by
+   reason, the summary models and prompts compared, the extractive fallback and the Opus judge,
+   plus how every metric and scorer works and the limits of these scores.
 
 ## Acceptance criteria
-- [ ] `evals/datasets/search_extended.json` holds 30–40 fictional queries over the golden seed (client, document, mixed and negative queries), committed before any measurement, and a unit test validates it against the seed
-- [ ] Golden, held-out and extended `make eval` reports on v0.4.0 are committed under `docs/evals/`; failures are listed as follow-ups in the report and `.agents/refactor-backlog.md`; no ranking or matching code changed
-- [ ] The judge can be pointed at any reviewed dataset (test-first); it judged all three sets with extractive summaries and no Groq call
-- [ ] `docs/evals/<date>-judge-opus.md` gives Opus scores per dataset, label disagreements, the worst queries with reasons, summary scores and the Opus call count, with no secrets
-- [ ] D-079 records English-only search and per-language switch criteria; README, walkthrough and deployment docs updated
-- [ ] Touched files pass the conformance checklist (`.agents/skills/python-design-patterns/SKILL.md` § Conformance checklist), or deferrals are logged to `.agents/refactor-backlog.md`
-- [ ] Every failure path the slice touches has a specific exception, a problem+json response or labelled startup message, and a failing-first test
-- [ ] Docs updated: `docs/development-history.md` entry; a D-NNN entry for each choice between alternatives (supersede, never edit); `docs/evals/README.md` and `docs/development.md`
-- [ ] `make check && make test` green locally **and** `make docker-test` green
-- [ ] Diff conforms to `.agents/docs/review.md`
+- [x] `evals/datasets/search_extended.json` holds 30–40 fictional queries over the golden seed (client, document, mixed and negative queries), committed before any measurement, and a unit test validates it against the seed
+- [x] Golden, held-out and extended `make eval` reports on v0.4.0 are committed under `docs/evals/`; failures are listed as follow-ups in the report and `.agents/refactor-backlog.md`; no ranking or matching code changed
+- [x] The judge can be pointed at any reviewed dataset (test-first); it judged all three sets with extractive summaries and no Groq call
+- [x] `docs/evals/<date>-judge-opus.md` gives Opus scores per dataset, label disagreements, the worst queries with reasons, summary scores and the Opus call count, with no secrets
+- [x] D-079 records English-only search and per-language switch criteria; README, walkthrough and deployment docs updated
+- [x] `docs/models.md` lists every model tested and defines every scorer and metric, with limits; linked from the README and walkthrough and checked by the link test
+- [x] Touched files pass the conformance checklist (`.agents/skills/python-design-patterns/SKILL.md` § Conformance checklist), or deferrals are logged to `.agents/refactor-backlog.md`
+- [x] Every failure path the slice touches has a specific exception, a problem+json response or labelled startup message, and a failing-first test
+- [x] Docs updated: `docs/development-history.md` entry; a D-NNN entry for each choice between alternatives (supersede, never edit); `docs/evals/README.md` and `docs/development.md`
+- [x] `make check && make test` green locally **and** `make docker-test` green
+- [x] Diff conforms to `.agents/docs/review.md`
 
 ## Testing approach
 - Red → green → refactor (`/tdd`) for the dataset test and the judge option. The eval and judge runs are the runtime verification: record the commands and headline numbers in the `Verified:` block.

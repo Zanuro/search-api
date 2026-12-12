@@ -67,5 +67,7 @@ The requirements review and the search lab (5k clients, 20k documents, local bra
 - 047: faster ingest.
 - 048: submission docs.
 - 049: an embedding-model benchmark, including multilingual models (owner request).
+- 050: an extended query set, an Opus 5.5 judgement of all three sets and English-only language
+  guidance (owner request, after the 0.4.0 release).
 
 Order: 038 → … → 047 → 049 → 048.

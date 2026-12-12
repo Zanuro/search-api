@@ -8,8 +8,8 @@ refers to `docs/adr/NNNN-*.md`.
 Live demo: https://nevis-search-api.vercel.app (playground at `/`, Swagger at `/docs`,
 `X-API-Key` header). The key is shared privately. Never put it on a slide.
 
-Numbers below are for `main` at TASK-048 (API 0.4.0). Production served 0.3.0 on 2026-12-12
-until the next `make deploy` (`docs/deployment.md`, "Deploying this version").
+Numbers below are for `main` at TASK-048 (API 0.4.0), which production has served since
+2026-12-12 (`docs/deployment.md`, "Deploying this version").
 
 ### Five key facts
 
@@ -798,7 +798,7 @@ documents.
 | Model | `bge-small` snapshot bundled with the function (`includeFiles: model/**`); five SHA-256 digests checked before release |
 | Fail-closed start | `api/index.py` exits unless API keys are set, the DB URL has a real host and the bundled model exists |
 | Summaries | Extractive only in the shared demo (no Groq key), so no document text leaves the deployment |
-| Limits | 60 reads a minute and 30 writes an hour per key, counted in Neon; at most 500 documents (D-069, D-070). They ship with 0.4.0; production served 0.3.0 on 2026-12-12 |
+| Limits | 60 reads a minute and 30 writes an hour per key, counted in Neon; at most 500 documents (D-069, D-070). Live since 0.4.0 (2026-12-12) |
 | Embedding threads | 2 on Vercel unless `SEARCH_API_EMBEDDING_THREADS` is set (D-071) |
 | Release | `make deploy` (`scripts/deploy.sh`): clean tree → stage runtime and model → verify digests → `make migrate` → in-process `make seed` → `vercel deploy --prod` → verify alias → `make test-live` |
 | Migrations | Plain SQL files, each in its own transaction, recorded in `schema_migrations`; idempotent re-runs. The next release applies `0010_rate_limit_windows` |
@@ -1096,7 +1096,8 @@ verified (`docs/development-history.md`).
 Out of scope; English FTS and an English model (D-021). Path: `simple` FTS config plus a
 multilingual embedding model; accents are already folded for names. The benchmark (question 31)
 measured the model half: today Spanish, French, German and Romanian queries reach the English
-documents with MRR 0.32; int8 `multilingual-e5-small` gets 0.63 in the same 384 column.
+documents with MRR 0.32; int8 `multilingual-e5-small` gets 0.63 in the same 384 column. The
+switch criteria per language are in question 34.
 
 **30. Why are delete endpoints there if the brief did not ask for them?**
 The shared demo needed a way to clean up sample data, and permanent delete with cascade is simpler
@@ -1138,6 +1139,29 @@ search survives a model outage (D-065); channels run at once (D-066); the brief'
 (D-068); rate limits (D-069, D-070); faster ingest (D-071); concept-map gaps (D-072); an
 embedding benchmark (D-073).
 
+**34. Which languages does search support, and when would you switch to a multilingual model?**
+English only, on purpose (D-079): the seed data, the brief and the demo are English, and
+`bge-small` is best there. The trigger is clients or documents in another language. Then int8
+`multilingual-e5-small` (same 384 column, fits Vercel, about 2× the memory) lifts multilingual MRR
+per language: Spanish 0.17 → 0.81, French 0.20 → 0.65, Romanian 0.33 → 0.58, German 0.33 → 0.50
+(its weakest; re-benchmark `paraphrase-multilingual-MiniLM` if German dominates). English queries
+over foreign documents stay at 0.60. A model switch does not fix the keyword half: FTS uses the
+`english` configuration and the concept map is English, so each language needs its own FTS
+configuration (`spanish`, `french`, `german`, `simple` for Romanian, which Postgres lacks) and
+translated triggers. Chinese, Japanese, Korean and Arabic were not measured and need their own
+eval. Steps: re-run the benchmark (it predates the D-064 ceiling), floor 0.80, register the model,
+`make reindex`.
+
+**35. Which models did you test, and how good is search on queries you never tuned on?**
+Every model and how it was scored is on one page: [Models tested](models.md). 21 embedding
+configurations, two Groq models and two prompts, the extractive fallback, and Opus 5.5 as an
+advisory judge. On v0.4.0 the three query sets give golden 18/18, held-out 15/17 and a new
+extended set, written before measuring, 33/40 (TASK-050). Opus 5.5 agreed with all nine failures
+and found 16 passing queries where our labels were too lenient
+([Opus report](evals/2026-12-12-judge-opus.md)). The failures are open follow-ups: description
+words, missing purposes (`proof of wealth`, employment, property) and a client name plus a purpose
+(`Maria Garcia proof of address`).
+
 ---
 
 ## 11. Limitations and roadmap
@@ -1146,7 +1170,7 @@ embedding benchmark (D-073).
 
 | Area | Limitation | Source |
 |---|---|---|
-| Evaluation | 18 golden queries on 18 documents informed tuning; 17 held-out queries (15 pass) over the same documents. No precision labels. Two no-match queries | D-036, D-072, `docs/evals/README.md` |
+| Evaluation | 18 golden queries on 18 documents informed tuning; 17 held-out (15 pass) and 40 extended queries (33 pass) over the same documents were never tuned on. No precision labels; Opus found 16 lenient passes | D-036, D-072, `docs/evals/README.md` |
 | Access control | One shared workspace; every key can read, write and delete everything; no per-user audit | ADR 0006, D-052 |
 | Abuse protection | Per-key request budgets only (D-069); pool limits per process (10 connections, 140 waiting borrowers, then 503) | `db/pool.py`, D-051, D-066 |
 | Cold starts | First semantic search after idle took 7.606 s | `docs/development-history.md` |
@@ -1162,7 +1186,7 @@ embedding benchmark (D-073).
 | Short client queries | one- or two-character terms cannot use trigram indexes; on 20k synthetic clients `q=a` took 74 ms after word-start matching (226 ms before) | D-061 |
 | Idle connections | the pool does not check a connection on checkout, so the first request after Neon drops an idle one can get a `503` | `docs/design-notes.md`, `.agents/refactor-backlog.md` |
 | Contract | `client_id` path name vs sketch (client field shapes match since D-068) | `docs/requirements-review.md`, D-057, D-068 |
-| Scope | no update endpoints, no file upload or OCR, English only | `docs/SCOPE.md` |
+| Scope | no update endpoints, no file upload or OCR, English only | `docs/SCOPE.md`, D-079 |
 
 ### Optimization roadmap
 
