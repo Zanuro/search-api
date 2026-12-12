@@ -235,6 +235,8 @@ after upload. This distinguishes a failed request from starting without a key.
 
 ## TASK-018 — Reviewer keys (PRD 004, D-040)
 
+(TASK-037: the route wrapper below is replaced by one ASGI middleware, see D-060.)
+
 FastAPI decodes JSON before solving dependencies. For routes with bodies a route wrapper
 runs the same key check before decoding, so even malformed JSON receives the 401 challenge
 without a valid key. After authentication the normal validation errors apply.

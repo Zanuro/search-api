@@ -6,8 +6,12 @@ from unittest.mock import patch
 import httpx
 import pytest
 from openapi_spec_validator import validate
+from pydantic import SecretStr
+from starlette.requests import Request
+from starlette.responses import PlainTextResponse
 
 from search_api.factory import create_app_from_env
+from search_api.web.auth import API_KEY_FINGERPRINT, RequestGuard
 
 
 @pytest.fixture
@@ -159,3 +163,88 @@ async def test_key_checks_use_constant_time_comparison_without_disclosing_key_le
         await protected.get("/search?q=ada", headers={"X-API-Key": "first-example"})
     assert compare.call_count == 2  # A first-key match must still compare the second.
     assert all(len(left) == len(right) for (left, right), _ in compare.call_args_list)
+
+
+async def test_a_post_checks_the_key_once(protected):
+    with patch("hmac.compare_digest", wraps=hmac.compare_digest) as compare:
+        response = await protected.post(
+            "/clients",
+            json={"first_name": "Ada", "last_name": "Lee", "email": "ada@example.com"},
+            headers={"X-API-Key": "first-example"},
+        )
+    assert response.status_code == 201
+    assert compare.call_count == 2  # One pass over the two configured keys.
+
+
+@pytest.mark.parametrize(
+    "body", [b"{" + b" " * 1_048_576, b"{", b"\xff"], ids=["oversized", "malformed", "not-utf8"]
+)
+async def test_the_key_is_checked_before_the_body_is_read(protected, body):
+    response = await protected.post(
+        "/clients", content=body, headers={"Content-Type": "application/json"}
+    )
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == "ApiKey"
+
+
+async def _fingerprint_endpoint(scope, receive, send):
+    """Stands in for a later stage, e.g. a per-key rate limit, that reads the key's identity."""
+    fingerprint = getattr(Request(scope).state, API_KEY_FINGERPRINT, "none")
+    await PlainTextResponse(fingerprint)(scope, receive, send)
+
+
+async def test_an_accepted_key_leaves_a_stable_fingerprint_for_later_stages():
+    keys = ("first-example", "second-example")
+    guard = RequestGuard(_fingerprint_endpoint, api_keys=tuple(SecretStr(key) for key in keys))
+    transport = httpx.ASGITransport(app=guard)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as api:
+        seen = [(await api.get("/search", headers={"X-API-Key": key})).text for key in keys * 2]
+    assert seen[:2] == seen[2:]  # Stable per key ...
+    assert len(set(seen)) == 2  # ... and distinct between keys.
+    assert all(key not in fingerprint for key in keys for fingerprint in seen)
+
+
+async def test_keyless_mode_sets_no_fingerprint():
+    transport = httpx.ASGITransport(app=RequestGuard(_fingerprint_endpoint, api_keys=()))
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as api:
+        assert (await api.get("/search")).text == "none"
+
+
+async def test_a_rejected_request_never_reads_the_body():
+    async def receive():
+        raise AssertionError("the body was read before authentication")
+
+    sent = []
+
+    async def send(message):
+        sent.append(message)
+
+    guard = RequestGuard(_fingerprint_endpoint, api_keys=(SecretStr("first-example"),))
+    scope = {"type": "http", "method": "POST", "path": "/clients", "headers": []}
+    await guard(scope, receive, send)
+    assert sent[0]["status"] == 401
+
+
+async def test_unlisted_paths_need_a_key_too(protected):
+    assert (await protected.get("/unknown")).status_code == 401
+    known = await protected.get("/unknown", headers={"X-API-Key": "first-example"})
+    assert known.status_code == 404
+
+
+async def test_swagger_assets_stay_open(protected):
+    assert (await protected.get("/docs/assets/init.js")).status_code == 200
+
+
+async def test_lifespan_events_pass_through_when_keys_are_configured():
+    reached = []
+
+    async def app(scope, receive, send):
+        reached.append(scope["type"])
+
+    async def unused(*_):
+        raise AssertionError("the guard answered a lifespan event itself")
+
+    await RequestGuard(app, api_keys=(SecretStr("first-example"),))(
+        {"type": "lifespan"}, unused, unused
+    )
+    assert reached == ["lifespan"]
