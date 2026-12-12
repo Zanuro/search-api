@@ -597,3 +597,16 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   free text would let unexpected output reach storage. The extractor already provides a result.
 - Revisit if long documents omit important facts or the observed fallback rate warrants
   comparing another model or timeout.
+
+### D-039 Keep optional type and purpose tags in keyword search
+
+- 2026-12-12 · Accepted · TASK-015 · Resolves D-009 under PRD 003.
+- [ADR 0004](adr/0004-search-tags.md) adds weight B tags from the existing summary call.
+  The concept map alone is predictable but requires curated evidence phrases. A second
+  inference request adds cost and latency.
+- The [paired evaluation](evals/2026-12-12-search-tags.md) measured identical document
+  recall@5 (1.00), MRR (0.970588) and client top-1 (1.00) with zero and full coverage.
+  PRD 003 allows a tie, refining D-009's provisional suggestion to drop tags on no gain.
+  Keep them because they can retrieve additional documents by purpose without another call.
+- Revisit if additional candidates prove misleading, either gated metric drops on a larger
+  dataset, or requiring valid tags increases summary fallback rates.

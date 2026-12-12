@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from search_api.domain.clients import ClientCreate
 from search_api.domain.documents import DocumentCreate
+from search_api.summaries import SummarySource, Tags
 
 DEFAULT_API_URL: Final = "http://localhost:8000"
 DEFAULT_DATASET: Final = Path("evals/datasets/search_golden.json")
@@ -54,6 +55,7 @@ class SeedDataset(BaseModel):
 
 class SeededItem(BaseModel):
     key: str
+    has_llm_tags: bool = False
     id: UUID | None  # None: the client already existed and was skipped
 
 
@@ -87,6 +89,8 @@ _SKIPPED: Final = "already exists, skipped with its documents"
 
 class _Created(BaseModel):
     id: UUID
+    summary_source: SummarySource | None = None
+    tags: Tags = Field(default_factory=list)
 
 
 class _ProblemTitle(BaseModel):
@@ -108,30 +112,37 @@ def load_dataset(path: Path) -> SeedDataset:
 async def seed(api: httpx.AsyncClient, dataset: SeedDataset) -> SeedReport:
     report = SeedReport()
     for client in dataset.clients:
-        client_id = await _create(api, "/clients", client, label=f"client {client.key}")
-        report.clients.append(SeededItem(key=client.key, id=client_id))
-        if client_id is None:
+        owner = await _create(api, "/clients", client, "client")
+        report.clients.append(owner)
+        if owner.id is None:
             continue
         for document in (d for d in dataset.documents if d.client == client.key):
-            path = f"/clients/{client_id}/documents"
-            document_id = await _create(api, path, document, label=f"document {document.key}")
-            report.documents.append(SeededItem(key=document.key, id=document_id))
+            path = f"/clients/{owner.id}/documents"
+            report.documents.append(await _create(api, path, document, "document"))
     return report
 
 
-async def _create(api: httpx.AsyncClient, path: str, fixture: BaseModel, label: str) -> UUID | None:
-    """POST one fixture: its new id, or None when the API says it exists (`409`)."""
+async def _create(
+    api: httpx.AsyncClient, path: str, fixture: SeedClient | SeedDocument, kind: str
+) -> SeededItem:
+    """POST one fixture. Keep only its id and tag coverage, never the generated text."""
+    label = f"{kind} {fixture.key}"
     body = fixture.model_dump(mode="json", exclude={"key", "client"})
     try:
         response = await api.post(path, json=body)
     except httpx.TransportError as exc:
         raise SeedError(f"cannot reach the API at {api.base_url}: {exc}") from exc
     if response.status_code == httpx.codes.CONFLICT:
-        return None
+        return SeededItem(key=fixture.key, id=None)
     if response.status_code != httpx.codes.CREATED:
         raise SeedError(f"{label}: {response.status_code} {_title(response)}")
     try:
-        return _Created.model_validate_json(response.content).id
+        created = _Created.model_validate_json(response.content)
+        return SeededItem(
+            key=fixture.key,
+            id=created.id,
+            has_llm_tags=created.summary_source == "llm" and bool(created.tags),
+        )
     except ValidationError as exc:
         raise SeedError(f"{label}: unexpected response body") from exc
 

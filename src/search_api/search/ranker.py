@@ -16,7 +16,7 @@ from search_api.domain.search import (
 )
 
 FIELD_ORDER: tuple[ClientField, ...] = ("first_name", "last_name", "email", "description")
-DOCUMENT_FIELD_ORDER: tuple[DocumentField, ...] = ("title", "content")
+DOCUMENT_FIELD_ORDER: tuple[DocumentField, ...] = ("title", "content", "tags")
 
 # D-006 tiers in non-overlapping score bands, highest first. Fuzzy matches spread over
 # FUZZY_BASE..FUZZY_BASE + FUZZY_SPAN by trigram similarity, so a closer typo ranks higher but

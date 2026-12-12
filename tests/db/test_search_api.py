@@ -133,7 +133,11 @@ async def test_brief_example_address_proof_finds_the_utility_bill_in_the_top_3(a
         for hit in top3
         if hit["type"] == "document" and hit["document"]["title"] == TITLE_BY_KEY["jd_utility"]
     ]
-    assert "utility bill" in bill["matched_terms"]
+    document = (await api.get(f"/documents/{bill['document']['id']}")).json()
+    assert document["summary_source"] == "extractive"
+    assert document["tags"] == []
+    assert bill["matched_fields"] == ["title", "content"]
+    assert bill["matched_terms"] == ["utility bill", "electricity bill"]
     assert "<mark>utility</mark> <mark>bill</mark>" in bill["highlight"].lower()
 
 

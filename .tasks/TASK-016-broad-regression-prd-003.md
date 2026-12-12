@@ -31,7 +31,7 @@ Final regression gate for PRD 003. No new code. Full gate plus runtime verificat
 ## Blocked by
 - [x] TASK-013
 - [x] TASK-014
-- [ ] TASK-015
+- [x] TASK-015
 
 ## User stories addressed
 - User stories #4, #7 (consolidated regression gate)

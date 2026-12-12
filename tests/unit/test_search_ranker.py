@@ -145,13 +145,13 @@ def document_candidate(
 
 
 def test_a_document_hit_says_it_is_a_document_why_it_matched_and_where():
-    match = document_candidate("content", "title")
+    match = document_candidate("tags", "content", "title")
 
     [hit] = rank_documents([match])
 
     assert hit.type == "document"
     assert hit.document == match.document
-    assert hit.matched_fields == ["title", "content"]
+    assert hit.matched_fields == ["title", "content", "tags"]
     assert hit.matched_terms == ["cap table"]
     assert hit.highlight == match.highlight
 

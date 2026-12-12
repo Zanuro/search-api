@@ -87,8 +87,11 @@ A successful response includes `id`, `client_id`, `title`, `content`, `created_a
 within 300 characters. It collapses whitespace and clips an overlong first sentence.
 Its source is `extractive`. With [Groq enabled](../README.md#optional-groq-summaries), the API
 first sends a bounded prefix of `content` to Groq. It returns a validated summary of up to
-600 characters with source `llm` on success. A timeout, request failure or invalid model
-output still returns 201 with the extractive summary. Tags are empty in both cases.
+600 characters with source `llm` and 1–8 lowercase tags of 1–40 characters each. These
+describe the document type and possible purposes, for example `["utility bill", "proof of address"]`.
+Tags are suggestions. Verify the original before accepting a document as evidence.
+A timeout, request failure or invalid summary or tag still returns 201 with the extractive
+summary. Extractive summaries always have `tags: []`.
 An unknown or malformed `client_id` returns `404 Client not found` before any call to Groq.
 
 ```bash
@@ -159,13 +162,14 @@ Letter case and accents never matter (`maria garcia` finds María García).
 matched too). The query is matched literally: `%`, `_` and quotes are just characters, and a query
 with no letter or digit returns `[]`.
 
-**Keyword matches** require that every (non-stop) word of `q` is in the title or the content, English
-stemming included (`tables` finds `table`); search operators (`&`, `|`, `!`, quotes) are plain
-text. Title words weigh more than content words (D-033). `matched_fields` holds `title` and/or `content` (each field with
-at least one query word). A document hit carries `document` = `{id, client_id, title,
+**Keyword matches** require every non-stop word of `q` in the title, content or stored tags.
+English stemming lets `tables` find `table`. Operators (`&`, `|`, `!`, quotes) are plain text.
+Title words carry the most weight, followed by tags and content (D-039). Each field holding
+a query word or matching evidence phrase appears in `matched_fields` as `title`, `content`
+or `tags`. A document hit carries `document` = `{id, client_id, title,
 summary, content_preview, created_at}`. Both search channels reuse the stored summary.
 The `content_preview` shows the first 300 characters verbatim. The hit's `highlight`
-shows up to two passages of the title and content with the matched words in
+shows up to two passages from the title, content and matching tags with the matched words in
 `<mark>…</mark>`. The highlight is plain text, not HTML: escape it before rendering as HTML.
 
 **Semantic matches** can find a passage even without matching keywords. For example,

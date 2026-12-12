@@ -1,7 +1,7 @@
 """In-memory document candidates: the Fake used by the unit lane and `SEARCH_API_USE_FAKES`.
 
 Mirrors `postgres_documents.py` closely enough for the shared contract suite: every query word in
-the title or content, title words weighing more, a `<mark>`ed snippet. Known gaps against
+the title, tags or content, in decreasing weight, a `<mark>`ed snippet. Known gaps against
 Postgres: words match exactly (no English stemming, no stop words), ranks are word counts rather
 than `ts_rank`, and the snippet is one window from the first match rather than `ts_headline`'s
 best fragments.
@@ -28,8 +28,9 @@ from search_api.search.candidates import (
 )
 from search_api.search.normalizer import fold
 
-# Postgres's default `ts_rank` weights for A (title) and C (content).
+# Postgres's default `ts_rank` weights for A (title), B (tags) and C (content).
 TITLE_WEIGHT = 1.0
+TAG_WEIGHT = 0.4
 CONTENT_WEIGHT = 0.2
 # Words of context kept before the first match in a snippet.
 LEAD_WORDS = 5
@@ -72,23 +73,40 @@ class InMemoryDocumentCandidates:
         return found[:limit]
 
 
+def _field_words(document: Document) -> dict[DocumentField, list[str]]:
+    # Keep phrases within a tag. A blank token cannot match a query word.
+    return {
+        "title": _words(document.title),
+        "content": _words(document.content),
+        "tags": [word for tag in document.tags for word in ("", *_words(tag))],
+    }
+
+
 def _match(
     document: Document, query: str, wanted: set[str], expansions: Sequence[QueryExpansion]
 ) -> DocumentCandidate | None:
-    title, content = _words(document.title), _words(document.content)
-    query_hit = wanted <= set(title) | set(content)
-    hits = _matched_expansions(title, content, expansions)
+    words = _field_words(document)
+    present = set().union(*words.values())
+    query_hit = wanted <= present
+    hits = [
+        e
+        for e in expansions
+        if set(_words(e.context)) <= present
+        and any(_has_phrase(tokens, _words(e.phrase)) for tokens in words.values())
+    ]
     if not query_hit and not hits:
         return None
     evidence = [_words(e.phrase) for e in hits]
-    fields: list[DocumentField] = [
+    fields = [
         field
-        for field, words in (("title", title), ("content", content))
-        if wanted & set(words) or any(_has_phrase(words, phrase) for phrase in evidence)
+        for field, tokens in words.items()
+        if wanted & set(tokens) or any(_has_phrase(tokens, phrase) for phrase in evidence)
     ]
-    rank = _rank(title, content, wanted) if query_hit else 0.0
-    rank += EXPANSION_WEIGHT * sum(_rank(title, content, set(phrase)) for phrase in evidence)
+    rank = _rank(words, wanted) if query_hit else 0.0
+    rank += EXPANSION_WEIGHT * sum(_rank(words, set(phrase)) for phrase in evidence)
     text = f"{document.title}{HIGHLIGHT_SEPARATOR}{document.content}"
+    if "tags" in fields:
+        text += HIGHLIGHT_SEPARATOR + ", ".join(document.tags)
     return DocumentCandidate(
         document=_summary(document),
         matched_fields=fields,
@@ -96,19 +114,6 @@ def _match(
         rank=rank,
         highlight=_highlight(text, wanted.union(*evidence)),
     )
-
-
-def _matched_expansions(
-    title: list[str], content: list[str], expansions: Sequence[QueryExpansion]
-) -> list[QueryExpansion]:
-    """Expansions whose phrase stands in the title or content and whose context words occur."""
-    present = set(title) | set(content)
-    return [
-        e
-        for e in expansions
-        if set(_words(e.context)) <= present
-        and (_has_phrase(title, _words(e.phrase)) or _has_phrase(content, _words(e.phrase)))
-    ]
 
 
 def _summary(document: Document) -> DocumentSummary:
@@ -127,8 +132,12 @@ def _has_phrase(words: list[str], phrase: list[str]) -> bool:
     return any(words[i : i + width] == phrase for i in range(len(words) - width + 1))
 
 
-def _rank(title: list[str], content: list[str], wanted: set[str]) -> float:
-    return TITLE_WEIGHT * _count(title, wanted) + CONTENT_WEIGHT * _count(content, wanted)
+def _rank(words: dict[DocumentField, list[str]], wanted: set[str]) -> float:
+    return (
+        TITLE_WEIGHT * _count(words["title"], wanted)
+        + TAG_WEIGHT * _count(words["tags"], wanted)
+        + CONTENT_WEIGHT * _count(words["content"], wanted)
+    )
 
 
 def _highlight(text: str, wanted: set[str]) -> str:

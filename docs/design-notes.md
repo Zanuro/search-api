@@ -206,3 +206,20 @@ The summarizer receives only content. Its input limit leaves stored content unto
 The in-memory app, database test target and ranking evaluation stay offline for summaries,
 even when the API has a key. The integration lane opts into Groq for two selected examples.
 Tags remain empty until the enrichment experiment in TASK-015.
+
+## TASK-015 — Searchable type and purpose tags (PRD 003, D-039)
+
+Lowercase before checking the length because a Unicode letter such as İ expands during
+conversion. A NUL, an empty tag or an invalid list discards the entire completion before
+storage. The extractor continues to supply an empty list.
+
+Migration 0009 changes the generated expression in Postgres 17, retaining the GIN index.
+A function restricted to text arrays makes the join immutable. Inserting a stop word before
+each tag leaves a positional gap without indexing another word. That keeps adjacent-word
+evidence phrases like “utility bill” inside one tag. The in-memory adapter uses a blank
+token for the same gap. The text shown in snippets uses the original tags.
+
+An initial burst of uploads hit HTTP 429 on five fixtures. The optional evaluator now
+waits six seconds before each document and verifies coverage from the create responses.
+The API still makes one request with the original deadline. The [comparison](evals/2026-12-12-search-tags.md)
+uses real embeddings for both runs.

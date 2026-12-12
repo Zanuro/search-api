@@ -2,6 +2,17 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## 2026-12-12 — TASK-015 Search document tags
+
+[ADR 0004](adr/0004-search-tags.md) records the decision. A live Groq upload returned
+201 with `utility bill` and `proof of address`. Postgres stored both at weight B and
+`address proof` reported title, content and tags. A no-key upload returned 201 with
+empty tags. Migration 0009 preserved the search vectors of all 18 unkeyed documents.
+
+Compare `make eval` with `make eval EVAL_WITH_TAGS=1` using a Groq key. Both
+[runs](evals/2026-12-12-search-tags.md) passed 18/18. Repeat checks with
+`make check && make test && make docker-test && make test-db && make test-integration`.
+
 ## 2026-12-12 — TASK-014 Optional Groq summaries
 
 Run `make test-integration` with `SEARCH_API_GROQ_API_KEY` to verify two fictional documents.

@@ -66,8 +66,11 @@ Bodies must be JSON with `Content-Type: application/json` (`curl --json`, or `-H
 With no key, a new document returns `"summary_source": "extractive"`. To try the open model,
 set `SEARCH_API_GROQ_API_KEY` in your local `.env`, run `make up` and upload a new document
 using the [document example](docs/api.md#post-clientsclient_iddocuments--add-a-document).
-A successful completion returns `"summary_source": "llm"`. A timeout, HTTP error or invalid
-reply gives the same 201 with an extractive summary. Existing documents keep their summaries.
+A successful completion returns `"summary_source": "llm"` and short type and purpose tags.
+For example, a utility bill can carry `["utility bill", "proof of address"]`. Search includes
+`tags` in `matched_fields` when they match. Without a key, on timeout, or on an HTTP error or
+invalid response, uploads return 201 with an extractive summary and empty tags. Existing
+documents keep their stored summaries and tags.
 
 **With a key, uploads including `make seed` send document text to Groq.** This includes any
 personal data in that text. The API omits the title and client record. Default settings
@@ -77,7 +80,7 @@ in [`.env.example`](.env.example) use `SEARCH_API_SUMMARY_MODEL=openai/gpt-oss-2
 
 ## Examples
 
-Run `make seed` on a fresh stack to reproduce these searches. Each example shows the
+Run `make seed` on a fresh stack without a Groq key to reproduce these searches. Each example shows the
 response from the local API with some fields omitted. The order and values are unchanged.
 All return `200 OK` except the last. See the [API reference](docs/api.md) for all fields.
 
@@ -197,13 +200,17 @@ make check          # format + lint + typecheck
 make test           # hermetic unit tests (no Docker, no network)
 make test-db        # repository + SQL tests on a throwaway Postgres (port 55433)
 make test-integration  # real embeddings + Postgres, also two fictional Groq uploads if keyed
-make eval           # golden metrics and dated reports under docs/evals
+make eval           # golden metrics without Groq, even if a key is configured
+make eval EVAL_WITH_TAGS=1  # opt in to sending all 18 fictional documents to Groq
 make docker-test    # check + unit tests in a clean container
 ```
 
 Outside Docker, fastembed downloads its weights on first use. To reuse an existing cache offline,
 set `FASTEMBED_CACHE_PATH` to its root and `HF_HUB_OFFLINE=1`. Repeated same-day evals get
-numbered filenames. Set `EVAL_OUT_DIR` to direct reports elsewhere.
+numbered filenames under `docs/evals/`. Set `EVAL_OUT_DIR` to direct reports elsewhere.
+The optional tag run needs `SEARCH_API_GROQ_API_KEY` and takes about two minutes. It spaces
+out uploads to reduce rate limiting, prints coverage and refuses to write a comparison
+if any document falls back or lacks tags.
 
 Other targets: `make serve` (local uvicorn with reload; `make db-up && make migrate` first),
 `make migrate`, `make db-up`. Seed a locally served API with
@@ -242,7 +249,8 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 | TASK-012 | [PRD 002 regression](docs/evals/2026-12-12-search-prd-002.md) passed 18/18. Both assignment examples rank first. | Run `make seed`, then replay the [nine examples](#examples). Use `make eval` to check ranking. |
 | TASK-013 | Documents include `summary`, `summary_source` and `tags`. Search hits include the stored summary. | Run `make seed` and [find proof of address](#find-proof-of-address). Use the hit's id in `GET /documents/{id}` to see the extractive source and empty tags. |
 | TASK-014 | [Optional Groq summaries](#optional-groq-summaries) fall back to local extraction. | Set `SEARCH_API_GROQ_API_KEY` and run `make test-integration` to check facts from a utility bill and an RSU grant. |
-| TASK-015–016 | _Enrichment tags and regression checks_ | |
+| TASK-015 | [Groq tags in keyword search](docs/evals/2026-12-12-search-tags.md) carry more weight than content and less than the title. | Compare `make eval` with `make eval EVAL_WITH_TAGS=1` using a Groq key. |
+| TASK-016 | _Summary regression checks_ | |
 | TASK-017–020 | _Vercel spike, API key, deploy, submission_ | |
 
 ## Key design decisions
@@ -255,6 +263,7 @@ Full reasoning and revisit triggers in [`docs/decision-log.md`](docs/decision-lo
 | Hybrid lexical + semantic search fused with RRF (D-003) | Spike: small embedding models alone miss `address proof → utility bill`; keyword search alone misses paraphrases |
 | Curated wealth/KYC concept map for query expansion (D-005) | That link is compliance domain knowledge; deterministic and explainable |
 | Local fastembed bge-small embeddings (D-004) | Offline for reviewers, no keys; best of 8 small models in the spike |
+| [Index document type and purpose](docs/adr/0004-search-tags.md) (D-039) | The same summary call can supply new search terms. Keeping the original vectors for empty tags preserves offline search. |
 | [One bounded Groq call with local fallback](docs/adr/0003-groq-summaries.md) (D-007, D-038) | A slow or malformed response from the open model still leaves the advisor with a stored summary. |
 | `/search` returns a typed array with `matched_fields`/`matched_terms` (D-010) | Keeps the brief's array contract and explains each hit |
 | problem+json errors, 404/409/422/401/503 (D-012) | "Proper HTTP codes" is an explicit requirement |
