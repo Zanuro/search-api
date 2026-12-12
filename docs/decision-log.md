@@ -1396,3 +1396,67 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
 - Revisit if: CORS is added (expose `X-Next-Cursor`, `X-Search-Window` and
   `X-Search-Degraded`), a long outage floods the log with one warning per search (log the
   transition instead), or ingest must accept documents during a model outage (alternative 5).
+
+### D-066 The three search channels run at once; the pool queue holds 50 searches
+
+- Date: 2026-12-12 · Status: accepted · Source: spike (TASK-045, PRD 006, audit N5, search-lab E2)
+  · Refines: D-051 (the wait queue), D-065
+- Decision: for a mixed or `type=document` search, `SearchService` runs the client lookup, the
+  keyword lookup and the semantic channel (embed the query, then nearest passages) in one
+  `asyncio.TaskGroup`. Each channel borrows its own pooled connection and returns it when its
+  query ends. A failure cancels the other two and propagates as itself, not as an
+  `ExceptionGroup`, the same way as `DocumentService.create` (D-071): a lost connection in any
+  channel is still a `503`, any other database error a `500` (D-058), and a failed embedding
+  still degrades the page to keywords (D-065). Client-only search still makes one client query
+  and never calls the model. The pool keeps 10 connections per process and its wait queue grows
+  from 40 to 140 borrowers, so it still holds the 50 requests in flight that D-051 sized it for.
+- Why: the channels are independent until fusion, so a search cost the sum of three database
+  round trips plus the embedding; now it costs the slowest channel. Mixed searches over the 18
+  golden queries, one local uvicorn worker on macOS, local Postgres, the real bge-small model,
+  360 timed requests after warm-up:
+
+  | Data | p50 before → after | p95 before → after | 8 clients, req/s before → after |
+  |---|---|---|---|
+  | golden seed (8 clients, 18 documents), 3 runs | 11.0–11.8 → 8.3–8.4 ms | 12.4–16.0 → 10.3–11.0 ms | 242–260 → 244–254 |
+  | plus 5,000 clients and 20,000 documents (synthetic), 2 runs | 32.8–35.4 → 12.8–13.9 ms | 51.9–58.8 → 27.9–28.4 ms | 100–120 → 126–138 |
+
+  The golden seed is too small for the database to matter much: embedding the query dominates
+  and throughput stays CPU-bound. At 5k/20k the database share grows and the gain with it
+  (search-lab E2 measured 19.5/48.6 → 10.6/40.0 ms and 124 → 167 req/s with 4 workers on its own
+  generator, which is not in this repo). Four uvicorn workers on the same laptop showed the same
+  latency gain, but their throughput was noise (82–139 req/s either way): four model copies with
+  8 ONNX threads each compete with Postgres for 12 CPUs. Eval report unchanged (18/18,
+  MRR 0.97, every result identical).
+- Pool: a search now holds up to three connections at once; before it held one at a time. The
+  rate limit check (D-069) spends its upsert and returns its connection before the route runs, so
+  a keyed search still peaks at three. No channel holds a connection while it waits for another,
+  so the pool cannot deadlock. With the old queue of 40, a burst of 50 simultaneous searches on a
+  warm pool got `503`s (`TooManyRequests`); with 140 all 750 searches of three keyed bursts of 50
+  answered `200`, as all 250 did before this change. At 100 simultaneous searches both versions
+  shed some load with `503` (97 and 39 of 500 keyed). A queued borrower is a small future and
+  still waits at most `SEARCH_API_DATABASE_TIMEOUT_S`, so the larger queue bounds memory as
+  before, in requests. Vercel: Fluid compute, the default for new projects since 2025-04-23, lets
+  one instance of a Python function serve several invocations at once
+  ([docs](https://vercel.com/docs/fluid-compute)); the pool is per instance, so one instance never
+  holds more than 10 Neon connections, however many requests it serves. Neon: the deployment uses
+  the pooled URL (PgBouncer in transaction mode, `max_client_conn` 10,000, a server pool of 90%
+  of `max_connections` per user and database, 112 connections at 0.25 CU;
+  [docs](https://neon.com/docs/connect/connection-pooling)). About ten busy instances fill that
+  at the smallest compute, and PgBouncer queues further transactions instead of refusing them.
+  Each channel is one transaction, so transaction pooling keeps working (the client query's
+  `set_config(..., true)` is transaction-local). A cancelled channel does not leave its query
+  running: psycopg sends Postgres a cancel request when its task is cancelled and returns the
+  connection rolled back (DB test: a client query stuck behind `LOCK TABLE` is stopped when the
+  keyword query loses its connection, and the pool reports no bad return).
+- Alternatives: (1) `asyncio.gather` (the search-lab diff): on a failure it leaves the other
+  channels running, so a query holds its connection after the `503` was sent (the DB test shows
+  it still waiting on the lock). (2) Keep the queue at 40: 50 simultaneous searches would get
+  `503`s that sequential search did not. (3) Raise `max_size` instead: more Neon connections per
+  instance for no latency gain at today's load, and it multiplies with Fluid instances. (4) One
+  connection with a psycopg pipeline: the semantic query needs the embedding first, so only two
+  of the three statements could share it, and the pipeline couples their error handling.
+- Revisit if: one instance sees more than 50 simultaneous searches (raise both numbers
+  together), Neon reports PgBouncer waits at 0.25 CU (raise the compute or lower `max_size`), or
+  a fourth channel is added (the queue counts three borrowers per search). A cold pool opens
+  with one connection and grows one at a time, so a burst before it has grown can still exceed
+  the queue; that was true before this change too.

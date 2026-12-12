@@ -82,7 +82,7 @@ per client repository and perform the same cascade without yielding.
 ## Search pipeline (D-003, D-005, D-006, D-010, D-011, D-014)
 
 1. Normalise `q` (trim, collapse spaces, length 1–200).
-2. Skip the excluded type when `type` is set. Take up to 200 client candidates and up to 120 per document channel; client-only search skips the document channels and the model.
+2. Skip the excluded type when `type` is set. Take up to 200 client candidates and up to 120 per document channel; client-only search skips the document channels and the model. The client, keyword and semantic (embed, then nearest) channels run at once, each on its own pooled connection; a failure in one cancels the others (D-066).
 3. Score clients by exact match, substring, trigram similarity and description full-text search.
 4. Expand document terms with the concept map, then retrieve the nearest embedded passages.
    Keep the best passage per document and apply the cosine floor of 0.67. Fuse the lexical

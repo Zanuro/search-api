@@ -2,6 +2,29 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-045
+
+**2026-12-12 · Search runs its three channels at once.** A mixed or document search runs the
+client lookup, the keyword lookup and the semantic channel (embed, then nearest passages)
+together, each on its own pooled connection, so it costs the slowest channel instead of the sum
+(D-066). Results are unchanged: any order in which the channels finish ranks like the old
+sequential order, and the eval report is identical. A failure in one channel cancels the other
+two, also in Postgres: a lost connection is still a `503`, any other database error a `500`, and
+a failed embedding still degrades the page to keywords with `X-Search-Degraded: semantic`.
+Client-only search still skips documents and the model. The pool keeps 10 connections per
+process; its wait queue grows from 40 to 140 borrowers because a search now holds up to three,
+so 50 simultaneous searches still all answer `200`. Mixed golden queries through local uvicorn
+and Postgres with the real model (one worker):
+
+| Data | p50 before → after | p95 before → after |
+|---|---|---|
+| golden seed | 11.0–11.8 → 8.3–8.4 ms | 12.4–16.0 → 10.3–11.0 ms |
+| plus 5,000 clients, 20,000 documents | 32.8–35.4 → 12.8–13.9 ms | 51.9–58.8 → 27.9–28.4 ms |
+
+Verify: `make test` (`tests/unit/test_concurrent_search.py`), `make test-db`
+(`tests/db/test_concurrent_search.py`), or `make up && make seed` and
+`curl -G localhost:8000/search -d q=NevisWealth`.
+
 ## TASK-042
 
 **2026-12-12 · Search keeps working when the embedding model fails.** A failing query

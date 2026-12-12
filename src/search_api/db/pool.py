@@ -9,6 +9,11 @@ from psycopg_pool import AsyncConnectionPool
 
 from search_api.domain.errors import DatabaseUnavailable
 
+# A process keeps 50 requests in flight (D-051): ten on connections, the rest waiting for one.
+# A search borrows up to three connections at once (D-066), so 50 searches need 150 borrowers.
+MAX_CONNECTIONS = 10
+MAX_WAITING = 140
+
 
 def make_pool(database_url: str, timeout_s: float = 5.0) -> AsyncConnectionPool:
     """An unopened pool. Open it with `async with pool:` (the app lifespan does this).
@@ -18,7 +23,12 @@ def make_pool(database_url: str, timeout_s: float = 5.0) -> AsyncConnectionPool:
     connection.
     """
     return AsyncConnectionPool(
-        database_url, open=False, min_size=1, max_size=10, max_waiting=40, timeout=timeout_s
+        database_url,
+        open=False,
+        min_size=1,
+        max_size=MAX_CONNECTIONS,
+        max_waiting=MAX_WAITING,
+        timeout=timeout_s,
     )
 
 
