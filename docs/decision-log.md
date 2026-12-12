@@ -1692,3 +1692,7 @@ Accepted 2026-12-12 for TASK-053. Resolve the longest exact, accent-insensitive 
 ### D-085 Recognize employment, wealth and property evidence
 
 Accepted 2026-12-12 for TASK-054. Use evidence phrases and require real-estate context for sale agreements. A broad inheritance keyword admitted meeting notes about tax, even though no inheritance was documented. Keep certificates, probate and proceeds instead. The strict set exposed that error and is now a regression set. Revisit with new corpora.
+
+### D-086 Match common occupation and verb forms
+
+Accepted 2026-12-12 for TASK-055. Try a second full-text query with role verbs for owner, founder and manager. Keep every other word mandatory. Partial word overlap alone could return unrelated businesses. Revisit vocabulary coverage with fresh examples.

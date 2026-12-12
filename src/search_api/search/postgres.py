@@ -15,7 +15,12 @@ from psycopg_pool import AsyncConnectionPool
 from search_api.db.pool import pooled_connection
 from search_api.domain.clients import Client
 from search_api.domain.search import ClientCandidate, ClientField
-from search_api.search.matching import FUZZY_THRESHOLD, MatchSignals, to_candidate
+from search_api.search.matching import (
+    FUZZY_THRESHOLD,
+    MatchSignals,
+    description_variant,
+    to_candidate,
+)
 
 # The query folded exactly like the columns; the trigram threshold for `%` in this transaction.
 _PREPARE = """
@@ -42,12 +47,14 @@ WITH matched AS (
            c.search_email_words %% %(query)s AS email_fuzzy,
            greatest(similarity(c.search_name, %(query)s),
                     similarity(c.search_email_words, %(query)s)) AS similarity,
-           c.search_description @@ plainto_tsquery('english', %(query)s) AS description_hit
+           c.search_description @@ (plainto_tsquery('english', %(query)s)
+               || plainto_tsquery('english', %(variant)s)) AS description_hit
     FROM clients AS c
     WHERE (c.search_identity LIKE %(anchor)s AND c.search_identity ~ ALL (%(emails)s))
        OR c.search_name %% %(query)s
        OR c.search_email_words %% %(query)s
-       OR c.search_description @@ plainto_tsquery('english', %(query)s)
+       OR c.search_description @@ (plainto_tsquery('english', %(query)s)
+               || plainto_tsquery('english', %(variant)s))
 ), ranked AS (
     SELECT *, CASE WHEN exact THEN 4 WHEN all_terms THEN 3
                    WHEN name_fuzzy OR email_fuzzy THEN 2 ELSE 1 END AS priority,
@@ -96,6 +103,7 @@ class PostgresClientCandidates:
             terms = folded.split()
             params = {
                 "query": folded,
+                "variant": description_variant(folded),
                 "names": [_word_start_regex(term) for term in terms],
                 "emails": [_word_start_regex(term, skip_last_word=True) for term in terms],
                 "anchor": _like_pattern(max(terms, key=len)),

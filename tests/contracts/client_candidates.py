@@ -35,6 +35,18 @@ class ClientCandidateRepositoryContract:
         matches the stored rows itself."""
         raise NotImplementedError
 
+    async def test_occupation_forms_keep_the_business_term(
+        self, clients: ClientRepository, candidates: ClientCandidateRepository
+    ):
+        baker = make_client(description="Owns a chain of bakeries in Madrid.")
+        nearby = make_client(email="second@example.net", description="Works at a bakery.")
+        await clients.add(baker)
+        await clients.add(nearby)
+        for q in ["bakery owner", "owner of bakeries", "Madrid bakery owner"]:
+            [hit] = await candidates.find(q, limit=POOL)
+            assert hit.client == baker and hit.matched_fields == ["description"]
+        assert await candidates.find("bicycle shop owner", limit=POOL) == []
+
     async def test_a_blank_query_matches_nothing(
         self, clients: ClientRepository, candidates: ClientCandidateRepository
     ):

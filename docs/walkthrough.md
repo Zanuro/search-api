@@ -81,7 +81,7 @@ Numbers below are for `main` at TASK-048 (API 0.4.0), which production has serve
    (D-064). The three channel queries run at once (D-066).
 5. **Why a concept map.** An embedding spike showed that no small local model reliably links
    "address proof" to "utility bill" (`docs/spikes/2026-12-11-embedding-models.md`). That link
-   is compliance knowledge, so it lives in a reviewed, versioned map of ten concepts
+   is compliance knowledge, so it lives in a reviewed, versioned map of twelve concepts
    (`src/search_api/search/concept_map.py`). Matches are explained in `matched_terms`.
 6. **Summaries.** Optional Groq summary at upload with a 5-second deadline; any failure falls
    back to a local extractive summary, so uploads never fail because of the LLM (ADR 0002,
@@ -716,15 +716,10 @@ How the numbers evolved (all in `docs/evals/`):
 | After pagination (dataset v2) | `2026-12-12-search-pages.md` | 1.00 | 0.97 | 1.00 | 18/18 |
 | Word-start client matching | `2026-12-12-search-word-starts.md` | 1.00 | 0.97 | 1.00 | 18/18 |
 | Concept-map gaps | `2026-12-12-search-concept-map-gaps.md` | 1.00 | 0.97 | 1.00 | 18/18 |
-| Document ceiling 0.7 (**current**) | `2026-12-12-search-document-ceiling.md` | 1.00 | 0.97 | 1.00 | 18/18 |
+| Document ceiling 0.7 | `2026-12-12-search-document-ceiling.md` | 1.00 | 0.97 | 1.00 | 18/18 |
 
-The held-out set (`evals/datasets/search_heldout.json`, 17 queries committed before the
-concept-map change and never tuned on) went from 5/17 to 15/17 (recall@5 0.25 → 0.88, MRR 0.25 →
-0.84; `2026-12-12-search-heldout-before.md`, `-after.md`, D-072). The two misses are
-`identity documents` (triggers match whole words, so the plural misses) and
-`employee stock options` (`employee` becomes required context and the RSU letter lacks it).
-TASK-048 reran both sets on the final `main` and got the current reports back unchanged.
-`docs/evals/README.md` names the current report for every evaluation.
+The held-out set improved from 5/17 to 15/17 in D-072 and 17/17 in TASK-054.
+It now serves as a regression test. See the [eval index](evals/README.md).
 
 What to say about each step:
 
@@ -1159,9 +1154,8 @@ configurations, two Groq models and two prompts, the extractive fallback, and Op
 advisory judge. On v0.4.0 the three query sets give golden 18/18, held-out 15/17 and a new
 extended set, written before measuring, 33/40 (TASK-050). Opus 5.5 agreed with all nine failures
 and found 16 passing queries where our labels were too lenient
-([Opus report](evals/2026-12-12-judge-opus.md)). The failures are open follow-ups: description
-words, missing purposes (`proof of wealth`, employment, property) and a client name plus a purpose
-(`Maria Garcia proof of address`).
+([Opus report](evals/2026-12-12-judge-opus.md)). TASK-053 through TASK-055 addressed those failures. All four sets are
+now regression checks. They use the same small corpus of fictional documents.
 
 ---
 
@@ -1176,7 +1170,7 @@ words, missing purposes (`proof of wealth`, employment, property) and a client n
 | Abuse protection | Per-key request budgets only (D-069); pool limits per process (10 connections, 140 waiting borrowers, then 503) | `db/pool.py`, D-051, D-066 |
 | Cold starts | First semantic search after idle took 7.606 s | `docs/development-history.md` |
 | Keyword relevance | `ts_rank`, not BM25; no field-length normalisation | spike |
-| Concept map | 10 concepts, English, hand-curated; triggers match whole words, so plurals (`identity documents`) miss; narrowing words a document lacks (`employee stock options`) leave it out | D-035, D-072 revisit |
+| Concept map | 12 hand-curated English groups. Unlisted phrasing may miss. Exact owner names filter both document channels. | D-084, D-085 |
 | Semantic floor | 0.67 tuned to this model and corpus | D-036 |
 | Long documents | can fill several of the 120 nearest-passage slots | ADR 0001, ADR 0009 |
 | Search paging | at most 200 hits for any `type`; any write that changes the window invalidates cursors (422) | ADR 0009, D-062 |

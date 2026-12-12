@@ -5,13 +5,14 @@ gets a plain case-insensitive substring match, so fakes mode still finds clients
 Real matching (word starts, typos, accents, stemming) is Postgres-only, tested in `tests/db`.
 """
 
+import re
 from datetime import datetime
 from uuid import UUID
 
 from search_api.clients.in_memory import InMemoryClientRepository
 from search_api.domain.clients import Client
 from search_api.domain.search import ClientCandidate, ClientField
-from search_api.search.matching import TIER_ORDER, MatchSignals, to_candidate
+from search_api.search.matching import TIER_ORDER, MatchSignals, description_variant, to_candidate
 from search_api.search.normalizer import fold
 
 IDENTIFIERS: tuple[ClientField, ...] = ("first_name", "last_name", "email")
@@ -64,6 +65,23 @@ def _substring(client: Client, query: str) -> ClientCandidate | None:
         name_fuzzy=False,
         email_fuzzy=False,
         similarity=0.0,
-        description=query in fold(client.description),
+        description=_description(query, fold(client.description)),
     )
     return to_candidate(client, signals)
+
+
+def _description(query: str, text: str) -> bool:
+    if query in text:
+        return True
+    variant = description_variant(query)
+    if variant == query:
+        return False
+
+    def words(value: str) -> set[str]:
+        return {
+            word[:-3] + "y" if word.endswith("ies") else word
+            for word in re.findall(r"\w+", value)
+            if word not in {"of", "a", "the"}
+        }
+
+    return words(variant) <= words(text)

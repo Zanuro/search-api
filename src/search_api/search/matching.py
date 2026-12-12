@@ -5,6 +5,8 @@ live in one place (the in-memory Fake's plain substring fallback reuses them, D-
 is compared folded: lower case, accents removed (`unaccent`).
 """
 
+import re
+
 from pydantic import BaseModel, Field
 
 from search_api.domain.clients import Client
@@ -64,3 +66,13 @@ def to_candidate(client: Client, signals: MatchSignals) -> ClientCandidate | Non
         tier=tier,
         similarity=signals.similarity,
     )
+
+
+# Agent nouns and their verbs can stem differently in Postgres English.
+_ROLE_VERBS = {"owner": "owns", "founder": "founded", "manager": "manages"}
+_ROLE = re.compile(r"\b(owner|founder|manager)s?\b")
+
+
+def description_variant(query: str) -> str:
+    """Rewrite whole role nouns only, retaining the rest of the folded query."""
+    return _ROLE.sub(lambda m: _ROLE_VERBS[m[1]], query)

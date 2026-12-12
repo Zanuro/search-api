@@ -399,3 +399,6 @@ TASK-053 — Search documents by owner and purpose
 
 TASK-054 — Recognize employment, wealth and property evidence
 - Added employment and property evidence, wealth synonyms, identity plurals and employee equity phrases. [Strict](evals/054-relevance.md) rose from 13 to 18/20, [extended](evals/054-extended.md) from 36 to 39/40, [held-out](evals/054-heldout.md) from 15 to 17/17 and [golden](evals/054-golden.md) stayed 18/18.
+
+TASK-055 — Match common occupation and verb forms
+- Matching role nouns against verbs raised [extended](evals/055-extended.md) from 39 to 40/40 and [strict](evals/055-relevance.md) from 18 to 20/20. [Golden](evals/055-golden.md) stayed 18/18 and [held-out](evals/055-heldout.md) stayed 17/17.
