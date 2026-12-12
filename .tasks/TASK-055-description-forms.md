@@ -4,10 +4,10 @@
 Owner follow-up to PRD 006 and TASK-050.
 
 ## Status
-- [x] Todo
+- [ ] Todo
 - [ ] In Progress
-- [ ] Done
+- [x] Done
 
 ## Acceptance criteria
-- [ ] Match owner with owns while keeping other description terms mandatory. Check both adapters and benchmark.
-- [ ] Red-green tests, local and Docker checks, decision and verification notes.
+- [x] Match owner with owns while keeping other description terms mandatory. Check both adapters and benchmark.
+- [x] Red-green tests, local and Docker checks, decision and verification notes.

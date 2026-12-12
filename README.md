@@ -109,9 +109,9 @@ Each choice links to its decision record, which lists the alternatives and when 
 - **Measured, with a caveat.** `make eval` runs 18 golden queries through the real API on a fresh
   database. Document recall@5 went from 0.17 (keywords only) to 0.89 (concept map) to 1.00
   (embeddings). **The same 18 queries guided the tuning**, so they guard against regressions but
-  do not prove the design generalises. Seventeen held-out queries, written after tuning, went from
-  5 to 15 passing once the concept-map gaps they exposed were fixed; the two failures are listed
-  in the [eval index](docs/evals/README.md).
+  do not prove the design generalises. [Four search sets](docs/evals/README.md) now pass all 95 expectations.
+  The broader sets guided fixes too. Extended document recall@5 is 0.97 because a check can
+  pass with one of several relevant hits. The strict set requires every listed document.
 - **Embedding model, benchmarked.** 21 configurations ran through the same pipeline. bge-small
   stays: none of the models that fit Vercel did clearly better in English. If multilingual
   search becomes a requirement, int8 `multilingual-e5-small` doubles the multilingual score in
