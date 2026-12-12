@@ -1712,3 +1712,7 @@ Accepted 2026-12-12 for TASK-058. Supersedes D-037 for new extraction. Pick up t
 ### D-090 Explain search results and show document owners
 
 Accepted 2026-12-12 for TASK-059. Join the client after limiting each candidate pool. This supplies a display name without a request per hit. Retain the client ID for navigation because names can collide. Show the API’s actual evidence and leave relative ranking scores inside the disclosure. Revisit the join cost if candidate pools grow.
+
+### D-091 Review client evidence by purpose
+
+Accepted 2026-12-12 for TASK-060. Reuse five curated phrase lists in the playground. Check the titles and contents already returned by the client document endpoint, keep short excerpts across pages and let reviewers load the next page. This avoids separate searches per purpose, cross-client matches and bulk downloads. A phrase may occur in a denial or a request for evidence. Exact phrase checks can miss paraphrases. Never infer verification. Revisit server-side aggregation if the inventory outgrows interactive review.

@@ -847,6 +847,13 @@ Optional: set `SEARCH_API_GROQ_API_KEY` to get LLM summaries and tags locally; s
 
 About five minutes. Use the playground for the story and Swagger for the contract.
 
+For a shorter review, search `Maria Garcia proof of address`. Expand **Why this matched**
+on the invoice, then open María’s profile and choose **Evidence**. The address group links to
+the water invoice and bank statement. Check the original before accepting either. The
+checklist looks for whole phrases from five purposes in the loaded titles and contents.
+It can miss paraphrases or include a document that only mentions a requested item.
+**Load more** extends the review when a client has more documents.
+
 ### Before you start (2 minutes beforehand)
 
 - Open https://nevis-search-api.vercel.app/health. Expect `{"status":"ok","database":"ok"}`.

@@ -153,3 +153,17 @@ pre {white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;max-height:55vh;ov
 .check {margin-top:10px;font-weight:450;color:var(--sub)}
 .check input {width:16px;height:16px;margin:0;accent-color:var(--blue)}
 button.link:disabled {color:var(--sub);cursor:not-allowed;text-decoration:none}
+
+/* Client review shares the same paged inventory as the document list. */
+.profile-actions {flex-wrap:wrap;margin:18px 0 12px}
+.switches {display:flex;gap:3px;background:#f1f4fa;border-radius:10px;padding:4px}
+.switches button {padding:5px 10px;font-size:13px;border:none;min-height:32px;color:#51617b;background:transparent;box-shadow:none}
+.switches button[aria-pressed=true] {color:#273bca;background:white;box-shadow:0 1px 5px #1424571a;border-radius:7px}
+.checklist .caption {font-size:13px}
+.category {display:flex;align-items:center;gap:6px;padding:12px 0;border-top:1px solid var(--line);font-size:14px;font-weight:550;flex-wrap:wrap}
+.category span {margin-left:auto;font-size:12px;color:#58657d;font-weight:450}
+.category .counted {background:#e5f7f1;color:#106351;font-weight:570;border-radius:6px;padding:3px 8px}
+summary.category::before {content:"›";font-size:20px;line-height:1;width:13px;text-align:center}
+details[open] summary.category::before {transform:rotate(90deg)}
+.source {text-align:left;display:block;font-size:13px;color:#42516c;width:100%;padding:10px 12px;margin-bottom:10px;overflow-wrap:anywhere;font-weight:400;background:#f9faff}
+.source strong {display:block;color:var(--ink);margin-bottom:3px}

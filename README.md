@@ -22,6 +22,8 @@ in this repository.** Use it in any of three places:
 
 - **Playground:** select **Connect** and paste the key. Choose **NevisWealth**, open **John Doe**,
   or try **address proof** and expand **Why this matched** to see the words behind a result.
+- **Client review** — search `Maria Garcia`, open **María García** and select **Evidence**.
+  Expand **Proof of address** to inspect both original documents.
 - **Swagger UI:** select **Authorize**, paste the key, then **Try it out** on any operation.
 - **curl:** keep the key in a variable, then send it as the `X-API-Key` header:
   `curl -H "X-API-Key: $NEVIS_KEY" 'https://nevis-search-api.vercel.app/search?q=NevisWealth'`

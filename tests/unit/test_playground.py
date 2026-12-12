@@ -60,3 +60,22 @@ async def test_playground_scripts_insert_data_as_text_and_use_no_example_org(api
         for sink in ["innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("]:
             assert sink not in source, (asset, sink)
         assert "example.org" not in source, asset
+
+
+async def test_profile_uses_the_reviewed_evidence_phrases(api):
+    import json
+    from html import unescape
+
+    from search_api.search.concept_map import CONCEPTS
+
+    page = (await api.get("/")).text
+    assert 'data-evidence="' in page
+    mapping = json.loads(unescape(page.split('data-evidence="')[1].split('"')[0]))
+    assert set(mapping) == {
+        "proof of address",
+        "proof of identity",
+        "proof of income",
+        "source of wealth",
+        "proof of employment",
+    }
+    assert mapping == {c.name: list(c.evidence) for c in CONCEPTS if c.name in mapping}
