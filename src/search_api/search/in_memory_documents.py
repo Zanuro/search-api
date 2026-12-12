@@ -34,13 +34,16 @@ class InMemoryDocumentCandidates:
         """`find(query)` returns these candidates, ordered and capped like Postgres."""
         self._scripted[query] = list(candidates)
 
-    async def nearest(self, vector: Vector, limit: int) -> list[DocumentCandidate]:
+    async def nearest(
+        self, vector: Vector, limit: int, *, owners: list[UUID] | None = None
+    ) -> list[DocumentCandidate]:
         # Both inputs are unit vectors, so their dot product is cosine similarity.
         matches = [
             semantic_candidate(
                 _summary(doc), text, sum(a * b for a, b in zip(vector, row, strict=True))
             )
             for doc in self._documents.list_all()
+            if owners is None or doc.client_id in owners
             for text, row in self._documents.chunks(doc.id)
         ]
         matches.sort(key=_rank_key, reverse=True)
@@ -50,12 +53,19 @@ class InMemoryDocumentCandidates:
         return list(best.values())
 
     async def find(
-        self, query: str, limit: int, expansions: Sequence[QueryExpansion] = ()
+        self,
+        query: str,
+        limit: int,
+        expansions: Sequence[QueryExpansion] = (),
+        *,
+        owners: list[UUID] | None = None,
     ) -> list[DocumentCandidate]:
         found = self._scripted.get(query)
         if found is None:
             docs = self._documents.list_all()
             found = [c for doc in docs if (c := _substring(doc, query, expansions))]
+        if owners is not None:
+            found = [c for c in found if c.document.client_id in owners]
         return sorted(found, key=_rank_key, reverse=True)[:limit]
 
 

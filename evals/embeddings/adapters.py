@@ -103,15 +103,22 @@ class FlooredDocuments:
         self._inner = inner
         self._shift = SEMANTIC_FLOOR - floor
 
-    async def nearest(self, vector: Vector, limit: int) -> list[DocumentCandidate]:
-        candidates = await self._inner.nearest(vector, limit)
+    async def nearest(
+        self, vector: Vector, limit: int, *, owners: list[UUID] | None = None
+    ) -> list[DocumentCandidate]:
+        candidates = await self._inner.nearest(vector, limit, owners=owners)
         # Ranks stay nonnegative (a field constraint); anything clamped is below the floor.
         return [c.model_copy(update={"rank": max(c.rank + self._shift, 0.0)}) for c in candidates]
 
     async def find(
-        self, query: str, limit: int, expansions: Sequence[QueryExpansion] = ()
+        self,
+        query: str,
+        limit: int,
+        expansions: Sequence[QueryExpansion] = (),
+        *,
+        owners: list[UUID] | None = None,
     ) -> list[DocumentCandidate]:
-        return await self._inner.find(query, limit, expansions)
+        return await self._inner.find(query, limit, expansions, owners=owners)
 
 
 def semantic_ranking(candidates: Sequence[DocumentCandidate], floor: float) -> list[UUID]:

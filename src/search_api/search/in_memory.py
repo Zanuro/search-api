@@ -26,6 +26,18 @@ class InMemoryClientCandidates:
         """`find(query)` returns these candidates, ordered and capped like Postgres."""
         self._scripted[query] = list(candidates)
 
+    async def owners(self, names: list[str]) -> tuple[str, list[UUID]] | None:
+        for name in names:
+            ids = [
+                c.id
+                for c in self._clients.list_all()
+                if fold(name)
+                in {fold(c.first_name), fold(c.last_name), fold(f"{c.first_name} {c.last_name}")}
+            ]
+            if ids:
+                return name, ids
+        return None
+
     async def find(self, query: str, limit: int) -> list[ClientCandidate]:
         if not query.strip():
             return []

@@ -9,6 +9,7 @@ one query (`tsquery_or_agg`, `migrations/0006_tsquery_or_agg.sql`) so the GIN in
 """
 
 from collections.abc import Mapping, Sequence
+from uuid import UUID
 
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
@@ -69,7 +70,8 @@ WITH query AS (
                                               WHERE d.search_tsv @@ e.match_query), 0)
            AS rank
     FROM documents AS d, query, expanded
-    WHERE d.search_tsv @@ query.whole OR d.search_tsv @@ expanded.evidence
+    WHERE (%(owners)s::uuid[] IS NULL OR d.client_id = ANY(%(owners)s::uuid[]))
+      AND (d.search_tsv @@ query.whole OR d.search_tsv @@ expanded.evidence)
     ORDER BY rank DESC, d.created_at DESC, d.id DESC
     LIMIT %(limit)s
 ), hits AS (
@@ -109,11 +111,7 @@ ORDER BY fields.rank DESC, fields.created_at DESC, fields.id DESC
 
 
 # ORDER BY the bare cosine distance operator before deduplication so HNSW can serve it.
-_NEAREST = """
-WITH nearest AS (
-    SELECT document_id, ordinal, text, embedding <=> %(vector)s::vector AS distance
-    FROM document_chunks
-    ORDER BY distance LIMIT %(limit)s
+_BEST = """
 ), best AS (
     SELECT DISTINCT ON (document_id) document_id, text, distance
     FROM nearest ORDER BY document_id, distance, ordinal
@@ -126,30 +124,70 @@ ORDER BY best.distance, d.created_at DESC, d.id DESC
 """
 
 
+_NEAREST = (
+    """
+WITH nearest AS (
+    SELECT document_id, ordinal, text, embedding <=> %(vector)s::vector AS distance
+    FROM document_chunks
+    ORDER BY distance LIMIT %(limit)s
+"""
+    + _BEST
+)
+
+# Materialize the filtered inventory before measuring distances so a global ANN scan
+# cannot exhaust its candidates before reaching even one document of the owner.
+_SCOPED_NEAREST = (
+    """
+WITH inventory AS MATERIALIZED (
+    SELECT document_id, ordinal, text, embedding FROM document_chunks
+    JOIN documents d ON d.id = document_id WHERE d.client_id = ANY(%(owners)s::uuid[])
+), nearest AS (
+    SELECT document_id, ordinal, text, embedding <=> %(vector)s::vector AS distance
+    FROM inventory ORDER BY distance, document_id, ordinal LIMIT %(limit)s
+"""
+    + _BEST
+)
+
+
 class PostgresDocumentCandidates:
     def __init__(self, pool: AsyncConnectionPool) -> None:
         self._pool = pool
 
-    async def nearest(self, vector: Vector, limit: int) -> list[DocumentCandidate]:
-        params = {"vector": str(vector), "preview": CONTENT_PREVIEW_CHARS, "limit": limit}
+    async def nearest(
+        self, vector: Vector, limit: int, *, owners: list[UUID] | None = None
+    ) -> list[DocumentCandidate]:
+        params = {
+            "owners": owners,
+            "vector": str(vector),
+            "preview": CONTENT_PREVIEW_CHARS,
+            "limit": limit,
+        }
         async with pooled_connection(self._pool) as conn:
             cursor = conn.cursor(row_factory=dict_row)
             await cursor.execute(
                 "SELECT set_config('hnsw.ef_search', %s, true)", (str(min(1000, max(40, limit))),)
             )
-            rows = await (await cursor.execute(_NEAREST, params)).fetchall()
+            rows = await (
+                await cursor.execute(_NEAREST if owners is None else _SCOPED_NEAREST, params)
+            ).fetchall()
         return [
             semantic_candidate(DocumentSummary.model_validate(row), row["text"], row["similarity"])
             for row in rows
         ]
 
     async def find(
-        self, query: str, limit: int, expansions: Sequence[QueryExpansion] = ()
+        self,
+        query: str,
+        limit: int,
+        expansions: Sequence[QueryExpansion] = (),
+        *,
+        owners: list[UUID] | None = None,
     ) -> list[DocumentCandidate]:
         terms = query.split()
         if not terms:  # no words: nothing to match
             return []
         params = {
+            "owners": owners,
             "query": query,
             "terms": terms,
             "phrases": [expansion.phrase for expansion in expansions],

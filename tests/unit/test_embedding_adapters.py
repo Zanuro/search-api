@@ -4,7 +4,7 @@ nothing here loads or downloads a model."""
 
 from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import numpy as np
 import pytest
@@ -85,11 +85,18 @@ class FixedDocuments:
     def __init__(self, semantic: Sequence[DocumentCandidate], lexical: Sequence[DocumentCandidate]):
         self.semantic, self.lexical = list(semantic), list(lexical)
 
-    async def nearest(self, vector: Vector, limit: int) -> list[DocumentCandidate]:
+    async def nearest(
+        self, vector: Vector, limit: int, *, owners: list[UUID] | None = None
+    ) -> list[DocumentCandidate]:
         return self.semantic[:limit]
 
     async def find(
-        self, query: str, limit: int, expansions: Sequence[QueryExpansion] = ()
+        self,
+        query: str,
+        limit: int,
+        expansions: Sequence[QueryExpansion] = (),
+        *,
+        owners: list[UUID] | None = None,
     ) -> list[DocumentCandidate]:
         return self.lexical[:limit]
 

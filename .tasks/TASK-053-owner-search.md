@@ -4,10 +4,10 @@
 Owner follow-up to PRD 006 and TASK-050.
 
 ## Status
-- [x] Todo
+- [ ] Todo
 - [ ] In Progress
-- [ ] Done
+- [x] Done
 
 ## Acceptance criteria
-- [ ] Resolve exact client names and search within the matching owners before limiting either channel. Test duplicate names, accents, filters, pagination and no-match cases.
-- [ ] Red-green tests, local and Docker checks, decision and verification notes.
+- [x] Resolve exact client names and search within the matching owners before limiting either channel. Test duplicate names, accents, filters, pagination and no-match cases.
+- [x] Red-green tests, local and Docker checks, decision and verification notes.

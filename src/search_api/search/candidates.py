@@ -5,6 +5,7 @@ Adapters: `in_memory` (tests, offline) and `postgres`.
 
 from collections.abc import Sequence
 from typing import Protocol
+from uuid import UUID
 
 from search_api.domain.search import (
     ClientCandidate,
@@ -25,6 +26,10 @@ EXPANSION_WEIGHT = 0.5
 
 
 class ClientCandidateRepository(Protocol):
+    async def owners(self, names: list[str]) -> tuple[str, list[UUID]] | None:
+        """First exact name in priority order, with all matching owners who have documents."""
+        ...
+
     async def find(self, query: str, limit: int) -> list[ClientCandidate]:
         """Clients the query matches, each with its tier (`domain.search.MatchTier`), the
         fields that matched and its trigram similarity; strongest tier first, then closest typo,
@@ -37,12 +42,19 @@ class ClientCandidateRepository(Protocol):
 
 
 class DocumentCandidateRepository(Protocol):
-    async def nearest(self, vector: Vector, limit: int) -> list[DocumentCandidate]:
+    async def nearest(
+        self, vector: Vector, limit: int, *, owners: list[UUID] | None = None
+    ) -> list[DocumentCandidate]:
         """Top limit chunks by cosine similarity, keeping only the best per document."""
         ...
 
     async def find(
-        self, query: str, limit: int, expansions: Sequence[QueryExpansion] = ()
+        self,
+        query: str,
+        limit: int,
+        expansions: Sequence[QueryExpansion] = (),
+        *,
+        owners: list[UUID] | None = None,
     ) -> list[DocumentCandidate]:
         """Documents holding every word of the query in their title, tags or content (English
         full-text search, D-033), or an expansion's phrase and every word of its context

@@ -2,6 +2,10 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-053
+
+**2026-12-12 · Search documents by owner and purpose.** Exact client names can narrow both document channels. [Extended](evals/053-extended.md) passed 36/40 from 33, [strict](evals/053-relevance.md) 13/20 from 10. [Golden](evals/053-golden.md) stayed 18/18 and [held-out](evals/053-heldout.md) 15/17.
+
 ## TASK-052
 
 **2026-12-12 · Score irrelevant and missing hits.** The [20 frozen queries](evals/052-relevance.md) passed 10/20 before tuning. Mean precision on returned top-five hits was 0.479 and required recall was 0.438. Historical sets passed 18/18, 15/17 and 33/40. Excluded ignored local agent worktrees from Docker builds after measuring a 4.6 GB context.

@@ -3,6 +3,7 @@
 import asyncio
 import logging
 from dataclasses import dataclass
+from uuid import UUID
 
 from search_api.domain.errors import EmbeddingUnavailable
 from search_api.domain.paging import InvalidCursor, Page, WindowPosition, fit
@@ -25,6 +26,24 @@ CANDIDATE_POOL = 120
 SEARCH_WINDOW = 200
 
 logger = logging.getLogger(__name__)
+
+
+def _owner_phrases(query: str) -> dict[str, str]:
+    """Try whole names first to leave plain name searches unchanged, then longest edges."""
+    words = query.split()
+    if len(words) < 2:
+        return {}
+    phrases = {query: query}
+    for size in range(min(4, len(words) - 1), 0, -1):
+        for name, rest in ((words[:size], words[size:]), (words[-size:], words[:-size])):
+            if not any(char.isalpha() for word in name for char in word):
+                continue
+            if rest[-1].lower() == "for":
+                rest = rest[:-1]
+            purpose = " ".join(rest)
+            if is_searchable(purpose):
+                phrases.setdefault(" ".join(name), purpose)
+    return phrases if len(phrases) > 1 else {}
 
 
 @dataclass
@@ -80,8 +99,11 @@ class SearchService:
         if type == "client":  # no document channel, so no embedding call
             clients = await self._clients.find(query, SEARCH_WINDOW)
             return list(rank_clients(query, clients, SEARCH_WINDOW)), False
-        expansions = expand(query)
-        clients, documents, semantic = await self._channels(query, type, expansions)
+        purpose, owners = await self._scope(query)
+        expansions = expand(purpose)
+        clients, documents, semantic = await self._channels(
+            query, type, purpose, owners, expansions
+        )
         nearest = semantic or []
         if any(expansion.context for expansion in expansions):
             # A purpose narrowed by a name/year still requires that lexical context (D-035).
@@ -94,8 +116,22 @@ class SearchService:
         )
         return hits, semantic is None
 
+    async def _scope(self, query: str) -> tuple[str, list[UUID] | None]:
+        if any(not e.context for e in expand(query)):
+            return query, None
+        phrases = _owner_phrases(query)
+        match = await self._clients.owners(list(phrases)) if phrases else None
+        if not match or match[0] == query:
+            return query, None
+        return phrases[match[0]], match[1]
+
     async def _channels(
-        self, query: str, type: SearchType | None, expansions: list[QueryExpansion]
+        self,
+        query: str,
+        type: SearchType | None,
+        purpose: str,
+        owners: list[UUID] | None,
+        expansions: list[QueryExpansion],
     ) -> tuple[list[ClientCandidate], list[DocumentCandidate], list[DocumentCandidate] | None]:
         """The client, keyword and semantic channels at once, each on its own pooled connection
         (D-066). A failure cancels the others and is raised as itself, not as a group."""
@@ -103,9 +139,9 @@ class SearchService:
             async with asyncio.TaskGroup() as group:
                 clients = group.create_task(self._client_candidates(query, type))
                 documents = group.create_task(
-                    self._documents.find(query, CANDIDATE_POOL, expansions)
+                    self._documents.find(purpose, CANDIDATE_POOL, expansions, owners=owners)
                 )
-                semantic = group.create_task(self._semantic(query))
+                semantic = group.create_task(self._semantic(purpose, owners))
         except ExceptionGroup as failed:
             raise failed.exceptions[0]  # noqa: B904 - its own __cause__ stays
         return clients.result(), documents.result(), semantic.result()
@@ -115,7 +151,9 @@ class SearchService:
     ) -> list[ClientCandidate]:
         return [] if type == "document" else await self._clients.find(query, SEARCH_WINDOW)
 
-    async def _semantic(self, query: str) -> list[DocumentCandidate] | None:
+    async def _semantic(
+        self, query: str, owners: list[UUID] | None
+    ) -> list[DocumentCandidate] | None:
         """Passages closest in meaning, or None when the embedding model is unavailable: search
         then degrades to clients and keywords (D-065). Database errors still propagate."""
         try:
@@ -125,4 +163,4 @@ class SearchService:
             cause = type(exc.__cause__).__name__ if exc.__cause__ else "invalid output"
             logger.warning("search degraded to keywords: embeddings unavailable: %s", cause)
             return None
-        return await self._documents.nearest(vector, CANDIDATE_POOL)
+        return await self._documents.nearest(vector, CANDIDATE_POOL, owners=owners)
