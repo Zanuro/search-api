@@ -316,3 +316,13 @@ TASK-023 — Rehearse release recovery (2026-12-12)
   schema, verified r3 with eight HTTP checks and unchanged hashes, including unrelated data.
 - 545 unit tests locally and in Docker, 127 database tests and the local drill passed.
 - TASK-024 is ready. See docs/deployment.md and D-046.
+
+TASK-024 — Reviewer demo regression (2026-12-12)
+- Closed PRD 005. The clean keyless clone restored all 8 clients and 18 documents
+  after both interruptions. Repeat writes were zero. Existing and unrelated rows
+  stayed identical. Both local release failure scenarios passed.
+- Eight read-only hosted checks passed. First and repeat semantic GETs took
+  7.606 s and 0.125 s. Worker state was unknown.
+- 545 unit tests locally and in Docker, 127 database tests and four integration
+  tests including Groq passed. All 18 golden queries passed and warm local p95
+  was 131 ms over 180 requests. See docs/development-history.md#task-024.

@@ -7,8 +7,8 @@ reject a missing description returned as `null`. The partial seed issue found he
 Reviewed [the brief](assignment/README.md), its [original API sketch](assignment/openapi-original.yaml)
 and [R1–R13](SCOPE.md) against [03cfcbd](https://github.com/Zanuro/search-api/commit/03cfcbd41120a6fa36d2dc2d6f05d7c311efc831).
 The repo contains the paraphrased assignment and verbatim API sketch. The original PDF is
-outside this review. All hosted requests were reads. Writes and failure cases ran on
-disposable local Postgres databases.
+outside this review. All requests to the deployed search API were reads. Database writes
+and release failures ran on disposable local Postgres databases.
 
 ## Evidence by requirement
 
@@ -21,17 +21,17 @@ disposable local Postgres databases.
 | R5 | Met | `address proof` ranked the electricity bill first. `employee shares vesting` found the RSU grant. [Ranking evidence](evals/2026-12-12-search-no-tags.md) |
 | R6 | Met | Local requests exercised 201, 404, 409 and 422. Live requests returned 401 without a valid key. The [unit suite](../tests/unit/) covers 503 without disrupting the hosted database. |
 | R7 | Met | Swagger and the keyed search scheme loaded. The two POST operations and search matched the [API reference](api.md). |
-| R8 | Met on clean setup | A clean keyless clone ran Compose and seeded 8 clients and 18 documents. A repeat added zero. [Offline build evidence](development-history.md#task-020) |
-| R9 | Met | Formatting, lint and types passed. 483 unit tests passed locally and in Docker, 127 database tests and two real-model tests passed. |
+| R8 | Met | A clean keyless clone ran Compose and seeded 8 clients and 18 documents. A repeat added zero. [Interrupted imports now recover](development-history.md#task-024). [Offline build evidence](development-history.md#task-020) |
+| R9 | Met | Formatting, lint and types passed. The original 483 unit tests grew to 545 locally and in Docker. The [regression](development-history.md#task-024) also passed 127 database and four integration tests. |
 | R10 | Met | All nine [README excerpts](../README.md#examples) matched local and hosted responses, including result order, empty results and validation errors. |
-| R11 | Optional, met | Stored and returned summaries agreed for a semantic hit. The demo uses extractive summaries. Two Groq checks skipped without a key in this run. [Earlier keyed run](development-history.md#task-020) |
-| R12 | Bonus, met | Vercel reported the [reviewer API](https://zanuro-search-api.vercel.app/docs) ready. All five [live checks](../tests/live/test_smoke.py) passed using the private handoff. No credentials were distributed. |
+| R11 | Optional, met | Stored and returned summaries agreed for a semantic hit. The demo uses extractive summaries. Both Groq checks skipped in the keyless run and passed in a [separate keyed run](development-history.md#task-024). |
+| R12 | Bonus, met | Vercel reported the [reviewer API](https://zanuro-search-api.vercel.app/docs) ready. The original five checks passed, as did all eight [current live checks](../tests/live/test_smoke.py) in TASK-024. |
 | R13 | Met | The [decision log](decision-log.md) and [ADRs](adr/README.md) cover search, storage, hosting, authentication and alternatives. |
 
 A fresh `make eval` passed 18/18 queries. Document recall@5 was 1.00, mean reciprocal rank
-0.97 and client top-1 accuracy 1.00. These queries informed tuning. The last recorded warm
-local p95 was [23 ms over 180 requests](development-history.md#task-020), below the 300 ms
-local target. This review did not repeat the latency benchmark or measure a joint cold start.
+0.97 and client top-1 accuracy 1.00. These queries informed tuning. The [TASK-024 rerun](development-history.md#task-024)
+matched those scores and measured warm local p95 of 131 ms over 180 requests during other
+Docker checks, below the 300 ms target. Hosted timings do not establish a joint cold start.
 
 ## Compatibility
 
@@ -44,21 +44,20 @@ when reviewing compatibility. Changing the published response requires a version
 
 ## Hosting follow-ups
 
-- **Interrupted seeding can hide missing data.** In an empty local stack, create only the
-  [golden](../evals/datasets/search_golden.json) John Doe client, then run the seed command.
+- **Interrupted seeding, fixed in TASK-022.** On `03cfcbd`, the local stack held only the
+  first [golden](../evals/datasets/search_golden.json) client before the seed command ran.
   It exited successfully with 7 new clients and 15 documents. SQL confirmed 8 clients,
   15 documents and zero March electricity bills. The original seed loop
-  skipped an existing client's documents after a 409. This is separate from the successful
-  clean install. Reproduce only in a disposable project.
-- **The live suite covers the brief examples but misses semantic-only regressions.**
-  The extra paraphrase, invalid-key and summary checks passed manually. Automate them
-  so a broken embedding path or stale summary is easier to detect.
-- **Recovery needs a rehearsal.** [The release script](../scripts/deploy.sh) migrates and
-  seeds before deployment, then checks the alias and runs smoke tests. Failure can leave
-  the new schema or release active. [Vercel's rollback guide](https://vercel.com/docs/instant-rollback)
-  warns that older builds use older configuration. Check schema compatibility and key
-  rotation before routing traffic back.
+  skipped an existing client's documents after a 409. [Repeating the scenario](development-history.md#task-024)
+  now restores all 18 documents and ranks the bill first. Run one importer at a time.
+- **Hosted coverage, expanded in TASK-021.** The [eight checks](deployment.md#try-the-reviewer-api)
+  now include the semantic paraphrase, summary and ID consistency, invalid key and no-match
+  scenarios. The first and repeat semantic GETs took 7.606 s and 0.125 s in TASK-024.
+- **Release recovery, rehearsed in TASK-023 and TASK-024.** [The local drill](deployment.md#rehearse-locally)
+  reproduced a seed conflict and a failed smoke check after promotion. Older builds can
+  retain retired credentials while newer migrations persist. [Check both](deployment.md#recover-a-release)
+  before changing routes. Production routing and data stayed untouched.
 
-These follow-ups extend the [hosting plan](../.prds/005-hosting-reliability.md).
+These follow-ups complete the [hosting plan](../.prds/005-hosting-reliability.md).
 They do not change the original acceptance criteria. Use fictional data only in the shared
 demo. Each reviewer key permits reads and writes.
