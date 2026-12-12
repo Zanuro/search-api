@@ -417,3 +417,6 @@ TASK-059 — Explain search results and show document owners
 
 TASK-060 — Review client evidence by purpose
 - Open a client and select **Evidence** to see potential address, identity, income, wealth and employment documents. Each match opens the original with its phrase highlighted. A partial list keeps unchecked categories pending.
+
+TASK-061 — Compare keyword and hybrid search
+- Compare the first five document results for the same query. The playground explains hybrid-only hits, reports degraded search, and supports a collapsible sample generator. Updated all four videos. See the [reproducible benchmark](evals/061-modes.md).

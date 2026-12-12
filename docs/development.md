@@ -114,6 +114,7 @@ make eval           # golden metrics without Groq, even if a key is configured
 make eval EVAL_DATASET=evals/datasets/search_extended.json  # or search_heldout.json
 make eval EVAL_WITH_TAGS=1  # opt in to sending all 18 fictional documents to Groq
 make eval-holdout   # 96 Groq calls on fictional inputs, consumes quota
+make eval EVAL_KEYWORD_ONLY=1 EVAL_OUT_DIR=build/keywords  # compare without semantic retrieval
 make eval-scorers   # check six extractive summaries locally, no judge or database
 make eval-embeddings # opt-in embedding model comparison (downloads models, see below)
 make eval-judge     # opt in to Opus judging of fictional search and summary cases

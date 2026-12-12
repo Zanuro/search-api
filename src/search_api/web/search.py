@@ -1,6 +1,6 @@
 """`GET /search`. No business logic: validate the query parameters, call the service."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Response
 from pydantic import SecretStr
@@ -49,6 +49,10 @@ def build_search_router(service: SearchService, api_keys: tuple[SecretStr, ...])
         limit: Annotated[
             int, Query(ge=1, le=LIMIT_MAX, description=f"Most hits returned (1-{LIMIT_MAX}).")
         ] = LIMIT_DEFAULT,
+        mode: Annotated[
+            Literal["hybrid", "keyword"],
+            Query(description="Keyword keeps purpose expansion and skips passage embeddings."),
+        ] = "hybrid",
         cursor: Annotated[str | None, Query(min_length=1, max_length=512)] = None,
     ) -> list[SearchHit]:
         """Clients and documents matching `q` in one list, best first, ignoring letter case and
@@ -69,7 +73,7 @@ def build_search_router(service: SearchService, api_keys: tuple[SecretStr, ...])
         Client-only search skips the model.
 
         Equal scores list clients first, then the newest."""
-        page = await service.search(q, type, limit, cursor)
+        page = await service.search(q, type, limit, cursor, semantic=mode == "hybrid")
         if page.cursor:
             response.headers["X-Next-Cursor"] = page.cursor
         response.headers["X-Search-Window"] = str(SEARCH_WINDOW)

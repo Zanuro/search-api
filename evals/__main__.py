@@ -54,7 +54,7 @@ def _eval_settings(database_url: str, with_tags: bool) -> Settings:
 
 
 async def evaluate(
-    database_url: str, dataset: EvalDataset, *, with_tags: bool = False
+    database_url: str, dataset: EvalDataset, *, with_tags: bool = False, keyword_only: bool = False
 ) -> list[QueryResult]:
     """Migrate, then seed and query through the app over `database_url` (real adapters)."""
     settings = _eval_settings(database_url, with_tags)
@@ -70,18 +70,22 @@ async def evaluate(
             event_hooks={"request": [_pace_tag_uploads]} if with_tags else None,
         ) as api,
     ):
-        return await run_eval(api, dataset, with_tags=with_tags)
+        return await run_eval(api, dataset, with_tags=with_tags, keyword_only=keyword_only)
 
 
 def main(argv: list[str] | None = None, today: date | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
         dataset = load_eval_dataset(args.dataset)  # sync file read, outside the event loop
-        results = asyncio.run(evaluate(args.database_url, dataset, with_tags=args.with_tags))
+        results = asyncio.run(
+            evaluate(
+                args.database_url, dataset, with_tags=args.with_tags, keyword_only=args.keyword_only
+            )
+        )
         report = build_report(
             results,
             day=today or date.today(),
-            label=args.label,
+            label=args.label + (" (keyword only)" if args.keyword_only else ""),
             dataset=args.dataset,
             version=dataset.version,
         )
@@ -105,6 +109,9 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="send document content to Groq and require tags on every upload",
     )
+    parser.add_argument(
+        "--keyword-only", action="store_true", help="skip semantic retrieval during search"
+    )
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET)
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument("--label", default=DEFAULT_LABEL, help="what this run measures")
@@ -118,7 +125,9 @@ def _fail(reason: str) -> int:
 
 def _summary(report: EvalReport, paths: tuple[Path, Path]) -> str:
     lines = [
-        f"{target.label}: {'n/a' if target.actual is None else f'{target.actual:.2f}'} "
+        f"{target.label}: n/a (no eligible queries)"
+        if target.actual is None
+        else f"{target.label}: {target.actual:.2f} "
         f"(target ≥ {target.minimum:.2f}) {'met' if target.met else 'NOT met'}"
         for target in report.targets
     ]

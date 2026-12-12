@@ -20,23 +20,27 @@ type FixtureKeys = dict[tuple[str, UUID], str]
 
 
 async def run_eval(
-    api: httpx.AsyncClient, dataset: EvalDataset, *, with_tags: bool = False
+    api: httpx.AsyncClient,
+    dataset: EvalDataset,
+    *,
+    with_tags: bool = False,
+    keyword_only: bool = False,
 ) -> list[QueryResult]:
     """Seeds `dataset` into an empty database behind `api`, then scores every query in order.
 
     Raises EvalError when the database already holds a golden client or the API fails.
     """
     keys = await seed_fixtures(api, dataset, with_tags=with_tags)
-    return await score_queries(api, dataset, keys)
+    return await score_queries(api, dataset, keys, keyword_only=keyword_only)
 
 
 async def score_queries(
-    api: httpx.AsyncClient, dataset: EvalDataset, keys: FixtureKeys
+    api: httpx.AsyncClient, dataset: EvalDataset, keys: FixtureKeys, *, keyword_only: bool = False
 ) -> list[QueryResult]:
     """Every query of `dataset` through `GET /search`, scored by fixture key, in order."""
     results = []
     for query in dataset.queries:
-        hits = await _search(api, query)
+        hits = await _search(api, query, keyword_only=keyword_only)
         try:
             ranked = [keys[hit.type, _hit_id(hit)] for hit in hits]
         except KeyError:
@@ -66,11 +70,18 @@ async def seed_fixtures(
     }
 
 
-async def _search(api: httpx.AsyncClient, query: GoldenQuery) -> list[SearchHit]:
+async def _search(
+    api: httpx.AsyncClient, query: GoldenQuery, *, keyword_only: bool
+) -> list[SearchHit]:
+    params: dict[str, str | int] = {"q": query.q, "limit": LIMIT_MAX}
+    if keyword_only:
+        params["mode"] = "keyword"
     try:
-        response = await api.get("/search", params={"q": query.q, "limit": LIMIT_MAX})
+        response = await api.get("/search", params=params)
     except httpx.TransportError as exc:
         raise EvalError(f"query {query.id}: cannot reach the API: {exc}") from exc
+    if response.headers.get("X-Search-Degraded"):
+        raise EvalError(f"query {query.id}: degraded search, retry when the model is available")
     if response.status_code != httpx.codes.OK:
         raise EvalError(f"query {query.id}: {response.status_code} {response.reason_phrase}")
     try:

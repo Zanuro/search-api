@@ -73,6 +73,10 @@ def _api_failing_search(search: httpx.Response | Exception) -> httpx.AsyncClient
 @pytest.mark.parametrize(
     ("search", "reason"),
     [
+        (
+            httpx.Response(200, json=[], headers={"X-Search-Degraded": "semantic"}),
+            "brief-client: degraded search",
+        ),
         (httpx.Response(503, json={"title": "Database unavailable"}), "brief-client: 503"),
         (httpx.Response(200, json=[{"type": "client"}]), "brief-client: unexpected response"),
         (httpx.ConnectError("refused"), "brief-client: cannot reach the API"),
@@ -161,3 +165,16 @@ async def test_invalid_result_lists_cannot_receive_credit(defect):
     ) as api:
         with pytest.raises(EvalError, match=f"brief-client: {defect}"):
             await run_eval(api, DATASET.model_copy(update={"queries": DATASET.queries[:1]}))
+
+
+async def test_keyword_benchmark_switches_only_the_search_requests(api):
+    observed = []
+
+    async def record(request):
+        observed.append((request.url.path, request.url.params.get("mode")))
+
+    api.event_hooks["request"].append(record)
+    results = await run_eval(api, DATASET, keyword_only=True)
+    assert len(results) == len(DATASET.queries)
+    assert [mode for path, mode in observed if path == "/search"] == ["keyword"] * len(results)
+    assert all(mode is None for path, mode in observed if path != "/search")

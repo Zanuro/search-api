@@ -167,3 +167,16 @@ summary.category::before {content:"›";font-size:20px;line-height:1;width:13px;
 details[open] summary.category::before {transform:rotate(90deg)}
 .source {text-align:left;display:block;font-size:13px;color:#42516c;width:100%;padding:10px 12px;margin-bottom:10px;overflow-wrap:anywhere;font-weight:400;background:#f9faff}
 .source strong {display:block;color:var(--ink);margin-bottom:3px}
+
+.query-caption {display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;margin-bottom:10px}
+.query-caption .caption {margin:0}
+#detail .heading {flex-wrap:wrap}
+dialog:has(#comparison) {width:min(920px,94%);padding:clamp(14px,3vw,26px)}
+#comparison {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+#comparison h3 {margin:3px 0 12px;font-size:16px}
+#comparison .source strong {font-size:15px;margin:6px 0 0}
+#comparison .unique {color:#185343;background:#dcf7ee;padding:2px 6px;border-radius:4px}
+#comparison .passage {font-size:13px;margin:8px 0 0}
+@media (max-width:760px) {
+  #comparison {grid-template-columns:minmax(0,1fr)}
+}

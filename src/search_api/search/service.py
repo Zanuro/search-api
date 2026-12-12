@@ -69,6 +69,8 @@ class SearchService:
         type: SearchType | None = None,
         limit: int = LIMIT_DEFAULT,
         cursor: str | None = None,
+        *,
+        semantic: bool = True,
     ) -> SearchPage:
         """Hits for an already validated query (`domain.search.SearchText`), best first; only
         the channel of `type` is queried when one is given. Documents are also searched for the
@@ -78,11 +80,13 @@ class SearchService:
             if cursor is not None:
                 raise InvalidCursor
             return SearchPage([])
-        hits, degraded = await self._ranked_window(query, type)
+        hits, degraded = await self._ranked_window(query, type, semantic)
         # Recompute a fixed window and restart if its membership or order changed, or if it was
         # ranked with the semantic channel on one page and without it on another (D-065).
         ids = [str(h.client.id if h.type == "client" else h.document.id) for h in hits]
         channels = "+keywords-only" if degraded else ""  # `type` holds no "+" nor "/"
+        if not semantic:
+            channels = "+keyword-mode"
         scope = f"search/{type}{channels}/{query}:" + ",".join(ids)
         start = WindowPosition.parse(cursor, scope).offset if cursor is not None else 0
         if start and start >= len(hits):
@@ -93,7 +97,7 @@ class SearchService:
         return SearchPage(items, next_cursor, degraded)
 
     async def _ranked_window(
-        self, query: str, type: SearchType | None
+        self, query: str, type: SearchType | None, use_semantic: bool
     ) -> tuple[list[SearchHit], bool]:
         """The ranked hits, and whether the semantic channel was unavailable."""
         if type == "client":  # no document channel, so no embedding call
@@ -102,7 +106,7 @@ class SearchService:
         purpose, owners = await self._scope(query)
         expansions = expand(purpose)
         clients, documents, semantic = await self._channels(
-            query, type, purpose, owners, expansions
+            query, type, purpose, owners, expansions, use_semantic
         )
         nearest = semantic or []
         if any(expansion.context for expansion in expansions):
@@ -132,6 +136,7 @@ class SearchService:
         purpose: str,
         owners: list[UUID] | None,
         expansions: list[QueryExpansion],
+        use_semantic: bool,
     ) -> tuple[list[ClientCandidate], list[DocumentCandidate], list[DocumentCandidate] | None]:
         """The client, keyword and semantic channels at once, each on its own pooled connection
         (D-066). A failure cancels the others and is raised as itself, not as a group."""
@@ -141,10 +146,12 @@ class SearchService:
                 documents = group.create_task(
                     self._documents.find(purpose, CANDIDATE_POOL, expansions, owners=owners)
                 )
-                semantic = group.create_task(self._semantic(purpose, owners))
+                semantic = (
+                    group.create_task(self._semantic(purpose, owners)) if use_semantic else None
+                )
         except ExceptionGroup as failed:
             raise failed.exceptions[0]  # noqa: B904 - its own __cause__ stays
-        return clients.result(), documents.result(), semantic.result()
+        return clients.result(), documents.result(), semantic.result() if semantic else []
 
     async def _client_candidates(
         self, query: str, type: SearchType | None

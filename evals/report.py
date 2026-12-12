@@ -35,8 +35,8 @@ class Target(BaseModel):
 
     @computed_field
     @property
-    def met(self) -> bool:
-        return self.actual is not None and self.actual >= self.minimum
+    def met(self) -> bool | None:
+        return None if self.actual is None else self.actual >= self.minimum
 
 
 class EvalReport(BaseModel):
@@ -121,7 +121,7 @@ def write_report(report: EvalReport, directory: Path) -> tuple[Path, Path]:
 
 def _target_row(target: Target) -> str:
     actual = NOT_AVAILABLE if target.actual is None else f"{target.actual:.2f}"
-    met = "✅" if target.met else "❌"
+    met = NONE if target.met is None else ("✅" if target.met else "❌")
     return f"| {target.label} | ≥ {target.minimum:.2f} | {actual} | {met} |"
 
 

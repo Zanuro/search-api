@@ -86,7 +86,7 @@ async function request(path, method = "GET", data, token = key) {
     throw Error(response.status + " · " + reason);
   }
   if (value === null && response.status !== 204) throw Error("Unexpected response from the API.");
-  return {value, cursor};
+  return {value, cursor, degraded:response.headers.get("X-Search-Degraded") === "semantic"};
 }
 function syncAccess() {
   $("access").hidden = !locked;
@@ -169,9 +169,9 @@ fetch("/health",{cache:"no-store",signal:AbortSignal.timeout(15000)})
 const EXAMPLES = [
   {q:"NevisWealth", description:"Find a client by email domain", symbol:"mail"},
   {q:"address proof", description:"Find a utility bill by its purpose", symbol:"file"},
-  {q:"maria garcia", description:"Match a name without accents", symbol:"user"},
+  {q:"Maria Garcia proof of address", description:"Find one client’s documents without typing accents", symbol:"user"},
   {q:"employee shares vesting", description:"Search by meaning across documents", symbol:"sparkle"},
-  {q:"vineyard", description:"Look inside client descriptions", symbol:"text"}
+  {q:"bakery owner", description:"Find a client by their occupation", symbol:"text"}
 ];
 function suggest(title, list, back) {
   results.replaceChildren(heading(title, back ? button("Examples",examples,"link","back") : ""),
@@ -228,13 +228,53 @@ function resultCard(hit) {
   card.append(explain(hit));
   return card;
 }
+function comparisonColumn(mode, title, hits, other) {
+  const column = el("section",mode,el("h3","",title));
+  if (!hits.length) column.append(el("p","caption","No matching documents"));
+  for (const [i,hit] of hits.entries()) {
+    const d = hit.document;
+    const position = other.findIndex(item => item.document.id === d.id);
+    const difference = position < 0 ? title+" only" : "In both";
+    const open = () => { closeModal(); authorized(()=>openDocument(d.id)); };
+    const item = button("",open,"source");
+    item.append(el("small",position < 0 ? "unique" : "","#"+(i+1)+" · "+difference),
+      el("strong","",d.title),el("small","",d.owner_name),
+      hit.matched_terms.length ? highlighted(hit.highlight) : el("p","passage",hit.highlight));
+    column.append(item);
+  }
+  return column;
+}
+async function compareDocuments(q) {
+  const params = new URLSearchParams({q,type:"document",limit:"5"});
+  const hybrid = await request("/search?"+params+"&mode=hybrid");
+  if (hybrid.degraded) {
+    notice("Semantic search is unavailable. Try comparing again later.",true);
+    return;
+  }
+  const keywords = await request("/search?"+params+"&mode=keyword");
+  const grid = el("div","",
+    comparisonColumn("keyword","Keyword",keywords.value,hybrid.value),
+    comparisonColumn("hybrid","Hybrid",hybrid.value,keywords.value));
+  grid.id = "comparison";
+  show("Compare documents",[
+    el("p","basis","Top 5 documents for “"+q+"”"),
+    el("p","caption","Both use keywords and purpose phrases. Hybrid adds similar passages. Labels compare only these two lists."),
+    grid
+  ]);
+  $("cancel").textContent = "Back to results";
+}
 async function search(q, type, pages = []) {
   const params = new URLSearchParams({q,limit:"5"});
   if (type) params.set("type",type);
   if (pages.length) params.set("cursor",pages.at(-1));
-  const {value:hits,cursor} = await request("/search?" + params);
+  const {value:hits,cursor,degraded} = await request("/search?" + params);
+  const caption = el("div","query-caption",el("p","caption","For “" + q + "”" + (type ? " · " + type + "s" : "")));
+  if (type !== "client" && !degraded) {
+    caption.append(button("Compare documents",()=>authorized(()=>compareDocuments(q)),"link","sparkle"));
+  }
   results.replaceChildren(heading("Results",button("Examples",examples,"link","back")),
-    el("p","caption","For “" + q + "”" + (type ? " · " + type + "s" : "")));
+    caption);
+  if (degraded) results.append(el("p","basis","Semantic search is unavailable. Showing keyword matches."));
   if (!hits.length) results.append(el("p","empty","No matches. Try a name, email domain or document topic."));
   results.append(...hits.map(resultCard));
   navigation(results,pages,cursor,history => search(q,type,history));
@@ -386,7 +426,12 @@ function generator() {
   same.onchange = update(() => { sameCompany = same.checked; shuffle(); });
   const company = control("Same company as last sample", same);
   company.hidden = !lastFirm;
-  detail.replaceChildren(heading("Sample generator", button("Shuffle", update(shuffle), "link", "refresh")),
+  const toggle = button("Collapse generator",()=>{
+    if (busy) return;
+    detail.replaceChildren(heading("Sample generator",button("Expand generator",generator,"link")));
+  },"link");
+  detail.replaceChildren(heading("Sample generator",toggle),
+    button("Shuffle", update(shuffle), "link", "refresh"),
     el("p","caption","Preview a fictional client and " + documentsLabel(documents.length) + "."),
     identity(client), el("p", "copy", client.description));
   if (client.social_links.length) detail.append(el("p", "caption", client.social_links.join(" · ")));

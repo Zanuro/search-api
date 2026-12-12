@@ -861,7 +861,7 @@ It can miss paraphrases or include a document that only mentions a requested ite
 - In the playground, **Connect** with the reviewer key and run one search to warm the model.
 - Have the repo open at `docs/decision-log.md` and `docs/evals/README.md`.
 - Use fictional data only; the hosted workspace is shared and every key can delete.
-- Budget: the script below sends about 16 reads and, with the optional write step (a two-document
+- Budget: the script below sends about 18 reads and, with the optional write step (a two-document
   sample and its deletion), 4 writes.
   One key allows 60 reads a minute and 30 writes an hour, so do not rehearse with the same key
   in the minute before (0.4.0; `docs/api.md`).
@@ -872,13 +872,13 @@ It can miss paraphrases or include a document that only mentions a requested ite
 |---|---|---|
 | 0:00 | Playground, search `NevisWealth` | John Doe, score 0.8, `matched_fields: ["email"]`. Substring tier on the email domain. Identifiers use character matching, not AI. |
 | 0:40 | Search `Jon Doe`, then `maria garcia` | Typo → fuzzy tier 0.609. Accents folded → María García at 1.0. |
-| 1:10 | Search `address proof`, open the electricity bill, **View JSON** | `matched_terms: ["utility bill", "electricity bill"]`, highlight with `<mark>`. The query words are *not* in the bill; the concept map explains the match. Four documents: bill, bank statement, tenancy agreement, water and gas invoice. |
-| 2:00 | Search `employee shares vesting`, then `cap table` | RSU grant letter with `matched_terms: []`: semantic-only hit, capped at 0.4. This is what embeddings add. `cap table` scores 0.7: both channels agree, and that is still below any 0.8 name or email match (D-064). |
+| 1:10 | Search `address proof`, expand **Why this matched**, then **View JSON** | `matched_terms: ["utility bill", "electricity bill"]`, highlight with `<mark>`. The query words are *not* in the bill; the concept map explains the match. Four documents: bill, bank statement, tenancy agreement, water and gas invoice. |
+| 2:00 | Search `employee shares vesting`, choose **Compare documents**, then search `cap table` | RSU grant letter with `matched_terms: []`: semantic-only hit, capped at 0.4. This is what embeddings add. `cap table` scores 0.7: both channels agree, and that is still below any 0.8 name or email match (D-064). |
 | 2:30 | Search `Rossi`, then filter to documents | Mixed list: Sofia Rossi (client, 1.0) then her certificate of inheritance (0.4). `type=document` keeps only the certificate. |
 | 3:00 | Search `quantum chromodynamics` | `[]`. The 0.67 floor stops "vectors always return something". |
 | 3:20 | Swagger `/docs`: **Authorize**, show `GET /search` responses and `POST /clients` errors | Typed union `ClientHit \| DocumentHit`; every error is `application/problem+json`. Try `q` blank → 422 with `field: "q"`. Optionally POST John Doe's email again → 409. |
 | 4:00 | Optional write: playground **Sample generator**, set **Documents** to 2, **Create sample**; search the prefilled domain word (e.g. `harbourlight-capital`), then one of the listed purposes; delete the client | Invented company domain, so the domain search finds the client at 0.8 (D-061, D-081). The hint showed 3 writes (1 client + 2 documents). Each document is searchable immediately after POST (one transaction, generated columns) by its purpose, e.g. `proof of income`. Delete cascades. |
-| 4:30 | Repo: eval index and decision log | 0.17 → 0.89 → 1.00 recall@5 on the tuned golden set; held-out 5/17 → 15/17; every decision has alternatives and a revisit trigger. |
+| 4:30 | Repo: eval index and decision log | 0.17 → 0.89 → 1.00 recall@5 on the tuned golden set; previously held-out 5/17 → 17/17; every decision has alternatives and a revisit trigger. |
 
 ### The same requests with curl
 

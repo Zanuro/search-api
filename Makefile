@@ -10,6 +10,7 @@ EVAL_LABEL ?= current ranking
 EVAL_OUT_DIR ?= docs/evals
 EVAL_DATASET ?= evals/datasets/search_golden.json
 EVAL_WITH_TAGS ?= 0
+EVAL_KEYWORD_ONLY ?= 0
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
@@ -82,7 +83,7 @@ test-integration: ## Real embeddings and Postgres, plus two Groq uploads if keye
 eval: ## Search quality on a fresh throwaway Postgres → docs/evals/<date>-search.{md,json} (EVAL_LABEL="…", EVAL_DATASET=<json>)
 	docker compose --profile eval rm -sfv evaldb >/dev/null
 	SEARCH_API_EVAL_DB_PORT=$(EVAL_DB_PORT) docker compose --profile eval up -d --wait evaldb
-	SEARCH_API_USE_FAKE_EMBEDDINGS=false uv run python -m evals $(if $(filter 1,$(EVAL_WITH_TAGS)),--with-tags) --database-url $(EVAL_DATABASE_URL) --dataset "$(EVAL_DATASET)" --label "$(EVAL_LABEL)" --out-dir "$(EVAL_OUT_DIR)"; \
+	SEARCH_API_USE_FAKE_EMBEDDINGS=false uv run python -m evals $(if $(filter 1,$(EVAL_KEYWORD_ONLY)),--keyword-only) $(if $(filter 1,$(EVAL_WITH_TAGS)),--with-tags) --database-url $(EVAL_DATABASE_URL) --dataset "$(EVAL_DATASET)" --label "$(EVAL_LABEL)" --out-dir "$(EVAL_OUT_DIR)"; \
 		status=$$?; docker compose --profile eval rm -sfv evaldb >/dev/null; exit $$status
 
 eval-embeddings: ## Opt in: compare embedding models on fresh eval databases → docs/evals/<date>-embeddings.{md,json} (EMBED_MODELS=a,b; models cached in ~/.cache/fastembed)

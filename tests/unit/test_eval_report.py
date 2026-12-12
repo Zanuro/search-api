@@ -59,7 +59,8 @@ def test_a_metric_without_queries_shows_as_not_available():
         [evaluate_query(query, [])], day=DAY, label="x", dataset=Path("g.json"), version=1
     )
 
-    assert "| MRR | ≥ 0.70 | n/a | ❌ |" in render_markdown(report)
+    assert "| MRR | ≥ 0.70 | n/a | — |" in render_markdown(report)
+    assert all(t.met is None for t in report.targets)
     assert "| none | any | quantum | ✅ | — | — |" in render_markdown(report)
 
 
