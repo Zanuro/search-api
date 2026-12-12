@@ -934,3 +934,43 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
 - Revisit if: the app is served under a `root_path` (the public list matches the full path), a
   public route is added (add it to the list; a test pins the open paths), or the next task needs
   more than the key's identity on the request.
+
+### D-061 Client substring terms must start a word; the email's top-level domain is not one
+
+- Date: 2026-12-12 · Status: accepted · Source: rec + spike (TASK-038, PRD 006; search-lab E1 and
+  [the before/after report](evals/2026-12-12-search-word-starts.md)) · Refines: D-006, the
+  substring tier of D-032
+- Decision: a query term counts toward the substring tier (`0.8`) only when it **starts a word**
+  of the first name, last name or email. A word starts at the beginning of the field or right
+  after a character that is not a letter or digit. `ann` matches Ann and Annabel, not Joanna or
+  Hannah. `NevisWealth` matches the domain word `neviswealth`, and `doe@neviswealth` matches from
+  `doe`. A term that begins with a symbol (`@neviswealth.com`) is anchored by that symbol. A
+  term of letters and digits may not start the email's **last word**, its top-level domain. So
+  `com`, `it` and `jp` no longer match every `.com`, `.it` or `.jp` client, while
+  `neviswealth.com` still does, because it starts at `neviswealth`. Postgres checks each term
+  with a bound regex (`~ ANY` per field, `~ ALL` over `search_identity`, symbols escaped). The
+  `LIKE '%longest term%'` anchor stays as the GIN index condition, and the regexes recheck its
+  rows. The Fake builds the same patterns with Python `re`, and the shared contract suite pins
+  both. Exact, fuzzy and description tiers are unchanged. A fragment inside a word can still
+  surface there when its trigram similarity reaches 0.3.
+- Why: a substring scores `0.8`, the same as a real identifier match, so fragments inside words
+  were false positives ranked high. On the golden seed, `q=a` returned all eight clients at
+  0.8. On 20k synthetic clients `a` matched every client, `ann` matched 4,005 and `com` 2,863.
+  Now they match 2,671, 1,335 and 0. The golden eval is identical before and after (18/18,
+  MRR 0.97, recall@5 1.00), and the whole candidate query got faster for short terms
+  (`a` 226 → 74 ms). Names, emails and company names are typed from their start, so the
+  word start is where the user's intent is. Top-level domains are shared by thousands of
+  clients and identify none of them.
+- Alternatives: (1) search-lab E1: only terms shorter than four characters must start a word,
+  while longer terms match anywhere. It has the same eval and fewer lost matches
+  (`wealth` still finds `neviswealth`), but `anna` would still put Joanna at 0.8 beside Anna.
+  It also adds a magic length and two rules to explain. (2) Keep infix matches but score them
+  below word starts, e.g. a new tier between substring and fuzzy. That changes the score
+  bands and the cursor priority for a rare case. (3) Strip the top-level domain from a
+  generated column. That needs a migration and would break `neviswealth.com`, which spans
+  into the domain. (4) A `\m` word-boundary escape. Postgres treats `_` as a word character
+  there, while the email-words column splits on it.
+- Revisit if: advisors search for the second half of compound names or domains (`wealth` for
+  NevisWealth, `smith` for Goldsmith) and expect identifier matches (take alternative 1 or
+  2). Revisit also if second-level domains (`co` in `.co.uk`) show up as noise, or if the
+  database locale's `[:alnum:]` disagrees with Python's Unicode letters for non-Latin names.

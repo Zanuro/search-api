@@ -2,7 +2,8 @@
 
 Measures the same `MatchSignals` as `postgres.py` in Python; the shared contract suite keeps them
 equal. Known gaps against Postgres: accents are folded with Unicode decomposition (`unaccent`
-also maps letters such as `ø` and `ß`), and description words match exactly — no English
+also maps letters such as `ø` and `ß`), letters and digits are Unicode ones (Postgres
+`[:alnum:]` follows the database locale), and description words match exactly — no English
 stemming (`vineyards` ≠ `vineyard`) and no stop-word removal.
 """
 
@@ -48,17 +49,32 @@ def _signals(client: Client, query: str) -> MatchSignals:
     first, last, email = fold(client.first_name), fold(client.last_name), fold(client.email)
     identifiers: dict[ClientField, str] = {"first_name": first, "last_name": last, "email": email}
     terms = query.split()
+    names = [_word_start(term) for term in terms]
+    emails = [_word_start(term, skip_last_word=True) for term in terms]
+    hits = {  # field → does each term match it?
+        field: [bool(p.search(text)) for p in (emails if field == "email" else names)]
+        for field, text in identifiers.items()
+    }
     name_similarity = similarity(query, f"{first} {last}")
     email_similarity = similarity(query, _words(email))
     return MatchSignals(
         exact=query in {email, first, last, f"{first} {last}", f"{last} {first}"},
-        term_fields=[f for f, text in identifiers.items() if any(t in text for t in terms)],
-        all_terms=all(any(t in text for text in identifiers.values()) for t in terms),
+        term_fields=[field for field, matched in hits.items() if any(matched)],
+        all_terms=all(any(fields) for fields in zip(*hits.values(), strict=True)),  # per term
         name_fuzzy=name_similarity >= FUZZY_THRESHOLD,
         email_fuzzy=email_similarity >= FUZZY_THRESHOLD,
         similarity=max(name_similarity, email_similarity),
         description=_describes(fold(client.description or ""), query),
     )
+
+
+def _word_start(term: str, *, skip_last_word: bool = False) -> re.Pattern[str]:
+    """`postgres._word_start_regex` in Python: no letter or digit right before the term (`ann`
+    starts `Anna`, not `Joanna`) unless it begins with a symbol; with `skip_last_word`, a term of
+    letters and digits must not start the last word (`com` in `@neviswealth.com`)."""
+    start = r"(?<![^\W_])" if term[0].isalnum() else ""
+    end = r"(?![^\W_]*$)" if skip_last_word and term.isalnum() else ""
+    return re.compile(start + re.escape(term) + end)
 
 
 def _describes(description: str, query: str) -> bool:

@@ -241,9 +241,14 @@ See [pagination](#pagination) for continuation and ranking depth.
 | Score | Match | Example |
 |---|---|---|
 | `1.0` | `q` equals the email, the first or last name, or the full name in either order | `Rossi Sofia`, `JOHN.DOE@neviswealth.com` |
-| `0.8` | every word of `q` occurs in the first name, last name or email | `NevisWealth`, `tanaka-family-office`, `tanak akir` |
+| `0.8` | every word of `q` starts a word of the first name, last name or email (D-061) | `NevisWealth`, `tanaka-family-office`, `tanak akir` |
 | `0.5`–`0.7` | small typo: the full name or the email's words look alike (trigrams), closer is higher | `Jon Doe` → John Doe |
 | `0.4` | every (non-stop) word of `q` is a word of the description, plurals included | `vineyard`, `vineyards` |
+
+A word starts at the beginning of a field or after a character that is not a letter or digit:
+`ann` finds Ann and Annabel but not Joanna, and `q=a` no longer matches every client. The
+email's top-level domain is not a word to start, so `com` matches no `.com` address on its own,
+while `neviswealth.com` still does.
 
 `matched_fields` lists the fields that matched (`description` is added whenever the description
 matched too). In substring matching, `%`, `_` and quotes are just characters. A query

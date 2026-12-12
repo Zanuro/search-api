@@ -397,7 +397,7 @@ Entry: `web/search.py` → `SearchService.search` (`search/service.py`).
 | Score | Tier | Rule | Example |
 |---|---|---|---|
 | 1.0 | exact | `q` equals email, first name, last name, or full name in either order | `Rossi Sofia` |
-| 0.8 | substring | every query word is a substring of first name, last name or email | `NevisWealth`, `tanaka-family-office` |
+| 0.8 | substring | every query word starts a word of first name, last name or email, not the top-level domain alone (D-061) | `NevisWealth`, `tanaka-family-office` |
 | 0.5–0.7 | fuzzy | trigram similarity ≥ 0.3 on full name or email words; score = 0.5 + 0.2 × similarity | `Jon Doe` → 0.609 (`docs/examples.md`) |
 | 0.4 | description | every non-stop word of `q` is in the description (English FTS, stemmed) | `vineyard` |
 
@@ -440,12 +440,14 @@ Why exactly this:
 1. **Normalise:** `NevisWealth` stays as typed; it has letters, so it is searchable.
 2. **Fold in SQL:** `search_fold('NevisWealth')` → `neviswealth`; the trigram threshold is set to
    0.3 for this transaction (`search/postgres.py`, `_PREPARE`).
-3. **Patterns:** one word → LIKE pattern `%neviswealth%` (with `%`, `_` and `\` escaped).
+3. **Patterns:** one word → LIKE pattern `%neviswealth%` for the index (with `%`, `_` and `\`
+   escaped) and the word-start regex `(^|[^[:alnum:]])neviswealth` (D-061; for the email it
+   also may not start the top-level domain).
 4. **Signals for John Doe:** the generated column `search_identity` is
    `john doe john.doe@neviswealth.com` (`migrations/0004_client_search.sql`).
    - exact? No: `neviswealth` is not the email, a name or the full name.
-   - every term in name or email? **Yes**: the email contains `neviswealth`. → **substring tier,
-     0.8**.
+   - every term starts a word of a name or the email? **Yes**: `neviswealth` follows the `@`.
+     → **substring tier, 0.8**.
    - which fields hold a term? Only `email` → `matched_fields: ["email"]`.
    - description FTS? `plainto_tsquery('neviswealth')` is one token. The description says
      "Nevis Wealth" as two words, so it does not match, and `description` is not reported.

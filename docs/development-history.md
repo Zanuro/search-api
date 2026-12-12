@@ -2,6 +2,23 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-038
+
+**2026-12-12 · Client substrings match at word starts.** A query term now counts toward the
+`0.8` substring tier only when it starts a word of the first name, last name or email, and the
+email's top-level domain is not a word to start (D-061). `q=ann` finds Ann (exact) and Annabel,
+no longer Joanna or Hannah. `q=a` on the seed data returns the two clients with a word starting
+with `a` (Akira Tanaka, Liam O'Connor's `architects`), where before it returned all eight. `q=com`
+returns nothing, where before it returned every `.com` client. `NevisWealth`, `neviswealth.com`,
+`@neviswealth.com`, `john doe`, `jo` and `a.tanaka` match as before. Both adapters build the same
+patterns; Postgres keeps the GIN-served `LIKE` anchor and rechecks with bound regexes.
+[`make eval`](evals/2026-12-12-search-word-starts.md) is identical before and after (18/18,
+MRR 0.97, recall@5 1.00). On 20k synthetic clients, substring rows dropped: `a` 20,012 → 2,671,
+`ann` 4,005 → 1,335, `com` 2,863 → 0. EXPLAIN still shows the Bitmap Index Scan on
+`clients_search_identity_trgm_idx` for terms of three or more characters. The playground browser
+check and demo recording page over `q=income` (six mixed hits), because `q=a` no longer fills
+two pages of clients. The committed demo videos still show the old `q=a` page.
+
 ## TASK-037
 
 **2026-12-12 · Reviewer keys checked once, in one middleware.** `RequestGuard`

@@ -97,8 +97,8 @@ def edge_cases(page):
     query.fill("quantum chromodynamics")
     query.press("Enter")
     expect(page.locator("#results")).to_contain_text("No matches")
-    page.locator("#type").select_option("client")
-    query.fill("a")
+    # Six hits for `income` (five documents and Jane Doe's description) page past the limit of 5.
+    query.fill("income")
     query.press("Enter")
     page.get_by_text("Next", exact=True).click()
     expect(page.locator("#results")).to_contain_text("Page 2")
