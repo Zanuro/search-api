@@ -6,13 +6,13 @@ See [demo paths](demo.md) for the full assignment walkthrough. The optional
 `make test-e2e` command sends rejected POST requests as well as GETs. The
 release smoke command remains read-only.
 
-Open [Swagger UI](https://zanuro-search-api.vercel.app/docs), click **Authorize**
+Open [Swagger UI](https://nevis-search-api.vercel.app/docs), click **Authorize**
 and paste the key supplied privately. Open **GET /search**, choose **Try it out**,
 set `q` to `NevisWealth` or `address proof` and click **Execute**. Each key allows
 reads and writes across this shared workspace. Starting in 0.3 every key can
 permanently delete clients and documents. Use fictional data only.
 
-For read-only checks, set `SEARCH_API_LIVE_URL=https://zanuro-search-api.vercel.app`
+For read-only checks, set `SEARCH_API_LIVE_URL=https://nevis-search-api.vercel.app`
 and `SEARCH_API_LIVE_KEY` in your environment or ignored local `.env`. Run
 `make test-live` after `make setup`. Use only the verified project alias with
 no trailing slash. The tests reject non-HTTPS and non-Vercel origins and do
@@ -96,7 +96,7 @@ PY
 |---|---|
 | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | Team and existing project IDs from Vercel settings |
 | `SEARCH_API_DATABASE_URL` | **Direct** Neon URL for the same database and branch as production |
-| `SEARCH_API_LIVE_URL` | Production origin, e.g. `https://zanuro-search-api.vercel.app` |
+| `SEARCH_API_LIVE_URL` | Production origin, e.g. `https://nevis-search-api.vercel.app` |
 | `SEARCH_API_LIVE_KEY` | One accepted key for that deployment |
 
 Keep secrets out of shell arguments, git, logs and screenshots. Use a dedicated release
@@ -221,7 +221,7 @@ health check took 0.37 s. The first authenticated search took 1.80 s and the
 next took 0.11 s. These are individual client timings from a new deployment with
 Neon recently seeded. They do not measure a simultaneous cold start. After idle,
 Neon may need to wake up and a new worker loads its bundled model on first search.
-Check [health](https://zanuro-search-api.vercel.app/health) and run a keyed
+Check [health](https://nevis-search-api.vercel.app/health) and run a keyed
 search before a demo. If readiness returns 503, retry after a few seconds.
 
 ## Vercel embedding measurements

@@ -15,7 +15,7 @@
 - Next: TASK-001 (tracer: POST /clients → Postgres via compose).
 
 ## 2026-12-11 — Run notes for task sessions (read before TASK-001)
-- Git/GitHub: the loop runs with GH_TOKEN for the Zanuro account; `git push`, `gh pr create`,
+- Git/GitHub: the loop runs with GH_TOKEN for the repository owner; `git push`, `gh pr create`,
   `gh pr merge --merge --delete-branch` work as-is. Repo-local git user is set; don't change it.
 - Ports: compose `db` publishes host 55432 (5432 is taken on this machine). `make test-db` must use
   its own throwaway container on a different host port (e.g. 55433) so it never touches dev data.
@@ -276,7 +276,7 @@ TASK-017 — Vercel embedding spike (2026-12-12)
   Local and Docker checks passed with 469 unit tests each. TASK-019 is unblocked.
 
 TASK-019 — Production on Vercel and Neon (2026-12-12)
-- The protected API at https://zanuro-search-api.vercel.app passed five live checks
+- The protected API at https://nevis-search-api.vercel.app passed five live checks
   and a Swagger search in Chromium. Nine migrations, 8 clients and 18 documents
   were verified. Reseeding skipped all clients. See docs/deployment.md for rotation.
 - 482 unit tests passed locally and in Docker, 127 database tests and 2 real-model
@@ -372,3 +372,8 @@ TASK-031 — Browser playground (2026-12-12)
 create fictional records or delete them with confirmation. Keys stay in memory.
 The disposable Chromium suite exercised success and error paths and the narrow
 layout. Passed 702 unit tests locally and in Docker and 43 HTTP checks.
+
+TASK-032 — Nevis Search API identity (2026-12-12)
+- The page and documentation use the Nevis name and
+a dedicated reviewer alias. Checked the public title, asset loading, exact origin
+protection and Chromium flows. Passed 703 tests locally and in Docker.

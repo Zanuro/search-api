@@ -5,7 +5,7 @@ searches rank their targets first. A strict client generated from the original s
 reject a missing description returned as `null`. The partial seed issue found here was [fixed in TASK-022](development-history.md#task-022).
 
 Reviewed [the brief](assignment/README.md), its [original API sketch](assignment/openapi-original.yaml)
-and [R1–R13](SCOPE.md) against [03cfcbd](https://github.com/Zanuro/search-api/commit/03cfcbd41120a6fa36d2dc2d6f05d7c311efc831).
+and [R1–R13](SCOPE.md) against commit `03cfcbd`.
 The repo contains the paraphrased assignment and verbatim API sketch. TASK-028 subsequently checked the original PDF directly, including the final deliverables and evaluation criteria. The initial review used hosted reads. The [TASK-029 walkthrough](demo.md) added hosted rejection tests, including malformed and duplicate POSTs. Successful creates and outages ran on disposable local databases.
 
 ## PDF recheck in TASK-028
@@ -30,7 +30,7 @@ repository access to a reviewer remains an owner action.
 |---|---|---|
 | R1 | Met with a schema caveat | A minimal client returned 201 and a Location header. [Client tests](../tests/unit/test_create_client_api.py) cover optional fields. See compatibility below. |
 | R2 | Met | Created a document under that client. The 201 response supplied a parseable timestamp and summary. [Tests](../tests/unit/test_create_document_api.py) |
-| R3 | Met | [Live OpenAPI](https://zanuro-search-api.vercel.app/openapi.json) requires `q` and returns an array. The Rossi example included both result types. |
+| R3 | Met | [Live OpenAPI](https://nevis-search-api.vercel.app/openapi.json) requires `q` and returns an array. The Rossi example included both result types. |
 | R4 | Met | Live searches by domain, accented name and description matched the expected fields. `NevisWealth` ranked John Doe first. |
 | R5 | Met | `address proof` ranked the electricity bill first. `employee shares vesting` found the RSU grant. [Ranking evidence](evals/2026-12-12-search-no-tags.md) |
 | R6 | Met | Local requests exercised 201, 404, 409 and 422. Live requests returned 401 without a valid key. The [unit suite](../tests/unit/) covers 503 without disrupting the hosted database. |
@@ -39,7 +39,7 @@ repository access to a reviewer remains an owner action.
 | R9 | Met | Formatting, lint and types passed. The original 483 unit tests grew to 545 locally and in Docker. The [regression](development-history.md#task-024) also passed 127 database and four integration tests. |
 | R10 | Met | All nine [README excerpts](../README.md#examples) matched local and hosted responses, including result order, empty results and validation errors. |
 | R11 | Optional, met | Stored and returned summaries agreed for a semantic hit. The demo uses extractive summaries. Both Groq checks skipped in the keyless run and passed in a [separate keyed run](development-history.md#task-024). |
-| R12 | Bonus, met | Vercel reported the [reviewer API](https://zanuro-search-api.vercel.app/docs) ready. The original five checks passed, as did all eight [current live checks](../tests/live/test_smoke.py) in TASK-024. |
+| R12 | Bonus, met | Vercel reported the [reviewer API](https://nevis-search-api.vercel.app/docs) ready. The original five checks passed, as did all eight [current live checks](../tests/live/test_smoke.py) in TASK-024. |
 | R13 | Met | The [decision log](decision-log.md) and [ADRs](adr/README.md) cover search, storage, hosting, authentication and alternatives. |
 
 A fresh `make eval` passed 18/18 queries. Document recall@5 was 1.00, mean reciprocal rank

@@ -4,18 +4,18 @@ Search API across **clients** and **clients' documents** for wealth advisors (Ne
 assignment). Find a client by a fragment of name, email or company (`NevisWealth` →
 `john.doe@neviswealth.com`) and documents by what they are for (`address proof` → a utility bill).
 
-**[Open the deployed API](https://zanuro-search-api.vercel.app/docs)** and click **Authorize** with the privately supplied key. Try the [search examples](#examples).
+**[Open the deployed API](https://nevis-search-api.vercel.app/docs)** and click **Authorize** with the privately supplied key. Try the [search examples](#examples).
 Follow the [demo paths](docs/demo.md) for happy paths, failures and edge cases. All 18 golden queries passed on Vercel.
 Both examples from the brief ranked first.
 
-[Open the playground](https://zanuro-search-api.vercel.app/) to generate fictional records, search and inspect responses. See the [walkthrough](docs/demo.md).
+[Open the playground](https://nevis-search-api.vercel.app/) to generate fictional records, search and inspect responses. See the [walkthrough](docs/demo.md).
 
 ## Deploy and reviewer access
 
-Request a key privately from the project owner. The [live demo](https://zanuro-search-api.vercel.app/docs)
+Request a key privately from the project owner. The [live demo](https://nevis-search-api.vercel.app/docs)
 uses extractive summaries and one shared workspace. **Use fictional data only.** Every key
 can read and add records. Hosting providers and browsers may retain search URLs.
-[Health](https://zanuro-search-api.vercel.app/health) and documentation are public.
+[Health](https://nevis-search-api.vercel.app/health) and documentation are public.
 For your own deployment, follow the [Vercel and Neon setup](docs/deployment.md)
 before running `make deploy` from a clean checkout.
 
@@ -44,7 +44,7 @@ an offline fallback · Docker Compose · Vercel + Neon with a reviewer API key.
 Needs Docker with Compose and `make`. No `.env`, keys or local Python required.
 
 ```bash
-git clone https://github.com/Zanuro/search-api.git && cd search-api
+# Run from the repository root.
 make up      # build + start Postgres and the API on localhost:8000 (migrates on start)
 make seed    # load 8 demo clients + 18 documents through the API; prints fixture key → id
 ```
@@ -98,7 +98,7 @@ Bodies must be JSON with `Content-Type: application/json` (`curl --json`, or `-H
 
 **API 0.3** adds [permanent deletion](docs/api.md#permanent-deletion-in-api-03). Every configured key can delete records in this shared workspace. Unknown and previously deleted IDs return `404`. Test with `make test-e2e-local`.
 
-See [all operations and error bodies](docs/api.md) or the [live schema](https://zanuro-search-api.vercel.app/openapi.json).
+See [all operations and error bodies](docs/api.md) or the [live schema](https://nevis-search-api.vercel.app/openapi.json).
 
 ### Optional API keys
 
@@ -141,7 +141,7 @@ in [`.env.example`](.env.example) use `SEARCH_API_SUMMARY_MODEL=openai/gpt-oss-2
 
 ## Examples
 
-These nine response excerpts come from the [deployed API](https://zanuro-search-api.vercel.app/docs)
+These nine response excerpts come from the [deployed API](https://nevis-search-api.vercel.app/docs)
 on 2026-12-12. They preserve result order and all values shown. Only the last request
 returns an error. For the complete field list see the [API reference](docs/api.md).
 
@@ -152,7 +152,7 @@ and pass the header via standard input. For example, to find John Doe, run
 
 ```bash
 printf 'X-API-Key: %s\n' "$SEARCH_API_LIVE_KEY" | \
-  curl -H @- 'https://zanuro-search-api.vercel.app/search?q=NevisWealth'
+  curl -H @- 'https://nevis-search-api.vercel.app/search?q=NevisWealth'
 ```
 
 ### Find a client by company

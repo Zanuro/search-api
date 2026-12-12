@@ -6,8 +6,8 @@ once the stack runs. The brief's original sketch is in
 [`assignment/openapi-original.yaml`](assignment/openapi-original.yaml); field names and required
 fields match it.
 
-This reference describes API 0.3. Check the [live OpenAPI 3.1.0 schema](https://zanuro-search-api.vercel.app/openapi.json)
-for the deployed version. [Try it in Swagger](https://zanuro-search-api.vercel.app/docs)
+This reference describes API 0.3. Check the [live OpenAPI 3.1.0 schema](https://nevis-search-api.vercel.app/openapi.json)
+for the deployed version. [Try it in Swagger](https://nevis-search-api.vercel.app/docs)
 using the key supplied privately. The deployed workspace uses extractive summaries.
 Use fictional records and search terms only.
 

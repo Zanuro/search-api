@@ -20,8 +20,8 @@ HITS = TypeAdapter(list[SearchHit])
 
 
 def verify_origin(url: str):
-    if url != "https://zanuro-search-api.vercel.app":
-        pytest.fail("Use the Zanuro reviewer alias", pytrace=False)
+    if url != "https://nevis-search-api.vercel.app":
+        pytest.fail("Use the Nevis Search API reviewer alias", pytrace=False)
 
 
 def request(

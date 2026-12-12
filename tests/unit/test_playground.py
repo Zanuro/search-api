@@ -31,3 +31,9 @@ async def test_playground_public_but_never_embeds_a_key(protected):
             assert key not in res.text
         if protected:
             assert (await api.get("/search?q=Demo")).status_code == 401
+
+
+async def test_playground_matches_the_api_name(api):
+    response = await api.get("/")
+    assert "<title>Nevis Search API" in response.text
+    assert "</svg>Nevis</strong>" in response.text
