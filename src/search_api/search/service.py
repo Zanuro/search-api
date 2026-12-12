@@ -1,6 +1,6 @@
 """Search use case: retrieval channels find candidates, the pure ranker orders them (D-014)."""
 
-from search_api.domain.paging import ClientPosition, InvalidCursor, Page, WindowPosition, fit
+from search_api.domain.paging import InvalidCursor, Page, WindowPosition, fit
 from search_api.domain.search import LIMIT_DEFAULT, SearchHit, SearchType
 from search_api.embeddings import Embedder
 from search_api.search.candidates import ClientCandidateRepository, DocumentCandidateRepository
@@ -39,16 +39,6 @@ class SearchService:
             if cursor is not None:
                 raise InvalidCursor
             return Page([])
-        if type == "client":
-            after = ClientPosition.parse(cursor, scope) if cursor is not None else None
-            candidates = await self._clients.find(query, limit + 1, after)
-            items: list[SearchHit] = list(fit(rank_clients(query, candidates, limit), limit))
-            if len(items) == len(candidates):
-                return Page(items)
-            return Page(
-                items, ClientPosition.from_candidate(candidates[len(items) - 1]).token(scope)
-            )
-
         hits = await self._ranked_window(query, type)
         # Recompute a fixed window and restart if its membership or order changed.
         ids = [str(h.client.id if h.type == "client" else h.document.id) for h in hits]
@@ -61,7 +51,9 @@ class SearchService:
         return Page(items, WindowPosition(offset=end).token(scope) if end < len(hits) else None)
 
     async def _ranked_window(self, query: str, type: SearchType | None) -> list[SearchHit]:
-        clients = [] if type == "document" else await self._clients.find(query, CANDIDATE_POOL)
+        clients = [] if type == "document" else await self._clients.find(query, SEARCH_WINDOW)
+        if type == "client":  # no document channel, so no embedding call
+            return list(rank_clients(query, clients, SEARCH_WINDOW))
         expansions = expand(query)
         documents = await self._documents.find(query, CANDIDATE_POOL, expansions)
         vector = await self._embedder.query(query)
@@ -71,7 +63,7 @@ class SearchService:
             eligible = {candidate.document.id for candidate in documents}
             semantic = [candidate for candidate in semantic if candidate.document.id in eligible]
         return merge(
-            rank_clients(query, clients, CANDIDATE_POOL),
+            rank_clients(query, clients, SEARCH_WINDOW),
             rank_documents(documents, semantic),
             SEARCH_WINDOW,
         )

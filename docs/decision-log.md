@@ -1014,3 +1014,33 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   queries; `identity documents` or other plurals show up (consider plural-tolerant triggers);
   narrowing words the documents do not hold (`employee stock options`) need to stay optional,
   which would change D-035's context rule.
+
+### D-062 Every search pages one ranked window; only document lists use a keyset cursor
+
+- Date: 2026-12-12 · Status: accepted · Source: rec (TASK-039, PRD 006) · Supersedes: the
+  client-only search part of D-050 and [ADR 0009](adr/0009-pagination.md) ("keyset pagination
+  for … client-only search"). The document-list keyset cursor and the window rules stay.
+- Decision: `type=client`, `type=document` and mixed search page the same way. Each request
+  recomputes a ranked window of at most `SEARCH_WINDOW` (200) hits and the cursor is an offset
+  bound to the query, the type and the window's ordered ids. A changed window, or a cursor from
+  another query or type, is a `422`. Every search response carries `X-Search-Window: 200`. The
+  client channel now takes up to 200 candidates (was 120) in every search, because it has no
+  fusion and the per-channel pool of 120 only exists to keep document fusion ranks stable.
+  Client-only search still skips the document channels and the embedding call. `ClientPosition`,
+  the row-comparison `WHERE` with its sentinel start key in
+  [`search/postgres.py`](../src/search_api/search/postgres.py) and the `after` parameter of both
+  client adapters are gone; `ClientCandidateRepository.find(query, limit)` has no cursor.
+- Why: two cursor models for one endpoint meant two sets of rules to document and test: a client
+  cursor survived new matches, a mixed one did not, and only mixed responses had a window header.
+  The keyset path also had to keep the SQL `ORDER BY`, a Python rank key and a sentinel
+  (`priority 5`) in step across both adapters. One rule is shorter to read and to explain. On a
+  200-client window the cost of recomputing it per page is one indexed query, as for mixed search.
+- Alternatives: (1) keep the client keyset cursor, which can walk every matching client and
+  survives inserts, at the price of a second rule and the plumbing above. (2) Keyset for every
+  search: fused document scores depend on the whole list, so a slice cannot be continued by a
+  sort key (D-050). (3) Keep the client pool at 120 for client-only search, so the window would
+  be 120 for `type=client` and 200 otherwise; the header would then need a per-type value.
+- Revisit if: advisors need to browse past the 200 best client matches (a query that broad
+  identifies nobody; narrow it), or writes are frequent enough that window cursors keep
+  expiring between pages. Then add alternative (1) back for `type=client` only, or store
+  search sessions (ADR 0009 revisit).

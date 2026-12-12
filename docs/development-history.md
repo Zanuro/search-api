@@ -18,6 +18,19 @@ held-out set.
 Verify: `make eval EVAL_DATASET=evals/datasets/search_heldout.json`;
 `curl -G --data-urlencode "q=ID docs" localhost:8000/search` → the driving licence and passport.
 
+## TASK-039
+
+**2026-12-12 · One cursor rule for every search.** `type=client` search now pages the same ranked
+window as mixed and document search (D-062): up to 200 hits, an offset cursor bound to the query,
+type and ordered hit ids, `422` when the window changed, and `X-Search-Window: 200` on every
+search response. A client cursor is therefore rejected once a new matching client enters the
+window, as a mixed cursor already was, and client-only search stops after 200 hits instead of
+walking every match. The client channel takes up to 200 candidates in every search (was 120).
+`ClientPosition`, the row-comparison SQL with its sentinel start key and the `after` parameter of
+both client adapters are deleted; document lists keep their keyset cursor. `docs/api.md` states
+the rule once. `make eval` is identical to the TASK-038 report (18/18, MRR 0.97, recall@5 1.00),
+so no new report was committed.
+
 ## TASK-038
 
 **2026-12-12 · Client substrings match at word starts.** A query term now counts toward the

@@ -31,11 +31,15 @@ curl -iG localhost:8000/search -d q=Rossi -d limit=1
 curl -iG localhost:8000/search -d q=Rossi -d limit=1 --data-urlencode "cursor=$CURSOR"
 ```
 
-Client-only search and client inventories can traverse every match. They use
-the last sort key, so newly inserted earlier matches appear on a fresh walk.
-Mixed and document searches return `X-Search-Window: 200`. They page through
-at most 200 hits from up to 120 candidates per channel, and a changed ordered
-window invalidates the cursor. Narrow the query to look deeper. [Design](adr/0009-pagination.md)
+**Search, one rule for every `type` (D-062):** each request ranks the same
+window of at most `X-Search-Window: 200` hits, and the cursor is a position in
+that window. If a write adds, removes or reorders a hit in the window, the
+cursor is rejected with 422; restart from page one. A cursor from another query
+or `type` is rejected the same way. Narrow the query to look past 200 hits.
+
+**Document lists** under a client walk every document, newest first, by the last
+document's sort key. A document added later does not invalidate the cursor; it
+appears on a fresh walk. [Design](adr/0009-pagination.md)
 
 ## Conventions
 
