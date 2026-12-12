@@ -2,6 +2,15 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-025
+
+**2026-12-12 · Advisory quality checks.** Run `make eval-judge` with a signed-in Claude CLI.
+Compare with `make eval-judge EVAL_GROQ=1 EVAL_LABEL=groq` when a Groq key is configured.
+[The results](evals/2026-12-12-judge.md) show how the extractor missed a correction and
+how the model handled the same notice. Identical search results received different grades.
+The deterministic `make eval` still passed all 18 queries. Local and Docker checks passed
+with 594 unit tests, and all four keyed integration tests passed.
+
 ## TASK-024
 
 **2026-12-12 · Reviewer demo regression.** All [scope targets](SCOPE.md#quality-targets)

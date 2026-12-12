@@ -40,6 +40,7 @@ src/search_api/
   reindex.py           `make reindex`: rebuild document embeddings
   seed.py              `make seed`: golden dataset → public API (python -m search_api.seed)
   evals/               `make eval`: golden queries → metrics → docs/evals/ report (D-034)
+  evals/judge/         Optional local Opus adapter, controls and per-case grades (D-047)
 migrations/            NNNN_*.sql
 evals/                 golden dataset (seed + eval queries)
 ```

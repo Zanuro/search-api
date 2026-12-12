@@ -708,3 +708,14 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
 - Keep the [recovery procedure](deployment.md#recover-a-release) manual.
   Revisit if deployments gain independent credential revocation and automated
   compatibility checks against the current database.
+
+### D-047 Compare retrieval and generation separately on fictional data
+
+- Accepted 2026-12-12 for TASK-025. [ADR 0008](adr/0008-advisory-judge.md)
+  adds optional Opus feedback alongside D-034. Always use untagged search to hold
+  retrieval constant. Use D-039's paired deterministic run to measure tag impact.
+- A combined score would conceal whether ranking, factual coverage or tags changed.
+  Keep separate dimensions and compare evidence by case. Model grades vary even when
+  ranks agree, so a failed calibration invalidates a run and a low grade prompts review.
+- Revisit automation if a larger, independently labelled set demonstrates stable agreement
+  with advisors and the cost of recurring external evaluation is justified.

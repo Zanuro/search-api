@@ -315,3 +315,16 @@ commit. Restoring the original fixture file leaves the database untouched until
 the retry. Full-row digests include IDs, timestamps, summaries and chunk vectors.
 The isolated network shares the image's read-only model cache for in-process
 seeding. The drill never calls the deployment script or a hosting API.
+
+## TASK-025 — Advisory evaluations (D-047)
+
+[The CLI](../src/search_api/evals/judge/__main__.py) checks a SHA-256 digest before parsing
+the same bytes. Review changes to the fictional corpus and queries before updating
+`FICTIONAL_SHA256`. Only fixture keys from the fresh search run can enter a batch. Case
+numbers replace query IDs that could reveal the intended answer. The judge sees each full
+source even if the generator input limit truncates it.
+
+Positive and negative controls use the same schema as candidates. Each dimension must score
+2 on the positive case and 0 on the negative case. Check exact case coverage before matching
+returned scores by number. Keep both controls out of the arithmetic means. Extractive
+summaries have no tag dimension even though the generation controls test tag grading.
