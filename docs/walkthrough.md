@@ -58,7 +58,7 @@ Live demo: https://nevis-search-api.vercel.app (playground at `/`, Swagger at `/
    unrelated queries return nothing (D-036, ADR 0001).
 5. **Why a concept map.** An embedding spike showed that no small local model reliably links
    "address proof" to "utility bill" (`docs/spikes/2026-12-11-embedding-models.md`). That link
-   is compliance knowledge, so it lives in a reviewed, versioned map of six concepts
+   is compliance knowledge, so it lives in a reviewed, versioned map of ten concepts
    (`src/search_api/search/concept_map.py`). Matches are explained in `matched_terms`.
 6. **Summaries.** Optional Groq summary at upload with a 5-second deadline; any failure falls
    back to a local extractive summary, so uploads never fail because of the LLM (ADR 0002,
@@ -584,7 +584,7 @@ or the company already runs Elastic (D-024).
 | One Postgres for data and all search | ES/OpenSearch; SQLite | one container, transactions, managed equivalent on Neon | > ~1M chunks, p95 > 300 ms, BM25F needed | D-002, D-024 |
 | Hybrid: lexical + semantic, fused by RRF | vectors only; lexical only; weighted sum; cross-encoder | spike: vectors miss `address proof`; lexical misses paraphrases; RRF needs no score calibration | eval shows a channel hurting MRR | D-003, D-036 |
 | Local fastembed `bge-small-en-v1.5` (384-d, quantized, 67 MB) | hosted embeddings; bigger local models | offline, no keys, deterministic, fits Vercel; bigger models were not better in the spike | paraphrase recall stalls | D-004, D-041 |
-| Curated KYC concept map (6 concepts) | LLM query expansion at search time; embeddings only; generic synonyms | domain knowledge, deterministic, explainable in `matched_terms` | map too big to review → generate candidates offline with an LLM | D-005, D-035 |
+| Curated KYC concept map (10 concepts) | LLM query expansion at search time; embeddings only; generic synonyms | domain knowledge, deterministic, explainable in `matched_terms` | map too big to review → generate candidates offline with an LLM | D-005, D-035 |
 | Client tiers: exact > substring > trigram > description | embed client profiles; `ILIKE` only | identifiers need character matching; typos via trigram | many shared names truncate the pool | D-006, D-032 |
 | Cosine floor 0.67 + 0.4 ceiling without agreement | lower floor; always normalise to 1.0 | empty result for nonsense; documents not above exact client matches | held-out paraphrases fall below floor | D-036 |
 | Retrieval in SQL, ranking in pure Python | one big SQL ranking query | ranking unit-testable without a DB | candidate pools must be huge | D-014 |
@@ -1015,7 +1015,7 @@ and safer than a soft delete that every search channel must filter (D-052).
 | Abuse protection | No rate limiting in the code; only pool limits (10 connections, 40 waiting, then 503) | `db/pool.py`, D-051 |
 | Cold starts | First semantic search after idle took 7.606 s | `docs/development-history.md` |
 | Keyword relevance | `ts_rank`, not BM25; no field-length normalisation | spike |
-| Concept map | 6 concepts, English, hand-curated; extra filler words like `address proof documents` become required context | D-035 revisit |
+| Concept map | 10 concepts, English, hand-curated; triggers match whole words, so plurals (`identity documents`) miss; narrowing words a document lacks (`employee stock options`) leave it out | D-035, D-072 revisit |
 | Semantic floor | 0.67 tuned to this model and corpus | D-036 |
 | Long documents | can fill several of the 120 nearest-passage slots | ADR 0001, ADR 0009 |
 | Hybrid paging | at most 200 hits; any write that changes the window invalidates cursors (422) | ADR 0009 |

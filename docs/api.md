@@ -300,12 +300,14 @@ curl -G --data-urlencode "q=cap table" localhost:8000/search
 "Certificate of inheritance" (`document`, `0.4`, `content`); `&type=document` keeps only the
 certificate, `&limit=1` only the client.
 
-**Documents by purpose** (concept map, D-035): a purpose phrase in `q` — `address proof`,
-`proof of residence`, `identity document`, `proof of income`, `source of wealth`, `risk
-appetite`, `estate planning`, … — also finds the documents that serve it (`utility bill`, `bank
+**Documents by purpose** (concept map, D-035, D-072): a purpose phrase in `q` — `address proof`,
+`proof of residence`, `identity document`, `ID`, `proof of income`, `source of wealth`, `risk
+appetite`, `estate planning`, `lease`, `PEP`, `IPO`, … — also finds the documents that serve it (`utility bill`, `bank
 statement`, `tenancy agreement`, `passport`, `payslip`, `tax return`, `certificate of
 inheritance`, `trust deed`, …), at half the weight of the query's own words. The other words of
-`q` stay required (`proof of income 2023` → only the 2023 tax return). It works one way only:
+`q` stay required (`proof of income 2023` → only the 2023 tax return), except words that only say
+"a document" (`docs`, `documents`, `copy`, `scan`, …: `ID docs` finds the passport and licence).
+Words that already name the evidence (`id card`, `lease agreement`) are not expanded. It works one way only:
 `utility bill` finds utility bills, not every proof of address. `matched_terms` lists `q` when the
 document holds its words, then each evidence phrase that matched:
 
