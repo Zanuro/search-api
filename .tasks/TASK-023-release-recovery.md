@@ -28,7 +28,7 @@ Demonstrate the two missing recovery cases before writing the procedure. Use `/t
 
 ## Blocked by
 - [x] TASK-021
-- [ ] TASK-022
+- [x] TASK-022
 
 ## User stories addressed
 - User stories #5, #6

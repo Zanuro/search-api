@@ -58,7 +58,8 @@ async def test_seed_twice_creates_no_duplicates(api):
 
     assert (second.created_clients, second.created_documents) == (0, 0)
     assert [item.key for item in second.clients] == [c.key for c in dataset.clients]
-    assert all(item.id is None for item in second.clients)
+    assert [item.id for item in second.clients] == [item.id for item in first.clients]
+    assert [item.id for item in second.documents] == [item.id for item in first.documents]
     for item in first.clients:
         listed = (await api.get(f"/clients/{item.id}/documents")).json()
         assert len({document["title"] for document in listed}) == len(listed)
@@ -76,28 +77,34 @@ async def test_report_maps_each_fixture_key_to_its_id(api):
     assert "8 clients and 18 documents created" in text
 
 
-async def test_rerun_report_says_existing_clients_were_skipped(api):
+async def test_rerun_report_distinguishes_existing_and_created_fixtures(api):
     dataset = load_dataset(GOLDEN)
-    await seed(api, dataset)
+    first = await seed(api, dataset)
 
     text = (await seed(api, dataset)).render()
 
-    assert "john_doe → already exists, skipped with its documents" in text
-    assert "0 clients and 0 documents created; 8 existing clients skipped" in text
+    assert f"john_doe → {first.clients[0].id} (already present)" in text
+    assert f"jd_utility → {first.documents[0].id} (already present)" in text
+    assert "0 clients and 0 documents created" in text
+    assert "8 clients and 18 documents already present" in text
 
 
 async def test_unreachable_api_is_a_seed_error():
     def refuse(request: httpx.Request) -> httpx.Response:
-        raise httpx.ConnectError("connection refused", request=request)
+        raise httpx.ConnectError("private connection details", request=request)
 
-    async with _fake_api(refuse) as api:
-        with pytest.raises(SeedError, match=r"cannot reach the API at http://test"):
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(refuse), base_url="http://user:secret@test"
+    ) as api:
+        with pytest.raises(SeedError, match=r"client john_doe: cannot reach the API") as error:
             await seed(api, load_dataset(GOLDEN))
+        assert "private" not in str(error.value)
+        assert "secret" not in str(error.value)
 
 
 async def test_api_error_status_is_a_seed_error_naming_the_fixture():
     def unavailable(_: httpx.Request) -> httpx.Response:
-        body = {"type": "about:blank", "title": "Service unavailable", "status": 503, "detail": "x"}
+        body = {"type": "about:blank", "title": "private problem", "status": 503, "detail": "x"}
         return httpx.Response(503, json=body)
 
     async with _fake_api(unavailable) as api:
@@ -186,3 +193,268 @@ def test_seed_cli_can_use_in_process_app(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("SEARCH_API_USE_FAKES", "true")
     assert main(["--in-process", str(tmp_path)]) == 0
     assert "8 clients and 18 documents created" in capsys.readouterr().out
+
+
+async def test_resume_from_only_john_creates_all_three_documents_and_finds_bill(api):
+    dataset = load_dataset(GOLDEN)
+    john = (await api.post("/clients", json=dataset.clients[0].model_dump())).json()
+
+    report = await seed(api, dataset)
+
+    assert (report.created_clients, report.created_documents) == (7, 18)
+    documents = (await api.get(f"/clients/{john['id']}/documents")).json()
+    assert len(documents) == 3
+    bill = next(item for item in report.documents if item.key == "jd_utility")
+    hits = (await api.get("/search", params={"q": "address proof", "limit": 3})).json()
+    assert str(bill.id) in [hit["document"]["id"] for hit in hits if hit["type"] == "document"]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"first_name": "Other"},
+        {"last_name": "Other"},
+        {"description": None},
+        {"social_links": ["https://other.example/"]},
+        {"email": "JOHN.DOE@neviswealth.com"},
+    ],
+)
+async def test_shared_email_never_authorizes_attaching_documents(api, change):
+    dataset = load_dataset(GOLDEN)
+    payload = dataset.clients[0].model_dump() | change
+    owner = (await api.post("/clients", json=payload)).json()
+
+    with pytest.raises(SeedError, match=r"client john_doe.*inspect") as error:
+        await seed(api, dataset)
+
+    assert payload["email"] not in str(error.value)
+    assert (await api.get(f"/clients/{owner['id']}/documents")).json() == []
+
+
+@pytest.mark.parametrize(
+    "problem", ["timeout", "status", "malformed", "ambiguous", "missing", "id", "field"]
+)
+async def test_lookup_must_return_one_valid_exact_client_before_any_document_request(api, problem):
+    dataset = load_dataset(GOLDEN)
+    fixture = dataset.clients[0]
+    await api.post("/clients", json=fixture.model_dump())
+    hits = (await api.get("/search", params={"q": fixture.email, "type": "client"})).json()
+
+    def handler(request: httpx.Request):
+        if request.url.path == "/clients":
+            return httpx.Response(409)
+        assert request.url.path == "/search" and request.url.params["type"] == "client"
+        assert request.url.params["q"] == fixture.email
+        if problem == "timeout":
+            raise httpx.ReadTimeout("private-data")
+        if problem == "status":
+            return httpx.Response(503, json={"title": "private-data"})
+        if problem == "malformed":
+            return httpx.Response(200, text="private-data")
+        if problem == "id":
+            hits[0]["client"]["id"] = "private-data"
+        if problem == "field":
+            hits[0]["client"].pop("description")
+        if problem == "missing":
+            return httpx.Response(200, json=[])
+        return httpx.Response(200, json=hits * (2 if problem == "ambiguous" else 1))
+
+    async with _fake_api(handler) as lookup:
+        with pytest.raises(SeedError, match="client john_doe") as error:
+            await seed(lookup, dataset)
+        assert "private-data" not in str(error.value)
+
+
+async def test_resume_keeps_existing_documents_and_ignores_unrelated_records(api):
+    dataset = load_dataset(GOLDEN)
+    john = (await api.post("/clients", json=dataset.clients[0].model_dump())).json()
+    path = f"/clients/{john['id']}/documents"
+    bill = (await api.post(path, json=dataset.documents[0].model_dump())).json()
+    extra = (await api.post(path, json={"title": "Notes", "content": "Keep me"})).json()
+
+    report = await seed(api, dataset)
+    again = await seed(api, dataset)
+
+    assert (report.created_clients, report.created_documents) == (7, 17)
+    assert "1 client and 1 document already present" in report.render()
+    assert (again.created_clients, again.created_documents) == (0, 0)
+    stored = (await api.get(path)).json()
+    assert len(stored) == 4 and bill in stored and extra in stored
+
+
+@pytest.mark.parametrize("problem", ["edited", "duplicate", "renamed"])
+async def test_late_conflict_stops_before_writing_any_missing_document(api, problem):
+    dataset = load_dataset(GOLDEN)
+    john = (await api.post("/clients", json=dataset.clients[0].model_dump())).json()
+    path = f"/clients/{john['id']}/documents"
+    payload = dataset.documents[2].model_dump()
+    if problem == "edited":
+        payload["content"] = "private revision"
+    elif problem == "renamed":
+        payload["title"] = "private revision"
+    else:
+        await api.post(path, json=payload)
+    await api.post(path, json=payload)
+    before = (await api.get(path)).json()
+
+    with pytest.raises(SeedError, match=r"document jd_kyc.*inspect") as error:
+        await seed(api, dataset)
+
+    assert "private revision" not in str(error.value)
+    assert (await api.get(path)).json() == before
+
+
+@pytest.mark.parametrize(
+    ("field", "label"),
+    [
+        ("first_name", "client john_doe"),
+        ("client_id", "document jd_utility"),
+        ("title", "document jd_utility"),
+        ("content", "document jd_utility"),
+    ],
+)
+async def test_created_data_must_match_owner_and_fixture(api, field, label):
+    async def handler(request: httpx.Request):
+        response = await api.send(request)
+        if response.status_code == 201 and field in response.json():
+            row = response.json()
+            row[field] = "00000000-0000-0000-0000-000000000001"
+            return httpx.Response(201, json=row)
+        return response
+
+    async with _fake_api(handler) as target:
+        with pytest.raises(SeedError, match=label):
+            await seed(target, load_dataset(GOLDEN))
+
+
+@pytest.mark.parametrize(
+    "problem", ["missing", "id", "client_id", "duplicate", "malformed", "timeout"]
+)
+async def test_success_requires_reading_back_each_owned_document_by_id(api, problem):
+    async def handler(request: httpx.Request):
+        response = await api.send(request)
+        if request.method != "GET" or not request.url.path.endswith("/documents"):
+            return response
+        rows = response.json()
+        if problem == "missing":
+            rows.clear()
+        elif problem == "duplicate":
+            rows.append(rows[0])
+        elif problem == "timeout":
+            raise httpx.ReadTimeout("private-data")
+        elif problem == "malformed":
+            return httpx.Response(200, json={"private": "private-data"})
+        else:
+            rows[0][problem] = "00000000-0000-0000-0000-000000000001"
+        return httpx.Response(200, json=rows)
+
+    async with _fake_api(handler) as target:
+        with pytest.raises(SeedError, match=r"john_doe|jd_") as error:
+            await seed(target, load_dataset(GOLDEN))
+        assert "private-data" not in str(error.value)
+
+
+@pytest.mark.parametrize("source", ["lookup", "create"])
+async def test_valid_but_wrong_owner_id_cannot_redirect_documents(api, source):
+    dataset = load_dataset(GOLDEN)
+    other = (await api.post("/clients", json=dataset.clients[1].model_dump())).json()
+    if source == "lookup":
+        await api.post("/clients", json=dataset.clients[0].model_dump())
+
+    async def handler(request: httpx.Request):
+        response = await api.send(request)
+        if request.url.path == "/search":
+            hits = response.json()
+            hits[0]["client"]["id"] = other["id"]
+            return httpx.Response(200, json=hits)
+        if request.url.path == "/clients" and response.status_code == 201:
+            return httpx.Response(201, json=response.json() | {"id": other["id"]})
+        return response
+
+    async with _fake_api(handler) as target:
+        with pytest.raises(SeedError, match="client john_doe"):
+            await seed(target, dataset)
+    assert (await api.get(f"/clients/{other['id']}/documents")).json() == []
+
+
+@pytest.mark.parametrize(
+    ("section", "field"),
+    [
+        ("clients", "key"),
+        ("clients", "email"),
+        ("documents", "key"),
+        ("documents", "title"),
+        ("documents", "content"),
+    ],
+)
+def test_ambiguous_dataset_rejected_before_writes(tmp_path, section, field):
+    data = load_dataset(GOLDEN).model_dump()
+    data[section][1][field] = data[section][0][field]
+    with pytest.raises(SeedError, match=r"duplicate.*(john_doe|maria_garcia|jd_)"):
+        load_dataset(_write(tmp_path, data))
+
+
+def test_fixture_labels_cannot_print_personal_data_or_forge_log_lines(tmp_path, capsys):
+    data = load_dataset(GOLDEN).model_dump()
+    data["clients"][0]["key"] = "private@example.org\nforged"
+    data["documents"][0]["client"] = "private@example.org"
+    assert main(["--dataset", str(_write(tmp_path, data))]) == 1
+    error = capsys.readouterr().err
+    assert "invalid dataset" in error
+    assert "private@example.org" not in error
+
+
+@pytest.mark.parametrize("source", ["lookup", "create", "get"])
+async def test_absent_optional_owner_field_is_not_evidence_of_an_empty_value(api, source):
+    dataset = load_dataset(GOLDEN)
+    fixture = dataset.clients[0]
+    fixture.social_links = []
+    if source == "lookup":
+        await api.post("/clients", json=fixture.model_dump())
+
+    async def handler(request: httpx.Request):
+        response = await api.send(request)
+        if request.url.path == "/search":
+            hits = response.json()
+            hits[0]["client"].pop("social_links")
+            return httpx.Response(200, json=hits)
+        if response.status_code == (201 if source == "create" else 200):
+            row = response.json()
+            if "social_links" in row:
+                row.pop("social_links")
+                return httpx.Response(response.status_code, json=row)
+        return response
+
+    async with _fake_api(handler) as target:
+        with pytest.raises(SeedError, match="client john_doe"):
+            await seed(target, dataset)
+
+
+async def test_conflict_during_document_creation_never_counts_as_success(api):
+    async def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "POST" and request.url.path.endswith("/documents"):
+            return httpx.Response(409, json={"title": "private-data"})
+        return await api.send(request)
+
+    async with _fake_api(handler) as target:
+        with pytest.raises(SeedError, match="document jd_utility") as error:
+            await seed(target, load_dataset(GOLDEN))
+        assert "private-data" not in str(error.value)
+
+
+@pytest.mark.parametrize("redirect", ["create", "lookup"])
+async def test_seeding_never_follows_a_redirect_with_credentials(redirect):
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.host == "test", "credentials forwarded to another host"
+        if redirect == "lookup" and request.url.path == "/clients":
+            return httpx.Response(409)
+        return httpx.Response(307, headers={"Location": "https://other.invalid/private"})
+
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(handler),
+        base_url="http://test",
+        headers={"X-API-Key": "example"},
+        follow_redirects=True,
+    ) as api:
+        with pytest.raises(SeedError, match="client john_doe: 307"):
+            await seed(api, load_dataset(GOLDEN))

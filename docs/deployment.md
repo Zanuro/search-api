@@ -106,11 +106,19 @@ cache or Hugging Face. It checks all five SHA-256 digests before touching Neon.
 the staged snapshot runs the API in process with real embeddings and local
 summaries. Plain `make seed` still targets Compose.
 
-The seed skips existing emails together with their documents. If interrupted after
-creating a client, inspect that client's documents before retrying and add missing
-ones through the API. The command never truncates the database. A release failure
-can leave committed migrations or fixtures in place. Check the failed step, fix
-forward and rerun. If smoke tests fail the new deployment may already be live.
+Run one seed or release at a time. An interruption can leave committed migrations
+and fixtures. After fixing the failed step, rerun the same command. Both seed paths
+compare every client field and check each owned document by exact title and full
+content. They create only missing fixtures and report verified counts. A seed
+failure stops the release before publication. A later smoke test failure can mean
+the new deployment is already live.
+
+On a conflict, use the printed key to find the [fixture](../evals/datasets/search_golden.json).
+Privately compare the client returned by `GET /clients/{id}` and the full list at
+`GET /clients/{id}/documents` with that fixture. Check for edits and duplicates.
+Preserve unrelated rows and consult the owner before reconciling differences.
+For a local demo, a fresh disposable project also works. Never reset shared data
+or run recovery experiments on Neon.
 
 After `vercel deploy --prod`, the script checks that the new deployment is ready
 in production and owns the configured alias before running `make test-live`. A

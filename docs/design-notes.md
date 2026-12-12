@@ -281,3 +281,23 @@ payload even with `pytrace=False`. Leave the handler before failing and disable
 HTTPX request logging in the live command. A [regression test](../tests/unit/test_live_checks.py)
 runs a deliberately malformed response through pytest with local variables and
 INFO logging enabled.
+
+## TASK-022 — Resume interrupted seeding (PRD 005, D-045)
+
+The [seed operation](../src/search_api/seed.py) keeps comparisons separate from HTTP
+and validates API responses with the existing models. A full email match narrows
+search results. The submitted spelling, names, description and social links must all
+agree. Missing response fields cannot stand in for null or empty fixture values.
+An owned document matching only the title or only the content requires inspection.
+A document matching neither stays untouched.
+
+The report now maps existing fixtures to their original IDs. This replaces the
+old skip message and absent ID tested under D-029. Counts track actual creations
+separately. The evaluation runner rejects the first client conflict before any
+attempt to fill its documents. The eval tests now use the in-memory API for seed
+responses so malformed search and missing tag tests still exercise those failures.
+
+Custom dataset keys use letters, digits, underscores, dots or hyphens and must be
+unique across clients and documents. The loader rejects repeated client emails
+and repeated titles or bodies within one owner. Diagnostics identify fixtures
+without printing request URLs, response text or transport exception details.

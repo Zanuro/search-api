@@ -677,3 +677,19 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   remote samples cannot establish a p95. The local performance target still applies
   to local measurements. Revisit if we gain worker lifecycle data and a hosted
   latency objective.
+
+### D-045 Verify owners and documents before resuming the demo seed
+
+- Accepted 2026-12-12 for TASK-022. Supersedes the skip rule in D-029.
+- Both entry points use the public API. A 409 on client creation triggers a
+  client-only search. Require one matching email, exact agreement on all submitted
+  fields and a matching read by ID. Compare the owner's full document list with
+  every expected title and body before adding missing documents. Read back writes
+  and stop the release on any unresolved fixture. Evaluation requires fresh clients.
+- Skipping a client hid three missing documents. Trusting an email alone could
+  attach documents to an unrelated client. Automatic updates could overwrite
+  edits. Direct SQL would bypass the API's validation and ingestion transaction.
+  [ADR 0007](adr/0007-postgres-storage.md) still governs each document and its chunks.
+- The demo uses one active importer. Public reads and writes are separate requests.
+  Revisit persistent fixture identities and database concurrency controls if imports
+  must overlap or fixture revisions must be reconciled automatically.

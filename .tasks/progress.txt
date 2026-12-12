@@ -299,3 +299,12 @@ TASK-021 — Hosted search checks (2026-12-12)
 - The first and repeat hosted semantic searches took 163 ms and 105 ms. Summaries matched.
 - All gates passed, 503 unit tests locally and in Docker. No production writes or API changes.
 - TASK-022 is next. TASK-023 and TASK-024 now have their TASK-021 dependency checked.
+
+TASK-022 — Resume interrupted demo seeding (2026-12-12)
+- Reproduced the 8-client, 15-document failure. Both local entry points now restore
+  all 18 documents and verify owners and persisted values. The bill ranked first.
+- Conflicts stop publication. Evaluation refuses populated fixture clients. Run one
+  importer at a time (D-045). Existing document and vector hashes stayed unchanged.
+- 545 unit tests locally and in Docker, 127 DB, 2 local integrations and 18/18 eval
+  queries passed. Two Groq checks skipped without a key. No hosted writes.
+- TASK-023 is ready. TASK-024 waits for TASK-023.

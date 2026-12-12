@@ -2,6 +2,41 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-022
+
+**2026-12-12 · Interrupted demo seed.** Reproduced the [original failure](requirements-review.md#hosting-follow-ups)
+in disposable Compose before changing the seed. Starting with only John, the old
+command exited successfully with 8 clients, 15 documents and none for John.
+Both the keyless Compose seed and the protected in-process command now verify
+the same [fixtures](../evals/datasets/search_golden.json) through the public API.
+No schema or API changes.
+
+| Starting state | Clients created | Documents created | Already present (clients, documents) |
+|---|---:|---:|---:|
+| Empty | 8 | 18 | 0, 0 |
+| John only | 7 | 18 | 1, 0 |
+| John and his passport | 7 | 17 | 1, 1 |
+| Complete | 0 | 0 | 8, 18 |
+
+To replay, use an isolated Compose project and create the starting records from
+the fixture file through the API. Run `make seed` twice, or set `SEED_MODEL_DIR`
+to the pinned model and `SEARCH_API_DATABASE_URL` to that project's local Postgres
+for the in-process command. Leave Groq disabled. Both runs produced the table above.
+SQL checks found all 18 documents with matching owners and content, nonempty
+summaries and 18 nonzero 384-dimensional chunks. Existing row hashes stayed
+unchanged. The utility bill ranked first for `address proof`.
+
+Both commands failed safely on a conflicting passport. The release script stopped
+at the real in-process seed against local Postgres before calling a stand-in for
+Vercel. No hosted writes. The [seed tests](../tests/unit/test_seed.py) cover
+ambiguity, malformed responses, transport failures and redirects. Evaluation
+continues to reject an existing client even when it has no documents.
+
+`make check`, `make test` and `make docker-test` passed with 545 unit tests on
+each platform. All 127 database tests and both local integration tests passed.
+Two Groq tests were skipped with no key configured. `make eval` passed 18/18
+with document recall@5 of 1.00, MRR of 0.97 and client top-1 accuracy of 1.00.
+
 ## TASK-021
 
 **2026-12-12 · Reviewer checks.** All eight [live checks](../tests/live/test_smoke.py)
