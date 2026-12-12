@@ -53,3 +53,18 @@ Six small tasks, one PR each, in this order: 035 → 036 → 037 → 038 → 039
 No new service or topology. D-006 (client tiers) is refined by TASK-038. The cursor decisions
 for search are superseded by TASK-039. The auth mechanism of ADR 0006 keeps its contract (an
 `X-API-Key` header, 401 problem+json, `/health` and docs open). Only its implementation changes.
+
+## Additions (2026-12-12)
+
+The requirements review and the search lab (5k clients, 20k documents, local branch
+`perf/search-experiments`) added tasks 041–048:
+- 041: client identifier matches always outrank documents (the NevisWealth example).
+- 042: degraded search when the embedding model is down.
+- 043: the brief's field shapes for `social_links`, `email` and `description`.
+- 044: a per-key rate limit and a document cap, both in Postgres (owner decision; Groq stays off on the hosted demo).
+- 045: search channels run concurrently.
+- 046: concept-map gaps, checked on held-out queries.
+- 047: faster ingest.
+- 048: submission docs.
+
+Order: 038 → … → 048.
