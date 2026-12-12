@@ -9,6 +9,8 @@ from pydantic import ValidationError
 from evals.golden import EvalError, GoldenQuery, load_eval_dataset
 from search_api.seed import DEFAULT_DATASET
 
+HELDOUT_DATASET = Path("evals/datasets/search_heldout.json")
+
 CLIENT = {"key": "jo", "first_name": "Jo", "last_name": "Doe", "email": "jo@example.com"}
 DOCUMENT = {"key": "bill", "client": "jo", "title": "Utility bill", "content": "Electricity."}
 
@@ -26,6 +28,17 @@ def test_the_committed_golden_dataset_loads():
     assert len(dataset.queries) == 18
     brief = next(query for query in dataset.queries if query.id == "brief-doc")
     assert brief.relevant == ["jd_utility", "mg_water", "mg_bank", "lo_lease"]
+
+
+def test_the_heldout_set_scores_new_queries_over_the_golden_seed():
+    # Held out from concept-map tuning (TASK-046): same documents, none of the golden queries.
+    golden = load_eval_dataset(DEFAULT_DATASET)
+    heldout = load_eval_dataset(HELDOUT_DATASET)
+
+    assert len(heldout.queries) >= 12
+    assert (heldout.clients, heldout.documents) == (golden.clients, golden.documents)
+    golden_texts = {query.q.casefold() for query in golden.queries}
+    assert not [query.q for query in heldout.queries if query.q.casefold() in golden_texts]
 
 
 @pytest.mark.parametrize(
