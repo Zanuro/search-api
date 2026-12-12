@@ -2,6 +2,16 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## 2026-12-12 — TASK-012 Hybrid search regression
+
+Run `make seed` on a fresh Compose stack and replay the nine [README examples](../README.md#examples).
+Both assignment examples rank first. A blank query returns a field error with status 422.
+All 18 queries in the [final evaluation](evals/2026-12-12-search-prd-002.md) retained their
+TASK-011 ranks. Warm HTTP p95 was 18.5 ms for 180 searches. [ADR 0001](adr/0001-hybrid-document-search.md)
+records the shipped fusion rules. No ranking or API changes.
+
+Repeat with `make check && make test && make test-db && make test-integration && make docker-test && make eval`.
+
 ## 2026-12-12 — TASK-011 Hybrid search with local embeddings
 
 New documents and their vectors commit together. For an existing Compose volume, run
