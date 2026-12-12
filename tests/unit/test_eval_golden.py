@@ -10,6 +10,7 @@ from evals.golden import EvalError, GoldenQuery, load_eval_dataset
 from search_api.seed import DEFAULT_DATASET
 
 HELDOUT_DATASET = Path("evals/datasets/search_heldout.json")
+MULTILINGUAL_DATASET = Path("evals/datasets/search_multilingual.json")
 
 CLIENT = {"key": "jo", "first_name": "Jo", "last_name": "Doe", "email": "jo@example.com"}
 DOCUMENT = {"key": "bill", "client": "jo", "title": "Utility bill", "content": "Electricity."}
@@ -39,6 +40,21 @@ def test_the_heldout_set_scores_new_queries_over_the_golden_seed():
     assert (heldout.clients, heldout.documents) == (golden.clients, golden.documents)
     golden_texts = {query.q.casefold() for query in golden.queries}
     assert not [query.q for query in heldout.queries if query.q.casefold() in golden_texts]
+
+
+def test_the_multilingual_set_asks_four_languages_over_the_golden_seed():
+    # TASK-049: non-English queries reach the English golden documents only through embeddings.
+    golden = load_eval_dataset(DEFAULT_DATASET)
+    multilingual = load_eval_dataset(MULTILINGUAL_DATASET)
+
+    assert multilingual.clients[: len(golden.clients)] == golden.clients
+    assert multilingual.documents[: len(golden.documents)] == golden.documents
+    assert len(multilingual.documents) - len(golden.documents) >= 4
+    for language in ("es", "fr", "de", "ro"):
+        queries = [q for q in multilingual.queries if q.id.startswith(f"{language}-")]
+        assert len(queries) >= 5, language
+        assert [q for q in queries if q.expect_empty], f"{language}: needs a negative query"
+        assert [q for q in queries if set(q.relevant) & {d.key for d in golden.documents}]
 
 
 @pytest.mark.parametrize(

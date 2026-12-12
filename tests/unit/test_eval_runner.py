@@ -8,7 +8,7 @@ import httpx
 import pytest
 
 from evals.golden import EvalError, load_eval_dataset
-from evals.runner import run_eval
+from evals.runner import run_eval, score_queries, seed_fixtures
 from search_api.config import Settings
 from search_api.factory import build_app
 from search_api.seed import DEFAULT_DATASET
@@ -42,6 +42,18 @@ async def test_a_database_that_already_holds_the_golden_clients_is_refused(api):
 
     with pytest.raises(EvalError, match="not empty"):
         await run_eval(api, DATASET)
+
+
+async def test_one_seed_can_be_scored_repeatedly(api):
+    # The embedding benchmark seeds once per database and scores every semantic floor over it.
+    keys = await seed_fixtures(api, DATASET)
+
+    first = await score_queries(api, DATASET, keys)
+    again = await score_queries(api, DATASET, keys)
+
+    assert len(keys) == len(DATASET.clients) + len(DATASET.documents)
+    assert first == again
+    assert [result.id for result in first] == [query.id for query in DATASET.queries]
 
 
 def _api_failing_search(search: httpx.Response | Exception) -> httpx.AsyncClient:

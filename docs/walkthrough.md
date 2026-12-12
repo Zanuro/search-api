@@ -677,6 +677,9 @@ clients and 5,000 extra documents measured `address proof` at 30.5 ms p95
 
 Beyond ranking (optional, not gates):
 
+- **Embedding model benchmark** (TASK-049, D-073): `make eval-embeddings` runs 21 model
+  configurations through the same pipeline on golden, held-out and multilingual sets. It keeps
+  bge-small for English (`docs/evals/2026-12-12-embeddings.md`, panel question 31).
 - **Scorer audit** (TASK-026): deliberately broken inputs to prove the metrics catch errors
   (`docs/evals/2026-12-12-scorers.md`).
 - **Held-out summary benchmark** (TASK-027): 96 Groq calls, 12 new fictional documents, two
@@ -998,12 +1001,33 @@ verified (`docs/development-history.md`).
 
 **29. Multilingual clients?**
 Out of scope; English FTS and an English model (D-021). Path: `simple` FTS config plus a
-multilingual embedding model; accents are already folded for names.
+multilingual embedding model; accents are already folded for names. The benchmark (question 31)
+measured the model half: today Spanish, French, German and Romanian queries reach the English
+documents with MRR 0.32; int8 `multilingual-e5-small` gets 0.63 in the same 384 column.
 
 **30. Why are delete endpoints there if the brief did not ask for them?**
 The shared demo needed a way to clean up sample data, and permanent delete with cascade is simpler
 and safer than a soft delete that every search channel must filter (D-052).
 
+
+**31. Is bge-small really the best embedding model? Did you compare multilingual ones?**
+Measured, not assumed (TASK-049, D-073, [report](evals/2026-12-12-embeddings.md)).
+`make eval-embeddings` ran 21 configurations of 19 open models (fastembed's list up to base size, plus
+four multilingual ones) through the real pipeline, each on fresh databases with its own vector
+size, its documented prefixes and its own floor swept on the golden set. Held-out and a new
+multilingual set (es/fr/de/ro queries over the golden documents) were never tuned on.
+- **Keep bge-small for English.** 18/18 golden, held-out MRR 0.84, 67 MB, 2.5 ms per query. No
+  English model that fits Vercel beat it by the two-query bar. `gte-base` gains 0.10 held-out MRR
+  but does not fit the 500 MB bundle and lets 3 multilingual negatives through. Bigger is not
+  better here, because the concept map and FTS do most of the work and the vectors only add
+  agreement (D-036).
+- **If multilingual becomes a requirement:** int8 `multilingual-e5-small` (custom-registered,
+  334 MB bundle, still 384 dimensions, floor ~0.80) doubles multilingual MRR (0.32 → 0.63) and
+  holds golden 18/18. The costs: a one-point floor, `vineyard` losing client top-1, and the
+  English-only FTS still needing a `simple` configuration. `multilingual-e5-large` is best (0.66)
+  but 2.25 GB, too big for Vercel.
+- Same numbers at the production floor 0.67 show why the floor is per model: most other models
+  lose a golden query or let `quantum chromodynamics` through at 0.67.
 ---
 
 ## 11. Limitations and roadmap

@@ -2,6 +2,27 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-049
+
+**2026-12-12 · Embedding model benchmark: keep bge-small; int8 multilingual-e5-small if
+multilingual becomes a requirement.** `make eval-embeddings` (opt-in, not in CI) plans candidates
+from fastembed 0.9.1's `list_supported_models()` and lists every model it does not run with the
+reason. It downloads weights to `~/.cache/fastembed` and runs each model in its own worker
+process. Each worker uses one fresh database per dataset, migrated in memory with the model's
+`vector(N)`, and sends the seed and every query through the production pipeline with the model's
+own prefixes. It sweeps the semantic floor 0.30-0.90 on golden only (D-074). New fictional
+multilingual set `evals/datasets/search_multilingual.json`: 32 queries in es/fr/de/ro/en, six
+non-English documents and one negative per language. The search lab's adversarial set is not committed, so it is not part of the run. [Report](evals/2026-12-12-embeddings.md),
+21 runs, about 3 minutes with weights cached. Baseline: golden 18/18, held-out MRR 0.84,
+multilingual MRR 0.32, 266 MB Vercel bundle. No English candidate that fits Vercel beats it by
+two held-out queries without new false positives, so production is unchanged (D-073). The int8
+`multilingual-e5-small` (custom registration, 384 dimensions, 334 MB bundle) reaches
+multilingual MRR 0.63 and held-out 0.94 at floor 0.80. Its migration sketch is in the report.
+`evals/runner.py` now exposes `seed_fixtures` and `score_queries`, so one seed can be scored at
+many floors. Production code, migrations and settings are untouched.
+Verify: `make eval-embeddings EMBED_MODELS="BAAI/bge-small-en-v1.5 (production),Xenova/multilingual-e5-small"
+EVAL_OUT_DIR=/tmp/emb`, then read `/tmp/emb/<date>-embeddings.md`.
+
 ## TASK-044
 
 **2026-12-12 · Per-key rate limits in Postgres and a document cap.** With keys configured, each

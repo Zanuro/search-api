@@ -4,9 +4,9 @@
 ../.prds/006-audit-fixes.md
 
 ## Status
-- [x] Todo
+- [ ] Todo
 - [ ] In Progress
-- [ ] Done
+- [x] Done
 
 ## What to build
 Owner request 2026-12-12: check whether `BAAI/bge-small-en-v1.5` (384 dimensions, D-004/D-041) is the right
@@ -53,22 +53,22 @@ sketch for a switch (new column or table, re-embed job, dimension, HNSW rebuild,
 cost on Vercel and Neon.
 
 ## Acceptance criteria
-- [ ] `make eval-embeddings` (opt-in, not in CI) runs every available candidate on a fresh eval database and writes `docs/evals/<date>-embeddings.md` plus `.json`; unavailable models are listed as skipped with the reason
-- [ ] The multilingual query set is committed (fictional data only) with expected document IDs
-- [ ] The report has the metrics table, a per-model floor sweep, latency, size, memory, licence and fits-Vercel columns, and a recommendation with a migration sketch
-- [ ] Pure parts (metric aggregation, floor sweep, report rendering) are unit-tested in `make test`; model downloads never run in the unit lane
-- [ ] A D-NNN entry records the outcome (keep or switch) with the numbers, superseding D-004/D-041 only if switching is chosen
-- [ ] Touched files pass the conformance checklist (`.agents/skills/python-design-patterns/SKILL.md` § Conformance checklist), or deferrals are logged to `.agents/refactor-backlog.md`
-- [ ] Docs updated: `docs/development-history.md` entry; `docs/development.md` explains how to run the benchmark; `docs/walkthrough.md` gains the model-choice answer for panel questions
-- [ ] `make check && make test` green locally **and** `make docker-test` green
-- [ ] Diff conforms to `.agents/docs/review.md`
+- [x] `make eval-embeddings` (opt-in, not in CI) runs every available candidate on a fresh eval database and writes `docs/evals/<date>-embeddings.md` plus `.json`; unavailable models are listed as skipped with the reason
+- [x] The multilingual query set is committed (fictional data only) with expected document IDs
+- [x] The report has the metrics table, a per-model floor sweep, latency, size, memory, licence and fits-Vercel columns, and a recommendation with a migration sketch
+- [x] Pure parts (metric aggregation, floor sweep, report rendering) are unit-tested in `make test`; model downloads never run in the unit lane
+- [x] A D-NNN entry records the outcome (keep or switch) with the numbers, superseding D-004/D-041 only if switching is chosen
+- [x] Touched files pass the conformance checklist (`.agents/skills/python-design-patterns/SKILL.md` § Conformance checklist), or deferrals are logged to `.agents/refactor-backlog.md`
+- [x] Docs updated: `docs/development-history.md` entry; `docs/development.md` explains how to run the benchmark; `docs/walkthrough.md` gains the model-choice answer for panel questions
+- [x] `make check && make test` green locally **and** `make docker-test` green
+- [x] Diff conforms to `.agents/docs/review.md`
 
 ## Testing approach
 - Red → green → refactor (`/tdd`) for the harness code. The benchmark run itself is the runtime verification: record the command and the headline numbers in the `Verified:` block.
 - Follow `.agents/docs/task-verification-playbook.md`.
 
 ## Blocked by
-- [ ] TASK-047
+- [ ] TASK-047 (the owner asked for this to run in parallel; it touches no production code)
 
 ## User stories addressed
 - User stories #6 (matching is measured where it runs)

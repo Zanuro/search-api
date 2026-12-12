@@ -114,6 +114,7 @@ make eval           # golden metrics without Groq, even if a key is configured
 make eval EVAL_WITH_TAGS=1  # opt in to sending all 18 fictional documents to Groq
 make eval-holdout   # 96 Groq calls on fictional inputs, consumes quota
 make eval-scorers   # check six extractive summaries locally, no judge or database
+make eval-embeddings # opt-in embedding model comparison (downloads models, see below)
 make eval-judge     # opt in to Opus judging of fictional search and summary cases
 make docker-test    # check + unit tests in a clean container
 make test-playground # Playwright desktop and mobile checks on disposable data
@@ -142,6 +143,40 @@ queries and generated examples to Claude in two calls. Search always runs withou
 `make eval-judge EVAL_GROQ=1 EVAL_LABEL=groq` also sends six fictional document bodies
 to Groq for summaries and tags using `SEARCH_API_GROQ_API_KEY`. These calls consume quota.
 Compare labelled JSON reports under `build/judge/` or set `EVAL_OUT_DIR`.
+
+### Embedding model benchmark (opt-in)
+
+`make eval-embeddings` answers "is `BAAI/bge-small-en-v1.5` still the right model?" (TASK-049,
+D-073). It is not part of CI and downloads several gigabytes of model weights on the first run.
+
+```bash
+make eval-embeddings                                 # every planned candidate
+make eval-embeddings EMBED_MODELS="BAAI/bge-small-en-v1.5 (production),thenlper/gte-base"
+make eval-embeddings EVAL_OUT_DIR=/tmp/emb           # keep the report out of docs/evals
+```
+
+The target starts the throwaway `evaldb` (port `EVAL_DB_PORT`, default 55434) and removes it
+afterwards. For each candidate it downloads the weights into `FASTEMBED_CACHE_PATH`, default
+`~/.cache/fastembed`, outside the repository. Model files are never committed. Each model then
+runs in its own worker process, so peak RSS and cold load belong to that model alone. The worker
+loads offline (`local_files_only`), creates one database per dataset, applies the migrations in
+memory with the model's own `vector(N)` column, ingests the seed through the API and sends every
+query through `GET /search`. Production migrations and settings are not changed. It sweeps the
+semantic floor from 0.30 to 0.90 and picks each model's floor on the golden set only. The
+held-out (`search_heldout.json`) and multilingual (`search_multilingual.json`: Spanish,
+French, German and Romanian queries plus six non-English documents) sets are reported at that
+floor and at the production 0.67. The report goes to `docs/evals/<date>-embeddings.md` and
+`.json`.
+
+Candidates come from fastembed's `TextEmbedding.list_supported_models()` for the pinned version
+(`evals/embeddings/candidates.py`). Each one runs with the query and passage prefixes from its
+model card. Every other model in that list appears under "Skipped" with a reason.
+`test_embedding_candidates.py` fails when a fastembed upgrade lists a model that has not been
+classified. `multilingual-e5-small` is missing from fastembed 0.9.1's list, so the benchmark
+registers it with `add_custom_model`. A switch to it in production would need the same
+registration. With the weights cached, the 21-model run took under 3 minutes on a 12-core Mac; the first run downloads about 7 GB. The unit tests
+cover planning, the schema override, the adapters, scoring, the floor sweep and report
+rendering with fake models and never download anything.
 
 The eval tooling is the top-level [`evals`](../evals/) package, beside `evals/datasets/`:
 `__main__.py` (`make eval`), `benchmark.py` (`make eval-scorers`), `holdout.py`
