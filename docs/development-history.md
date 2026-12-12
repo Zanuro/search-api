@@ -2,6 +2,26 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-051
+
+**2026-12-12 · A richer playground sample generator (owner request).** The **Sample generator**
+now combines pools of fictional names, occupations, goals, cities and amounts instead of four fixed
+personas, and draws one to five documents (random by default) from 21 KYC kinds the concept map
+understands: bills, bank and council tax statements and tenancy agreements (proof of address),
+passport, driving licence and national ID card (identity), payslips, salary slips, contracts and
+tax returns (income), inheritance, property sale, RSU, share sale and pension papers (source of
+wealth), and investment and KYC questionnaires (risk profile). Each body names its kind and its
+purpose. Emails use one of 16 invented company domains across six TLDs, or gmail, outlook or
+proton, and keep a random tag; **Same company as last sample** reuses the last firm, so a
+domain search returns several clients. A count control, **Add another** and **Re-roll documents**
+change the documents before saving, and the hint names the writes (1 + N of 30 an hour). After
+saving, the search box holds the domain word (or a purpose) and the results list the sample's
+searches. The generator is a pure ES module (`web/assets/sample.js`, seeded mulberry32); `app.js`
+loads as a module under the same CSP (D-081, D-082). `make test-playground` checks 300 seeds,
+saves samples covering every kind on the disposable stack and finds each by its purpose and each
+company client by its domain word, then drives the new controls on desktop and at 390 px. The
+`sample-data` demo video was re-recorded with a three-document sample and a domain search.
+
 ## TASK-050
 
 **2026-12-12 · Extended evals, an Opus 5.5 judgement and English-only language guidance.** A new

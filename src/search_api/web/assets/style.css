@@ -134,3 +134,10 @@ pre {white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;max-height:55vh;ov
   #activity {font-size:11px}
 }
 @media (max-width:390px){.docs svg,#access svg {display:none}}
+.fileline .grow small {margin-top:0}
+.controls {display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin-top:12px}
+.count,.check {display:flex;align-items:center;gap:8px;font-size:13px;font-weight:550}
+.count select {border:1px solid #d5dce9;border-radius:8px;padding:5px 8px;background:white;font-size:13px}
+.check {margin-top:10px;font-weight:450;color:var(--sub)}
+.check input {width:16px;height:16px;margin:0;accent-color:var(--blue)}
+button.link:disabled {color:var(--sub);cursor:not-allowed;text-decoration:none}

@@ -1607,3 +1607,76 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   (identical in all three runs).
 - Revisit if: the judge needs to see more sets often (then a skip-summaries flag pays off), or the
   datasets change often enough that updating digests becomes friction.
+
+### D-081 The playground's sample generator combines fictional pools, KYC document kinds and invented company domains
+
+- Date: 2026-12-12 · Status: accepted · Source: owner request (TASK-051) · Refines: the
+  playground generator of TASK-031 (four fixed personas, two documents, `@example.org`)
+- Decision: [`sample.js`](../src/search_api/web/assets/sample.js) draws each sample from pools
+  instead of fixed rows: 40 first and 40 last names (a few with accents, folded to ASCII in the
+  email), 22 occupations and 16 goals for the description, 22 cities with their currency, and
+  amounts in ranges per document. It draws one to five documents (random by default) from 21
+  kinds grouped by the purposes `search/concept_map.py` understands: proof of address (utility,
+  electricity, gas and water bills, bank statement, council tax bill, tenancy agreement),
+  identity (passport, driving licence, national ID card), income (payslip, salary slip,
+  employment contract, tax return), source of wealth (inheritance certificate, property sale
+  agreement, RSU grant letter, share sale confirmation, pension statement) and risk profile
+  (investment and KYC questionnaires). Each body names its kind and its purpose (`... Proof of
+  income.`), so both a precise query and a purpose query find it. Emails are
+  `first.last.<tag>@domain` or `flast.<tag>@domain`, where `<tag>` is 8 random hex characters
+  from `crypto.randomUUID()`, so two samples never collide. The domain is one of 16 invented
+  firms across `.com`, `.co.uk`, `.de`, `.es`, `.ch` and `.io` (`harbourlight-capital.com`,
+  `alder-and-finch.co.uk`, ...) or, one sample in four, gmail.com, outlook.com or proton.me.
+  The person's employer is that firm, so payslips and contracts name it. **Same company as last
+  sample** reuses the last saved firm, so a domain search returns several clients. Half the
+  samples get a free-text social link (`linkedin.com/in/<handle>`, sometimes an `@handle`;
+  D-068), shown as plain text. A count control, **Add another** and **Re-roll documents** change
+  the documents before saving (at most 5), and the hint names the writes: 1 + N of the 30 a key
+  may make each hour (D-069), so a sample uses at most 6. After saving, the search box holds
+  the firm's domain label (`harbourlight-capital`), or for a personal email the first document's
+  purpose query, and the results list this sample's searches.
+- Why: reviewers could not try domain search, varied KYC documents or clients with many
+  documents with the old generator. The firm label is the email's first word after the `@`, so
+  it starts a word under D-061 and scores 0.8; it is never the top-level domain, which D-061
+  excludes. Compound names (place-like word plus a trade word) are unlikely to belong to a real
+  company: on 2026-12-12 all 16 domains answered `NXDOMAIN` in DNS while gmail.com, proton.me
+  and bbc.co.uk resolved. No email is ever sent, so a future collision would only be cosmetic.
+  Bodies name the purpose words because the concept map expands purposes to evidence only
+  (D-005), and a reviewer types either. The tag stays random rather than seeded so two tabs
+  that happen to share a seed still never collide.
+- Alternatives: (1) More fixed personas: still a short list, and no free combinations of
+  documents. (2) Reserved domains (`.example`, `.test`; RFC 2606): guaranteed unused, but every
+  domain would end in the same reserved TLD, unlike real advisor data, and the TLD variety the
+  owner asked for would be lost. (3) Real company names: realistic, but they would put real
+  brands in a shared demo. (4) Query the workspace for domains already in use: real reuse, but
+  extra reads per preview under a 60-a-minute budget; the explicit checkbox is cheaper and
+  predictable.
+- Revisit if: one of the invented domains is registered by a real business (swap it), the
+  concept map drops a purpose the generator uses (the browser check would fail), or the write
+  budget changes (the hint's 30 is a constant in `app.js`).
+
+### D-082 The generator is a pure ES module tested in Playwright with fixed seeds; no node toolchain
+
+- Date: 2026-12-12 · Status: accepted · Source: rec (TASK-051)
+- Decision: the generator moved out of `app.js` into `src/search_api/web/assets/sample.js`, an
+  ES module served from the same `/playground/` folder. It takes a `random` function and has no
+  DOM, network, clock or crypto. `seeded(seed)` (mulberry32) gives a reproducible sequence;
+  `app.js` seeds it once from `crypto.getRandomValues` and now loads as `type="module"`, which
+  the existing CSP (`default-src 'self'`) already allows. `make test-playground`
+  (`scripts/playground.py`) imports the module in the page and checks 300 seeds (determinism,
+  variety, every document kind and purpose, counts 1–5 and the clamp, no `example.org`, the
+  write count), then saves samples covering every kind on the disposable stack and checks that
+  search finds each document by its purpose and each firm client by its domain word, and drives
+  the UI (count, add, re-roll, hint, prefilled search, same company, mobile width). Unit tests
+  check that the module is served, that the page loads it as a module, and that neither script
+  uses `innerHTML`-style sinks or `example.org`.
+- Why: the repository already runs Chromium through `uv run --with playwright` against a
+  disposable stack, so the browser is the JavaScript runtime it has. Testing in Chromium also
+  tests the module exactly as served, and the findability check needs the real search anyway.
+- Alternatives: (1) Node with a test runner (`node --test`, vitest): fast and familiar, but a
+  second toolchain, a `package.json` and a CI step for one 200-line file. (2) Port the generator
+  to Python and serve the samples from an endpoint: testable in pytest, but it adds an API route
+  that is not part of the brief's contract. (3) Keep it inside `app.js` and test only through
+  the UI: randomness would make the checks flaky or blind to variety.
+- Revisit if: the playground grows more client-side logic (then a node test lane pays for
+  itself), or the browser checks join CI.

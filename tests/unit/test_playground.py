@@ -37,3 +37,26 @@ async def test_playground_matches_the_api_name(api):
     response = await api.get("/")
     assert "<title>Nevis Search API" in response.text
     assert "</svg>Nevis</strong>" in response.text
+
+
+async def test_sample_generator_is_a_module_served_with_the_page(api):
+    """The generator lives in its own same-origin ES module (TASK-051), so the browser checks can
+    import it with a fixed seed; the page loads the app as a module that imports it."""
+    page = (await api.get("/")).text
+    assert '<script type="module" src="/playground/app.js"></script>' in page
+    module = await api.get("/playground/sample.js")
+    assert module.status_code == 200
+    assert "javascript" in module.headers["content-type"]
+    assert "export function createSample(" in module.text
+    assert 'from "./sample.js"' in (await api.get("/playground/app.js")).text
+
+
+async def test_playground_scripts_insert_data_as_text_and_use_no_example_org(api):
+    """Data reaches the DOM only through text APIs (CSP and D-068: links are never rendered as
+    markup), and generated emails use fictional firm or personal domains, not example.org."""
+    for asset in ["app.js", "sample.js"]:
+        source = (await api.get("/playground/" + asset)).text
+        assert source, asset
+        for sink in ["innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("]:
+            assert sink not in source, (asset, sink)
+        assert "example.org" not in source, asset

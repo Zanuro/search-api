@@ -18,17 +18,38 @@ and enter the private reviewer key. Choose an example or type a query and
 filter by result type. Select a match to read the full record. **View JSON**
 shows the last response, including its status and next cursor.
 
-**Shuffle** changes a local preview. **Create sample** saves the client and
-two documents in the shared workspace. If an upload fails, inspect the saved
-client before retrying. **New client** and **Add document** let you supply
-fictional details manually. When finished, delete only your own temporary
-client and confirm the cascade. Disconnect to clear the page and key.
+The **Sample generator** previews a fictional client locally: a random name,
+occupation and goal, an email on an invented company domain (such as
+`harbourlight-capital.com` or `alder-and-finch.co.uk`) or on gmail, outlook or
+proton, sometimes a social link, and one to five KYC documents (bills, bank
+statements, passports, payslips, tax returns, inheritance and sale papers,
+questionnaires). **Shuffle** draws a new client. **Documents** sets the count,
+**Add another** adds one, and **Re-roll documents** draws new ones. The hint
+says how many writes the sample uses: one for the client and one per
+document, out of the 30 a key may make each hour. After a first sample,
+**Same company as last sample** keeps its company domain, so a domain search
+returns several clients. **Create sample** saves the client and its documents
+in the shared workspace, then fills the search box with the company's domain
+word (or a purpose such as `proof of income` for a personal email) and lists
+this sample's searches. If an upload fails, inspect the saved client before
+retrying. **New client** and **Add document** let you supply fictional details
+manually. When finished, delete only your own temporary client and confirm the
+cascade. Disconnect to clear the page and key.
+
+To try domain search, create a sample, then search its domain word, for example
+`harbourlight-capital`. To try purposes, search `address proof`, `proof of
+identity`, `proof of income`, `source of wealth` or `risk profile`. Every
+generated document names its purpose and its kind, so each of these finds it.
 
 For an isolated browser check, run `make test-playground`. It installs
 Playwright Chromium through uv, creates a disposable Docker stack and runs
 desktop and mobile layout checks. It also blocks third-party requests while
 opening Swagger UI, checks all nine operations, opens the authorization dialog
-and executes the health request. No hosted credentials are used.
+and executes the health request. It imports the sample generator with fixed
+seeds (variety, one to five documents, no `example.org`, the write count), then
+saves samples covering every document kind and checks that search finds each by
+its purpose and each company client by its domain word. No hosted credentials
+are used.
 
 For the API reference start at [Swagger on Vercel](https://nevis-search-api.vercel.app/docs).
 Authorize with the private reviewer key. Only enter fictional data. Anyone

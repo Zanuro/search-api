@@ -1,4 +1,5 @@
-"use strict";
+import {MAX_DOCUMENTS, createSample, rerollDocuments, resizeDocuments, searches, seeded, writes}
+  from "./sample.js";
 
 const $ = id => document.getElementById(id);
 const locked = document.documentElement.dataset.auth === "true";
@@ -165,20 +166,23 @@ fetch("/health",{cache:"no-store",signal:AbortSignal.timeout(15000)})
   .then(r => { if (!r.ok) throw Error(); $("health").textContent="API online"; $("health").className="up"; })
   .catch(() => { $("health").textContent="API unavailable"; });
 
-function examples() {
-  const list = [
-    ["NevisWealth", "Find a client by email domain", "mail"],
-    ["address proof", "Find a utility bill by its purpose", "file"],
-    ["maria garcia", "Match a name without accents", "user"],
-    ["employee shares vesting", "Search by meaning across documents", "sparkle"],
-    ["vineyard", "Look inside client descriptions", "text"]
-  ];
-  results.replaceChildren(heading("Example searches"),
-    ...list.map(([q, description, symbol]) => row(q, description, symbol, () => {
+const EXAMPLES = [
+  {q:"NevisWealth", description:"Find a client by email domain", symbol:"mail"},
+  {q:"address proof", description:"Find a utility bill by its purpose", symbol:"file"},
+  {q:"maria garcia", description:"Match a name without accents", symbol:"user"},
+  {q:"employee shares vesting", description:"Search by meaning across documents", symbol:"sparkle"},
+  {q:"vineyard", description:"Look inside client descriptions", symbol:"text"}
+];
+function suggest(title, list, back) {
+  results.replaceChildren(heading(title, back ? button("Examples",examples,"link","back") : ""),
+    ...list.map(({q, description, symbol}) => row(q, description, symbol, () => {
       $("query").value = q;
       $("type").value = "";
       submitQuery();
     })));
+}
+function examples() {
+  suggest("Example searches", EXAMPLES);
 }
 function navigation(container, pages, cursor, load) {
   if (!pages.length && !cursor) return;
@@ -243,41 +247,69 @@ async function openDocument(id) {
 }
 examples();
 
-const samples = [
-  ["Lena", "Bennett", "Illustrator saving for a first home.", "Electricity bill", "Payslip"],
-  ["Nico", "Santos", "Architect planning to retire in Lisbon.", "Water bill", "Pension statement"],
-  ["Maya", "Chen", "Founder preparing an investment review.", "Bank statement", "Share grant"],
-  ["Oliver", "Brooks", "Consultant moving to a new address.", "Tenancy agreement", "Salary slip"]
-];
-const pick = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
-let sampleIndex = pick(samples.length);
-function generator() {
-  const [first_name,last_name,description,proof,income] = samples[sampleIndex];
-  const name = first_name + " " + last_name;
-  const tag = crypto.randomUUID().slice(0,8);
-  const email = (first_name+"."+last_name+"."+tag+"@example.org").toLowerCase();
-  const client = {first_name,last_name,description,email};
-  const docs = [
-    {title:proof,content:proof+" for "+name+" at "+(1+pick(90))+" Cedar Road. March 2026. Fictional record "+tag+"."},
-    {title:income,content:income+" for "+name+". April 2026. Recorded amount EUR "+(1200+pick(3500))+". Fictional record "+tag+"."}
-  ];
-  const shuffle = button("Shuffle", () => {
-    sampleIndex = (sampleIndex + 1 + pick(samples.length-1)) % samples.length;
-    generator();
-  },"link","refresh");
-  detail.replaceChildren(heading("Sample generator",shuffle),
-    el("p","caption","Preview a fictional client and two documents."),
-    identity(client), ...docs.map(d=>el("div","fileline",icon("file"),d.title)),
-    button("Create sample",()=>authorized(()=>createSample(client,docs)),"primary wide","sparkle"),
-    el("small","hint","Saves these records in the shared workspace."));
+// The generator itself is pure (sample.js); this tab only supplies randomness and renders it.
+const random = seeded(crypto.getRandomValues(new Uint32Array(1))[0]);
+const documentsLabel = n => n + (n === 1 ? " document" : " documents");
+let preview, lastFirm = null, sameCompany = false, chosenCount = "";
+function shuffle() {
+  preview = createSample(random, {documents: chosenCount ? Number(chosenCount) : undefined,
+    firm: sameCompany && lastFirm ? lastFirm : undefined, tag: crypto.randomUUID().slice(0,8)});
 }
-async function createSample(client, docs) {
+function update(change) {
+  return () => { change(); generator(); };
+}
+function control(label, input) {
+  input.id = "sample-" + input.name;
+  const caption = el("label", "", label);
+  caption.htmlFor = input.id;
+  return input.type === "checkbox" ? el("div", "check", input, caption) : el("div", "count", caption, input);
+}
+function generator() {
+  const {client, documents} = preview;
+  const count = document.createElement("select");
+  count.name = "count";
+  count.append(new Option("Random", ""), ...[1,2,3,4,5].map(n => new Option(String(n))));
+  count.value = chosenCount;
+  count.onchange = update(() => {
+    chosenCount = count.value;
+    preview = resizeDocuments(random, preview, chosenCount ? Number(chosenCount) : undefined);
+  });
+  const add = button("Add another", update(() => {
+    chosenCount = String(documents.length + 1);
+    preview = resizeDocuments(random, preview, documents.length + 1);
+  }), "link", "plus");
+  add.disabled = documents.length >= MAX_DOCUMENTS;
+  const reroll = button("Re-roll documents", update(() => {
+    preview = rerollDocuments(random, preview, documents.length);
+  }), "link", "refresh");
+  const same = document.createElement("input");
+  same.type = "checkbox";
+  same.name = "same";
+  same.checked = sameCompany;
+  same.onchange = update(() => { sameCompany = same.checked; shuffle(); });
+  const company = control("Same company as last sample", same);
+  company.hidden = !lastFirm;
+  detail.replaceChildren(heading("Sample generator", button("Shuffle", update(shuffle), "link", "refresh")),
+    el("p","caption","Preview a fictional client and " + documentsLabel(documents.length) + "."),
+    identity(client), el("p", "copy", client.description));
+  if (client.social_links.length) detail.append(el("p", "caption", client.social_links.join(" · ")));
+  detail.append(...documents.map(d => el("div", "fileline", icon("file"),
+      el("span", "grow", el("strong", "", d.title), el("small", "", d.purpose)))),
+    el("div", "controls", control("Documents", count), add, reroll), company,
+    button("Create sample",()=>authorized(()=>saveSample(preview)),"primary wide","sparkle"),
+    el("small","hint","Uses " + writes(preview) + " writes: 1 client + " + documentsLabel(documents.length) +
+      ". Each key may make 30 writes an hour in the shared workspace."));
+}
+async function saveSample(sample) {
+  const {client, documents} = sample;
   const {value:c} = await request("/clients","POST",client);
   const path = "/clients/" + encodeURIComponent(c.id);
+  if (sample.firm) lastFirm = sample.firm;
+  shuffle();
   let count = 0;
   try {
-    for (const doc of docs) {
-      await request(path + "/documents", "POST",doc);
+    for (const {title, content} of documents) {
+      await request(path + "/documents", "POST", {title, content});
       count++;
     }
   } catch (error) {
@@ -286,11 +318,11 @@ async function createSample(client, docs) {
     finally { notice("Client saved. Confirmed " + count + " uploads. Check " + c.email + " before retrying. " + error.message,true); }
     return;
   }
-  generator();
-  examples();
-  $("query").value = client.email;
+  const found = searches(sample);
+  suggest("Try this sample", found.map(f => ({...f, symbol: f.purpose ? "file" : "mail"})), true);
+  $("query").value = found[0].q;
   $("type").value = "";
-  notice("Created " + fullName(client) + " and two documents.");
+  notice("Created " + fullName(client) + " and " + documentsLabel(count) + ". Search “" + found[0].q + "” to find them.");
   await openClient(c.id);
 }
 function remove(record, client) {
@@ -308,6 +340,7 @@ function remove(record, client) {
       if (!client) await openClient(record.client_id);
     },true);
 }
+shuffle();
 generator();
 
 $("new").onclick = () => authorized(() => {

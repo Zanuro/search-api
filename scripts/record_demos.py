@@ -118,29 +118,35 @@ def find_evidence(page: Page) -> None:
 
 def generate(page: Page) -> None:
     login(page)
-    note(page, "PREVIEW", "Shuffle creates new fictional details locally.")
+    note(page, "PREVIEW", "Shuffle draws a fictional client, company and KYC documents locally.")
     identity = page.locator(".identity small")
     first = identity.inner_text()
     click(page.get_by_role("button", name="Shuffle"))
+    while identity.inner_text().split("@")[1] in {"gmail.com", "outlook.com", "proton.me"}:
+        page.get_by_role("button", name="Shuffle").click()  # a company domain to search for
+    assert identity.inner_text() != first
+    page.get_by_label("Documents", exact=True).select_option("3")
+    expect(page.locator("#detail .fileline")).to_have_count(3)
+    note(page, "3 DOCUMENTS", "Choose one to five documents; the hint counts the writes.", 2000)
     email = identity.inner_text()
-    assert email != first
-    note(page, "POST /clients", "Save one client and two documents to the test database.", 1700)
+    note(page, "POST /clients", "Save one client and three documents to the test database.", 1700)
     click(page.get_by_role("button", name="Create sample"))
-    expect(page.locator("#detail .row")).to_have_count(2)
+    expect(page.locator("#detail .row")).to_have_count(3)
     expect(identity).to_have_text(email)
-    note(page, "201 · CREATED", "Both documents are indexed. Search for the new client.", 2100)
+    note(page, "201 · CREATED", "The search box now holds the company's domain word.", 2100)
     click(page.locator("#search button"))
     expect(page.locator("#results")).to_contain_text(email)
-    note(page, "GET /search", "The new client appears immediately.", 1600)
+    note(page, "GET /search", "Searching the domain finds the new client immediately.", 1800)
     click(page.locator("#detail .row").first)
     expect(page.locator(".content")).to_be_visible()
-    note(
-        page, "GET /documents/{id}", "Read the generated document, then return to the client.", 1900
-    )
+    note(page, "GET /documents/{id}", "Each document names what it is and what it proves.", 2100)
     click(page.get_by_text("View client", exact=True))
     click(page.locator("#detail .remove"))
     note(
-        page, "DELETE /clients/{id}", "Confirm removal of this sample and its two documents.", 2000
+        page,
+        "DELETE /clients/{id}",
+        "Confirm removal of this sample and its three documents.",
+        2000,
     )
     click(page.locator("#save"))
     expect(page.locator("#activity")).to_contain_text("204")
@@ -253,7 +259,7 @@ def record(browser: Browser, name: str, journey: Callable[[Page], None], folder:
             uploads = [
                 p for m, p, s in responses if m == "POST" and p.endswith("/documents") and s == 201
             ]
-            assert len(uploads) == (2 if name == "sample-data" else 1)
+            assert len(uploads) == (3 if name == "sample-data" else 1)
             assert ("DELETE", uploads[0].removesuffix("/documents"), 204) in responses
         if name == "error-recovery":
             assert ("GET", "/search", 401) in responses
