@@ -1,0 +1,563 @@
+{
+  "version": 1,
+  "clients": [
+    {
+      "key": "ines",
+      "first_name": "Inés",
+      "last_name": "Vega",
+      "email": "ines.vega@cobaltquay.example.org",
+      "description": "Runs a ceramics studio in Granada and is saving for a second kiln."
+    },
+    {
+      "key": "tomas",
+      "first_name": "Tomás",
+      "last_name": "Vega",
+      "email": "t.vega@orchardrail.example.org",
+      "description": "Retired railway engineer who collects mechanical clocks."
+    },
+    {
+      "key": "cara",
+      "first_name": "Cara",
+      "last_name": "Bell",
+      "email": "cara@bellcartography.example.org",
+      "description": "Freelance cartographer interested in marine conservation."
+    },
+    {
+      "key": "leo",
+      "first_name": "Leo",
+      "last_name": "Park",
+      "email": "leo.park@brassfinch.example.org",
+      "description": "Founded a robotics company and intends to sell his stake."
+    },
+    {
+      "key": "asha",
+      "first_name": "Asha",
+      "last_name": "Patel",
+      "email": "asha.patel@cobaltquay.example.org",
+      "description": "Pediatric surgeon based in Bristol. Saving for school fees."
+    },
+    {
+      "key": "nina",
+      "first_name": "Nina",
+      "last_name": "Roux",
+      "email": "nina@lanternbooks.example.org",
+      "description": "Translates detective novels from French."
+    },
+    {
+      "key": "omar",
+      "first_name": "Omar",
+      "last_name": "Haddad",
+      "email": "oh@sunlitgrove.example.org",
+      "description": "Manages a cooperative of olive growers."
+    },
+    {
+      "key": "kim",
+      "first_name": "Kim",
+      "last_name": "Sato",
+      "email": "kim.sato@cedarloom.example.org",
+      "description": "Researcher working on coastal flooding models."
+    },
+    {
+      "key": "dan",
+      "first_name": "Daniel",
+      "last_name": "Li",
+      "email": "dl@silvertram.example.org",
+      "description": "Touring jazz pianist. Building an emergency fund."
+    },
+    {
+      "key": "ruth",
+      "first_name": "Ruth",
+      "last_name": "Fischer",
+      "email": "rf@riverfold.example.org",
+      "description": "Veterinarian planning to buy a practice in Leeds."
+    }
+  ],
+  "documents": [
+    {
+      "key": "d01",
+      "client": "ines",
+      "title": "Quarterly charges",
+      "content": "Utility bill for the flat at 43 Alder Walk, Granada. Water consumption covers January through March. Amount due EUR 62."
+    },
+    {
+      "key": "d02",
+      "client": "ines",
+      "title": "Travel papers",
+      "content": "Passport issued in Madrid, valid until October 2030. The photo page is attached."
+    },
+    {
+      "key": "d03",
+      "client": "tomas",
+      "title": "Annual benefits notice",
+      "content": "Pension statement confirming monthly payments of EUR 1275 starting on 6 September."
+    },
+    {
+      "key": "d04",
+      "client": "tomas",
+      "title": "Municipal invoice",
+      "content": "Council tax bill for 7 Garnet Court. The local authority lists this as the principal residence."
+    },
+    {
+      "key": "d05",
+      "client": "cara",
+      "title": "Year end filing",
+      "content": "Personal tax return for the 2024 fiscal year. Includes royalties from a nautical atlas."
+    },
+    {
+      "key": "d06",
+      "client": "cara",
+      "title": "Office extension",
+      "content": "Lease agreement for the mapping workshop at Pier House. Rent is payable on the first of each month."
+    },
+    {
+      "key": "d07",
+      "client": "leo",
+      "title": "Award schedule",
+      "content": "Restricted stock units vest over three years. Unvested shares lapse on resignation."
+    },
+    {
+      "key": "d08",
+      "client": "leo",
+      "title": "Transfer confirmation",
+      "content": "Share sale settled in cash. Net proceeds from the disposal were deposited at North Inlet Bank."
+    },
+    {
+      "key": "d09",
+      "client": "asha",
+      "title": "April earnings",
+      "content": "Payslip for April showing hospital overtime and basic salary after deductions."
+    },
+    {
+      "key": "d10",
+      "client": "asha",
+      "title": "Appointment terms",
+      "content": "Employment contract with the university hospital, effective June 2025. The probation period is six months."
+    },
+    {
+      "key": "d11",
+      "client": "nina",
+      "title": "Estate distribution",
+      "content": "Grant of probate for the late aunt’s estate. The executor released a cash legacy in May."
+    },
+    {
+      "key": "d12",
+      "client": "nina",
+      "title": "Collector cover",
+      "content": "Insurance schedule for rare books. The policy excludes water damage in storage."
+    },
+    {
+      "key": "d13",
+      "client": "omar",
+      "title": "October account activity",
+      "content": "Bank statement listing the registered home at 31 Quartz Road and six card purchases."
+    },
+    {
+      "key": "d14",
+      "client": "omar",
+      "title": "Driving credentials",
+      "content": "Driving licence with a photograph and full legal name. Valid to March 2028."
+    },
+    {
+      "key": "d15",
+      "client": "kim",
+      "title": "April earnings",
+      "content": "Payslip issued by the research institute. Net monthly pay GBP 2900."
+    },
+    {
+      "key": "d16",
+      "client": "kim",
+      "title": "Conference account",
+      "content": "Travel reimbursement for a train ticket to a research symposium. The conference covered meals."
+    },
+    {
+      "key": "d17",
+      "client": "dan",
+      "title": "Advice record",
+      "content": "The client prefers low volatility and would sell if investments fell by ten percent."
+    },
+    {
+      "key": "d18",
+      "client": "dan",
+      "title": "Venue booking",
+      "content": "Agreement to perform at the Mallow festival. The organiser supplies a grand piano."
+    },
+    {
+      "key": "d19",
+      "client": "ruth",
+      "title": "Year end filing",
+      "content": "Personal tax return for the 2025 fiscal year. Practice expenses were deducted."
+    },
+    {
+      "key": "d20",
+      "client": "ruth",
+      "title": "Personal details",
+      "content": "National identity card with photo and signature. Issued in January 2022."
+    }
+  ],
+  "queries": [
+    {
+      "id": "ind-01",
+      "q": "Ines Vega",
+      "kind": "client",
+      "expect_exact_top5": [
+        "ines"
+      ],
+      "expect_top": [
+        "ines"
+      ]
+    },
+    {
+      "id": "ind-02",
+      "q": "Bell Cara",
+      "kind": "client",
+      "expect_exact_top5": [
+        "cara"
+      ],
+      "expect_top": [
+        "cara"
+      ]
+    },
+    {
+      "id": "ind-03",
+      "q": "Ruth Fisher",
+      "kind": "client",
+      "expect_exact_top5": [
+        "ruth"
+      ],
+      "expect_top": [
+        "ruth"
+      ]
+    },
+    {
+      "id": "ind-04",
+      "q": "t.vega@orchardrail.example.org",
+      "kind": "client",
+      "expect_exact_top5": [
+        "tomas"
+      ],
+      "expect_top": [
+        "tomas"
+      ]
+    },
+    {
+      "id": "ind-05",
+      "q": "cobaltquay",
+      "kind": "client",
+      "expect_exact_top5": [
+        "ines",
+        "asha"
+      ],
+      "note": "Both members of the email domain are required, in either order."
+    },
+    {
+      "id": "ind-06",
+      "q": "silvertram",
+      "kind": "client",
+      "expect_exact_top5": [
+        "dan"
+      ],
+      "expect_top": [
+        "dan"
+      ]
+    },
+    {
+      "id": "ind-07",
+      "q": "ceramics studio",
+      "kind": "client",
+      "expect_exact_top5": [
+        "ines"
+      ],
+      "expect_top": [
+        "ines"
+      ]
+    },
+    {
+      "id": "ind-08",
+      "q": "railway engineer",
+      "kind": "client",
+      "expect_exact_top5": [
+        "tomas"
+      ],
+      "expect_top": [
+        "tomas"
+      ]
+    },
+    {
+      "id": "ind-09",
+      "q": "marine conservation",
+      "kind": "client",
+      "expect_exact_top5": [
+        "cara"
+      ],
+      "expect_top": [
+        "cara"
+      ]
+    },
+    {
+      "id": "ind-10",
+      "q": "robotics founder",
+      "kind": "client",
+      "expect_exact_top5": [
+        "leo"
+      ],
+      "expect_top": [
+        "leo"
+      ]
+    },
+    {
+      "id": "ind-11",
+      "q": "coastal flooding",
+      "kind": "client",
+      "expect_exact_top5": [
+        "kim"
+      ],
+      "expect_top": [
+        "kim"
+      ]
+    },
+    {
+      "id": "ind-12",
+      "q": "jazz pianist",
+      "kind": "client",
+      "expect_exact_top5": [
+        "dan"
+      ],
+      "expect_top": [
+        "dan"
+      ]
+    },
+    {
+      "id": "ind-13",
+      "q": "evidence of where I live",
+      "kind": "document",
+      "expect_exact_top5": [
+        "d01",
+        "d04",
+        "d13"
+      ],
+      "note": "Residential evidence only. The workshop lease is for business premises."
+    },
+    {
+      "id": "ind-14",
+      "q": "residential address proof",
+      "kind": "document",
+      "expect_exact_top5": [
+        "d01",
+        "d04",
+        "d13"
+      ],
+      "note": "Residential evidence only. The workshop lease is for business premises."
+    },
+    {
+      "id": "ind-15",
+      "q": "photo identification",
+      "kind": "document",
+      "expect_exact_top5": [
+        "d02",
+        "d14",
+        "d20"
+      ],
+      "note": "The passport, driving licence and national identity card all identify their holder."
+    },
+    {
+      "id": "ind-16",
+      "q": "pay details for April",
+      "kind": "document",
+      "expect_exact_top5": [
+        "d09",
+        "d15"
+      ]
+    },
+    {
+      "id": "ind-17",
+      "q": "personal tax returns",
+      "kind": "document",
+      "expect_exact_top5": [
+        "d05",
+        "d19"
+      ]
+    },
+    {
+      "id": "ind-18",
+      "q": "payroll slips",
+      "kind": "document",
+      "expect_exact_top5": [
+        "d09",
+        "d15"
+      ]
+    },
+    {
+      "id": "ind-19",
+      "q": "pension payments",
+      "kind": "document",
+      "expect_exact_top5": [
+        "d03"
+      ]
+    },
+    {
+      "id": "ind-20",
+      "q": "vesting schedule",
+      "kind": "document",
+      "expect_exact_top5": [
+        "d07"
+      ]
+    },
+    {
+      "id": "ind-21",
+      "q": "proceeds from selling shares",
+      "kind": "document",
+      "expect_exact_top5": [
+        "d08"
+      ]
+    },
+    {
+      "id": "ind-22",
+      "q": "probate papers",
+      "kind": "document",
+      "expect_exact_top5": [
+        "d11"
+      ]
+    },
+    {
+      "id": "ind-23",
+      "q": "train ticket",
+      "kind": "document",
+      "expect_exact_top5": [
+        "d16"
+      ]
+    },
+    {
+      "id": "ind-24",
+      "q": "low volatility",
+      "kind": "document",
+      "expect_exact_top5": [
+        "d17"
+      ]
+    },
+    {
+      "id": "ind-25",
+      "q": "2025 tax filing",
+      "kind": "document",
+      "expect_exact_top5": [
+        "d19"
+      ]
+    },
+    {
+      "id": "ind-26",
+      "q": "water damage",
+      "kind": "document",
+      "expect_exact_top5": [
+        "d12"
+      ]
+    },
+    {
+      "id": "ind-27",
+      "q": "Ines proof of residence",
+      "kind": "document",
+      "expect_exact_top5": [
+        "d01"
+      ],
+      "allow_top5": [
+        "ines"
+      ]
+    },
+    {
+      "id": "ind-28",
+      "q": "Vega identity document",
+      "kind": "document",
+      "expect_exact_top5": [
+        "d02"
+      ],
+      "allow_top5": [
+        "ines",
+        "tomas"
+      ]
+    },
+    {
+      "id": "ind-29",
+      "q": "pay slip for Kim Sato",
+      "kind": "document",
+      "expect_exact_top5": [
+        "d15"
+      ],
+      "allow_top5": [
+        "kim"
+      ]
+    },
+    {
+      "id": "ind-30",
+      "q": "Asha Patel contract",
+      "kind": "document",
+      "expect_exact_top5": [
+        "d10"
+      ],
+      "allow_top5": [
+        "asha"
+      ]
+    },
+    {
+      "id": "ind-31",
+      "q": "Roux inheritance",
+      "kind": "document",
+      "expect_exact_top5": [
+        "d11"
+      ],
+      "allow_top5": [
+        "nina"
+      ]
+    },
+    {
+      "id": "ind-32",
+      "q": "Bell 2024 tax return",
+      "kind": "document",
+      "expect_exact_top5": [
+        "d05"
+      ],
+      "allow_top5": [
+        "cara"
+      ]
+    },
+    {
+      "id": "ind-33",
+      "q": "Vega pension payments",
+      "kind": "document",
+      "expect_exact_top5": [
+        "d03"
+      ],
+      "allow_top5": [
+        "ines",
+        "tomas"
+      ]
+    },
+    {
+      "id": "ind-34",
+      "q": "volcanic ash permit",
+      "kind": "any",
+      "expect_empty": true
+    },
+    {
+      "id": "ind-35",
+      "q": "submarine navigation log",
+      "kind": "any",
+      "expect_empty": true
+    },
+    {
+      "id": "ind-36",
+      "q": "absent@northcanal.example.net",
+      "kind": "any",
+      "expect_empty": true
+    },
+    {
+      "id": "ind-37",
+      "q": "helicopter pilot",
+      "kind": "any",
+      "expect_empty": true
+    },
+    {
+      "id": "ind-38",
+      "q": "child custody order",
+      "kind": "any",
+      "expect_empty": true
+    }
+  ]
+}
