@@ -308,3 +308,11 @@ TASK-022 — Resume interrupted demo seeding (2026-12-12)
 - 545 unit tests locally and in Docker, 127 DB, 2 local integrations and 18/18 eval
   queries passed. Two Groq checks skipped without a key. No hosted writes.
 - TASK-023 is ready. TASK-024 waits for TASK-023.
+
+TASK-023 — Rehearse release recovery (2026-12-12)
+- Run `bash scripts/rehearse.sh` from the repo root. No keys or hosted connections.
+- Repaired a real partial import on 0009_search_tags and repeated without writes.
+  The simulated r2 alias failed smoke with 401. Refused the retired key and stale
+  schema, verified r3 with eight HTTP checks and unchanged hashes, including unrelated data.
+- 545 unit tests locally and in Docker, 127 database tests and the local drill passed.
+- TASK-024 is ready. See docs/deployment.md and D-046.

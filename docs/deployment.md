@@ -131,6 +131,84 @@ the old key from Vercel and deploy again. Confirm the old key now gives 401.
 For a suspected leak, remove the old value immediately and restrict or delete
 any older deployments still accepting it. Environment changes apply to new builds.
 
+## Recover a release
+
+Pause other releases. Record the failed stage and time. In the verified Vercel
+team and project, identify the deployment that **currently owns the production
+domain** and its predecessor from production history. Record immutable deployment
+IDs, commit metadata, readiness and key generation labels from the private release
+record. A commit can have several builds. If ownership is unclear, stop before
+sending keys. Keep tokens, headers, connection strings and row contents private.
+
+Independently verify the Neon project, branch and database used by the direct
+and pooled connections. Inspect the migration ledger read-only.
+
+```sql
+SELECT version, applied_at FROM schema_migrations ORDER BY applied_at, version;
+```
+
+Record the last committed version. Compare the full list and SQL with the
+migration files in both revisions. Check required tables, columns, constraints,
+read and write paths and existing data. An unknown or missing migration needs
+investigation. Health alone only proves database connectivity.
+
+- **Before publication**, confirm the previous deployment still owns the alias
+  and can run against the current schema. A failed migration rolls back its own
+  transaction. Earlier migrations and partial seed writes persist. Diagnose the
+  failed step, reconcile conflicts with the owner as [above](#release-and-rotate)
+  and correct the input or code. Retry the normal manual release once safe.
+  Expect 8 verified clients and 18 verified documents. Stop on any conflict.
+- **After promotion**, a failed smoke test can leave the new revision serving.
+  Check the expected smoke key generation against the deployment's own record.
+  Verify effective access on the trusted alias. If only the test credential was
+  stale, correct it privately and repeat the checks. If the deployment is wrong,
+  **fix forward** with a corrected build using current keys and the applied schema.
+- **Consider an earlier build** only if eligible, known good, pointed at the same
+  database, compatible with the current schema and data, and verified to accept
+  only the intended keys. Reject a retired credential, different schema or any
+  uncertainty. [Vercel Instant Rollback](https://vercel.com/docs/instant-rollback)
+  routes domains to an earlier build with its original environment. Project
+  variable edits do not refresh it. Hobby limits rollback to the previous
+  deployment. After rollback, domain auto-assignment stays off until promotion.
+
+Routing cannot reverse Neon writes. Never reset shared data, remove ledger rows
+or undo migrations to make an older build fit. Escalate data loss or incompatible
+migrations separately to the database owner. After any correction, confirm the
+alias and deployment ID again. Verify current-key 200 and retired-key 401 with
+a protected GET, redirects disabled, then repeat `make test-live` on the verified
+alias. Record statuses and check unrelated rows privately against prior evidence.
+
+### Rehearse locally
+
+From the repository root with Bash, OpenSSL and a local Docker Engine with
+recent Compose supporting `!reset`, run
+
+```bash
+bash scripts/rehearse.sh
+```
+
+The [runner](../scripts/rehearse.sh) clears inherited settings, skips local
+`.env` and creates a random [Compose project](../tests/recovery.yaml). Initial
+image builds may download dependencies and model weights. Services use a private
+network without published ports, three generated keys and one temporary Postgres
+database. The [test](../tests/recovery.py) switches an in-memory alias among
+three instances of the same image. It exercises the real migrator, in-process
+seed, API and [eight local HTTP checks](../tests/live/checks.py). It never
+runs the production deploy script or changes DNS. The project is removed on exit.
+
+| Stage | Expected evidence |
+|---|---|
+| Conflict in a changed copy of the input | `r1` still active, last migration `0009_search_tags`, 2 fixture clients and 3 documents committed |
+| Retry with original data | Creates 6 clients and 15 documents. Repeat creates zero, verifies all 8 and 18 |
+| Alias moves to `r2` | First semantic check gets 401 with the current key. Probes identify an unintended key on `r2` and the retired key on `r1` |
+| Recovery checks | Refuse `r1` and separately simulate a candidate declaring only migrations through `0008`. Both leave `r2` active |
+| Corrected `r3` | Previous `r2`, current key 200, both other keys 401, all checks pass. The ledger and full-row hashes match the completed import |
+
+One additional unrelated client and document bring totals to 9 clients, 19
+documents and 19 chunks. Their hashes must survive **every** step. Expect
+`1 passed` and two local semantic request timings. See [the recorded
+run](development-history.md#task-023). This drill requires no hosted credentials.
+
 ## First production run
 
 On 2026-12-12 Vercel reported 265.74 MB before optimization. The first live

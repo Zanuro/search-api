@@ -2,6 +2,32 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-023
+
+**2026-12-12 · Release recovery.** Ran [the disposable drill](deployment.md#rehearse-locally)
+with `bash scripts/rehearse.sh`. Before writing the procedure, reproduced a
+`SeedError` on a changed input and a first semantic HTTP 401 after promotion.
+A fresh run also passed with invalid inherited Compose, Docker and API targets.
+
+- The ledger matched all nine migrations through `0009_search_tags`. The
+  conflict left `r1` serving and 2 fixture clients with 3 documents committed.
+  Restoring the input added 6 clients and 15 documents. A repeat added zero.
+- `r2` accepted an unintended generation. Previous `r1` still accepted the
+  retired key. The drill rejected `r1` and a simulated stale migration list
+  independently. Neither refusal moved the alias.
+- Corrected `r3` returned 401 for both unwanted keys and 200 for the current
+  key. Public readiness, Swagger, both challenges, the client in first place,
+  the utility bill and semantic grant in the top three, matching summaries and
+  an empty unrelated search passed. First and repeat semantic requests took
+  253 ms and 8 ms locally. These are individual samples after access probes.
+- Hashes of the unrelated client, document and vector survived the conflict and
+  retry. All 9 clients, 19 documents and 19 chunks stayed identical through
+  the repeat and routing changes. The ledger stayed fixed.
+
+`make check`, `make test`, `make docker-test` and `make test-db` passed with
+545 unit tests per platform and 127 database tests. No production changes,
+hosted calls or external adapter changes.
+
 ## TASK-022
 
 **2026-12-12 · Interrupted demo seed.** Reproduced the [original failure](requirements-review.md#hosting-follow-ups)

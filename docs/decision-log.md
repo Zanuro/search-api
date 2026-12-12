@@ -693,3 +693,18 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
 - The demo uses one active importer. Public reads and writes are separate requests.
   Revisit persistent fixture identities and database concurrency controls if imports
   must overlap or fixture revisions must be reconciled automatically.
+
+### D-046 Verify access and schema before restoring a build
+
+- Accepted 2026-12-12 for TASK-023 under [ADR 0005](adr/0005-vercel-neon.md)
+  and [ADR 0006](adr/0006-reviewer-keys.md).
+- Prefer a corrected release when compatibility is uncertain. Only consider
+  an eligible earlier build with verified current credentials, the intended
+  database and support for its applied migrations and data.
+- Automatic rollback could restore retired credentials because [Instant
+  Rollback](https://vercel.com/docs/instant-rollback) reuses the earlier
+  environment. Database changes persist independently. Undoing migrations
+  to suit the previous code could lose writes.
+- Keep the [recovery procedure](deployment.md#recover-a-release) manual.
+  Revisit if deployments gain independent credential revocation and automated
+  compatibility checks against the current database.

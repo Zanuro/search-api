@@ -1,0 +1,50 @@
+# Use only via scripts/rehearse.sh. No published ports or service egress.
+networks:
+  default:
+    internal: true
+volumes:
+  model:
+
+services:
+  db:
+    extends: {file: ../compose.yaml, service: db}
+    ports: !reset []
+    volumes: !reset []
+    tmpfs: [/var/lib/postgresql/data]
+
+  r1: &revision
+    extends: {file: ../compose.yaml, service: api}
+    ports: !reset []
+    image: ${COMPOSE_PROJECT_NAME}-r1
+    pull_policy: never
+    environment:
+      SEARCH_API_API_KEYS: ${OLD_KEY_GENERATION:?}
+    volumes: [model:/opt/fastembed:ro]
+
+  r2:
+    <<: *revision
+    depends_on:
+      r1: {condition: service_healthy}
+    environment:
+      SEARCH_API_API_KEYS: ${BAD_KEY_GENERATION:?}
+
+  r3:
+    <<: *revision
+    depends_on:
+      r1: {condition: service_healthy}
+    environment:
+      SEARCH_API_API_KEYS: ${NEW_KEY_GENERATION:?}
+
+  drill:
+    build: {context: .., target: test}
+    depends_on:
+      r2: {condition: service_healthy}
+      r3: {condition: service_healthy}
+    volumes: [model:/opt/fastembed:ro]
+    environment:
+      FASTEMBED_CACHE_PATH: /opt/fastembed
+      HF_HUB_OFFLINE: '1'
+      OLD_KEY_GENERATION: ${OLD_KEY_GENERATION:?}
+      BAD_KEY_GENERATION: ${BAD_KEY_GENERATION:?}
+      NEW_KEY_GENERATION: ${NEW_KEY_GENERATION:?}
+    command: python -m pytest -q -s -m integration tests/recovery.py --tb=line --log-disable=httpx
