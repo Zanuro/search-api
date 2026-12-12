@@ -34,7 +34,8 @@ async def _upload(handler, limit=12000):
 def _assert_fallback(response, caplog, reason):
     assert response.status_code == 201
     assert response.json()["summary_source"] == "extractive"
-    assert response.json()["summary"] == _CONTENT
+    assert response.json()["content"] == _CONTENT
+    assert response.json()["summary"] == "See the original document."
     assert response.json()["tags"] == []
     assert reason in caplog.text
     for private in (_KEY, "12345", "private@example.org", "Private title"):

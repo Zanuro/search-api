@@ -48,13 +48,14 @@ CLIENT_CREATE_EXAMPLE: Final[dict[str, JsonValue]] = {
     ),
     "social_links": ["https://www.linkedin.com/in/john-doe-example"],
 }
-_BILL_SUMMARY: Final = (
+_BILL_ADDRESS: Final = (
     "Con Edison electricity utility bill for the service address 12 Main Street, New York, NY. "
-    "Billing period 1 March 2024 to 31 March 2024. Amount due $84.20 by 20 April 2024."
 )
+_BILL_PAYMENT: Final = "Amount due $84.20 by 20 April 2024. Account holder: John Doe."
+_BILL_SUMMARY: Final = _BILL_ADDRESS + _BILL_PAYMENT
 DOCUMENT_CREATE_EXAMPLE: Final[dict[str, JsonValue]] = {
     "title": "Electricity bill March 2024",
-    "content": f"{_BILL_SUMMARY} Account holder: John Doe.",
+    "content": f"{_BILL_ADDRESS}Billing period 1 March 2024 to 31 March 2024. {_BILL_PAYMENT}",
 }
 CLIENT_EXAMPLE: Final[dict[str, JsonValue]] = {
     "id": "3f6c2a8e-6d1b-4f0a-9c4e-2b7d5e8a1c90",

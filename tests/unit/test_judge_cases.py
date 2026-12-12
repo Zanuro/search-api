@@ -45,14 +45,14 @@ def test_incomplete_or_foreign_results_never_reach_the_judge(unknown):
         search_cases(dataset, results if unknown else [])
 
 
-async def test_real_extractor_exposes_omissions_and_absent_tags():
+async def test_real_extractor_retains_late_facts_without_tags():
     batch = await generate(load_eval_dataset(DEFAULT_DATASET), ExtractiveSummarizer(), groq=False)
     assert len(batch.cases) == 6
     assert "utility bill" in batch.cases["jd_utility"]["summary"]
     assert "Ignore" in batch.cases["instruction"]["document"]
     for key in ("correction", "preamble"):
         assert "EUR 800" in batch.cases[key]["document"]
-        assert "EUR 800" not in batch.cases[key]["summary"]
+        assert "EUR 800" in batch.cases[key]["summary"]
     assert all(c["tags"] == [] for c in batch.cases.values())
 
 

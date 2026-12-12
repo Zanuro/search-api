@@ -9,9 +9,10 @@ def test_offline_extractor_reports_real_denominators_and_skips_tags(capsys):
     assert benchmark.main([]) == 0
     run = json.loads(capsys.readouterr().out)[0]
     assert run["model"] == "extractive"
-    assert run["fact_cases"] == {"passed": 3, "total": 6}
+    assert run["fact_cases"] == {"passed": 6, "total": 6}
     assert run["tag_cases"] == {"passed": 0, "total": 0}
-    assert not run["cases"]["correction"]["facts"]["benefit"]
+    assert run["cases"]["correction"]["facts"]["benefit"]
+    assert all(not case["flags"] for case in run["cases"].values())
     assert run["cases"]["jd_utility"]["tags"] is None
 
 

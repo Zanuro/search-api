@@ -408,3 +408,6 @@ TASK-056 — Recover stale connections on checkout
 
 TASK-057 — Run Playwright in CI
 - CI runs the Chromium walkthrough on pull requests and main. Added the owner search journey. The local browser suite passed against a fresh seeded stack.
+
+TASK-058 — Improve long document summaries
+- The offline extractor now scans the whole upload, favors explicit corrections, amounts and deadlines, and skips common embedded instructions. All six fact cases pass, up from three, with zero diagnostic flags. Stored summaries are unchanged.

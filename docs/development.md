@@ -14,7 +14,7 @@ The runtime image downloads bge-small once at build time. After the build the mo
 offline. **Upgrading an existing database?** Run `make reindex` after `make up` to embed
 previously stored documents. Repeat after changing models or chunking. New documents are
 indexed on creation. Migration `0008` fills in summaries automatically on `make up`.
-New uploads also get a summary, up to three leading sentences, with no API key.
+New uploads get up to three selected sentences without a Groq key. See the [summary checks](evals/058-summaries.md).
 
 ```bash
 curl -G --data-urlencode "q=employee shares vesting" localhost:8000/search  # RSU grant letter

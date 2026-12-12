@@ -122,9 +122,9 @@ Each choice links to its decision record, which lists the alternatives and when 
   If the embedding model fails, search still answers from names and keywords and sets
   `X-Search-Degraded: semantic` (D-065). Warm local p95 is 9 ms over the golden queries.
 - **Summaries at upload.** Each upload stores a summary: from Groq's open `gpt-oss-20b` when a key
-  is set, otherwise the leading sentences. Groq has a 5-second deadline and any failure falls back,
-  so an upload never fails because of the LLM. Serverless functions cannot run reliable background
-  work, so the summary is computed before the response ([ADR 0002](docs/adr/0002-summaries-at-ingest.md)).
+  is set, otherwise selected sentences that prioritize amounts, deadlines and corrections.
+  Groq has a 5-second deadline. If it fails, local extraction keeps uploads working.
+  Uploads compute the summary before responding ([ADR 0002](docs/adr/0002-summaries-at-ingest.md)).
   The hosted demo has no Groq key, so no document text leaves it.
 - **API key and per-key limits.** A static `X-API-Key` works in curl, Swagger and the playground.
   Budgets are counted in Postgres, so they hold across serverless instances (D-069, D-070).

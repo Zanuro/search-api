@@ -395,7 +395,7 @@ Step by step:
    `asyncio.TaskGroup`; if one fails, the other is cancelled (D-071).
 3. **Summary** (`summaries/`):
    - No key (local default and the deployed demo): `ExtractiveSummarizer` keeps up to three
-     leading sentences within 300 characters, tags `[]` (`summaries/extractive.py`, D-037).
+     selected sentences within 300 characters, tags `[]` (`summaries/extractive.py`, D-089).
    - With a key: `FallbackSummarizer` wraps `GroqSummarizer` in `asyncio.timeout(5 s)`
      (`summaries/fallback.py`). Groq gets a system prompt with the rules and a user message that
      is the JSON object `{"document": content[:12000]}`, `temperature: 0`, JSON output mode
@@ -1175,7 +1175,7 @@ now regression checks. They use the same small corpus of fictional documents.
 | Long documents | can fill several of the 120 nearest-passage slots | ADR 0001, ADR 0009 |
 | Search paging | at most 200 hits for any `type`; any write that changes the window invalidates cursors (422) | ADR 0009, D-062 |
 | Latency path | the client, keyword and semantic channels run at once (D-066), but each hybrid page re-embeds the query | `search/service.py`, `docs/evals/2026-12-12-search-pages.md` |
-| Summaries | extractive takes lead sentences and can miss later corrections; Groq input capped at 12,000 chars; a superseded amount can appear first | `docs/evals/2026-12-12-judge.md`, ADR 0003 |
+| Summaries | Explicit English corrections can discard useful context. Groq input is capped at 12,000 characters. | [Fact checks](evals/058-summaries.md), ADR 0003 |
 | LLM tags | can change rankings (pension statement entered `address proof` with tags) | `docs/evals/2026-12-12-search-tags.md` |
 | Ingest | synchronous; upload latency includes up to 5 s of Groq plus embedding; no bulk endpoint | D-008, D-053 |
 | Short client queries | one- or two-character terms cannot use trigram indexes; on 20k synthetic clients `q=a` took 74 ms after word-start matching (226 ms before) | D-061 |
@@ -1271,7 +1271,7 @@ now regression checks. They use the same small corpus of fictional documents.
 | **Port / adapter / fake** | An interface, a real implementation of it, and a test implementation of it. |
 | **Composition root** | The single place (`factory.py`) where the app's parts are wired together. |
 | **RFC 9457 problem+json** | A standard JSON shape for HTTP errors: `type`, `title`, `status`, `detail`. |
-| **Extractive summary** | A summary made by copying the first sentences, with no model. |
+| **Extractive summary** | A summary made by copying selected sentences, with no model. |
 | **Groq** | A hosted inference provider; here it runs the open model `openai/gpt-oss-20b`. |
 | **Prompt injection** | Text inside a document that tries to give the LLM new instructions. |
 | **Cold start** | Extra delay when a serverless worker or a scaled-to-zero database starts from idle. |
