@@ -59,7 +59,8 @@ The production entry point requires a key configuration.
 For protected data requests supply one `X-API-Key` header as in the [curl example](examples.md),
 or use **Authorize** at `/docs`. A missing, incorrect or repeated header adds
 a possible `401` response to every operation below except `GET /health`. The docs at
-`/docs`, `/redoc` and `/openapi.json` remain public.
+`/docs`, `/redoc` and `/openapi.json` and the playground at `/` remain public. Any other path,
+including an unknown one, answers `401` without a valid key (D-060).
 
 ```http
 HTTP/1.1 401 Unauthorized

@@ -900,3 +900,37 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   already exists and holds the data, and nothing installed is called `evals`.
 - Revisit if: the eval tooling must run outside a checkout (e.g. against an installed wheel), or a
   dependency starts installing a top-level `evals` module. Take alternative (2) then.
+
+### D-060 One ASGI middleware checks the reviewer key and caps the body
+
+- Date: 2026-12-12 · Status: accepted · Source: rec (TASK-037, PRD 006) · Refines: the
+  implementation of [ADR 0006](adr/0006-reviewer-keys.md), D-040 and the D-051 body cap ·
+  Supersedes: the TASK-018 design note on the route wrapper
+- Decision: [`RequestGuard`](../src/search_api/web/auth.py) is a pure ASGI middleware. It reads
+  `X-API-Key` from the headers once, before any route runs, and answers a missing, wrong or
+  repeated key with the `401` problem and `WWW-Authenticate: ApiKey`. It still compares SHA-256
+  digests with `hmac.compare_digest` against every configured key. It then wraps `receive` so a
+  body over 1 MiB of actual bytes, chunked or not, raises the `413` problem inside the route's
+  body read. With keys configured, every path needs a key except an explicit public list: `/`,
+  `/health`, `/docs`, `/redoc`, `/openapi.json`, `/docs/assets/…` and `/playground/…`. An
+  unknown path or wrong method without a key is therefore a `401`, not a `404`/`405`. With no
+  keys nothing is checked and only the cap applies. The accepted key's SHA-256 hex digest goes on
+  `request.state.api_key_fingerprint` for a later per-key stage. `data_router` now only lists the
+  `ApiKey` scheme and the `401` in `/openapi.json`, so Swagger's Authorize still sends the key.
+- Why: the `APIRoute` subclass checked the key in a route wrapper (because FastAPI parses JSON
+  before dependencies) and again in the router dependency, so every POST compared the key twice
+  (four `compare_digest` calls with two keys; now two). A middleware runs before any parsing by
+  construction, so the ordering needs no explanation. The module is flat and slightly shorter
+  (80 lines, was 82) while adding the fingerprint and the public list.
+- Alternatives: (1) FastAPI 0.167's built-in `max_body_size`. Its middleware sits outside ours
+  and, when `Content-Length` exceeds the limit, replaces whatever response the app starts with a
+  plain-text `413`. An unauthenticated oversized POST would get `413` instead of `401`, and the
+  body would not be problem+json. (2) A single router dependency plus a separate size limit.
+  FastAPI decodes the JSON body before dependencies run, so a malformed unauthenticated POST
+  would get `422`, which is the reason the route wrapper existed. (3) Protect only the data
+  prefixes (`/clients`, `/documents`, `/search`) and pass everything else. Fewer surprises for
+  unknown paths, but a new router would be open until someone remembers the list; the public list
+  fails closed.
+- Revisit if: the app is served under a `root_path` (the public list matches the full path), a
+  public route is added (add it to the list; a test pins the open paths), or the next task needs
+  more than the key's identity on the request.

@@ -14,6 +14,7 @@ from search_api.clients.service import ClientService
 from search_api.db.health import DatabaseProbe
 from search_api.documents.service import DocumentService
 from search_api.search.service import SearchService
+from search_api.web.auth import RequestGuard
 from search_api.web.clients import build_clients_router
 from search_api.web.documents import build_documents_router
 from search_api.web.health import build_health_router
@@ -70,6 +71,7 @@ def create_app(
 
     app.mount("/playground", StaticFiles(directory=web / "assets"), name="playground")
     install_problem_handlers(app)
+    app.add_middleware(RequestGuard, api_keys=api_keys)
     app.include_router(build_clients_router(client_service, api_keys))
     app.include_router(build_documents_router(document_service, api_keys))
     app.include_router(build_search_router(search_service, api_keys))

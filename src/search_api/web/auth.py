@@ -1,82 +1,80 @@
-"""Optional reviewer credentials, shared by every router that exposes data."""
+"""Reviewer keys (ADR 0006) and the 1 MiB body cap, checked once before any route reads a body."""
 
 import hashlib
 import hmac
 import logging
-from collections.abc import Callable, Coroutine
-from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from fastapi.routing import APIRoute
+from fastapi import APIRouter, HTTPException, Security
 from fastapi.security import APIKeyHeader
 from pydantic import SecretStr
-from starlette.types import Message
+from starlette.datastructures import Headers
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from search_api.web.openapi import problem_responses
-from search_api.web.problems import BODY_TOO_LARGE, Problem
+from search_api.web.problems import BODY_TOO_LARGE, Problem, problem_response
 
 logger = logging.getLogger(__name__)
-_HEADER = APIKeyHeader(name="X-API-Key", scheme_name="ApiKey", auto_error=False)
+MAX_BODY_BYTES = 1_048_576
+API_KEY_FINGERPRINT = "api_key_fingerprint"  # `Request.state` field for per-key stages.
+_PUBLIC_PATHS = frozenset({"/", "/health", "/docs", "/redoc", "/openapi.json"})
+_PUBLIC_PREFIXES = ("/docs/assets/", "/playground/")  # Every other path needs a key.
+_SCHEME = APIKeyHeader(name="X-API-Key", scheme_name="ApiKey", auto_error=False)
 _UNAUTHORIZED = Problem(title="Unauthorized", status=401, detail="Missing or invalid X-API-Key.")
 
 
-def data_router(tag: str, api_keys: tuple[SecretStr, ...]) -> APIRouter:
-    if not api_keys:
-        return APIRouter(tags=[tag], route_class=_before_body(None))
+class RequestGuard:
+    """Pure ASGI middleware: check the key in the headers, then cap the body as it is read."""
 
-    expected = [hashlib.sha256(key.get_secret_value().encode()).digest() for key in api_keys]
+    def __init__(self, app: ASGIApp, api_keys: tuple[SecretStr, ...]) -> None:
+        self.app = app
+        self.digests = [_sha256(key.get_secret_value()) for key in api_keys]
 
-    async def require_key(request: Request, key: Annotated[str | None, Depends(_HEADER)]) -> None:
-        if key and len(request.headers.getlist("X-API-Key")) == 1:
-            # Compare fixed-size values and visit every key, even after a match.
-            digest = hashlib.sha256(key.encode()).digest()
-            if sum(hmac.compare_digest(digest, value) for value in expected):
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        path = scope.get("path", "")
+        public = path in _PUBLIC_PATHS or path.startswith(_PUBLIC_PREFIXES)
+        if self.digests and scope["type"] == "http" and not public:
+            fingerprint = self._fingerprint(Headers(scope=scope).getlist(_SCHEME.model.name))
+            if fingerprint is None:
+                logger.warning("API key rejected")
+                challenge = problem_response(_UNAUTHORIZED, {"WWW-Authenticate": "ApiKey"})
+                await challenge(scope, receive, send)
                 return
-        logger.warning("API key rejected")
-        raise HTTPException(
-            status_code=_UNAUTHORIZED.status,
-            detail=_UNAUTHORIZED.detail,
-            headers={"WWW-Authenticate": "ApiKey"},
-        )
+            scope.setdefault("state", {})[API_KEY_FINGERPRINT] = fingerprint
+        await self.app(scope, _capped(receive), send)
 
+    def _fingerprint(self, presented: list[str]) -> str | None:
+        """The key's SHA-256 hex digest when exactly one header carries a configured key."""
+        if len(presented) != 1:
+            return None
+        digest = _sha256(presented[0])
+        # Compare fixed-size values and visit every key, even after a match.
+        return digest.hex() if sum(hmac.compare_digest(digest, d) for d in self.digests) else None
+
+
+def _sha256(key: str) -> bytes:
+    return hashlib.sha256(key.encode()).digest()
+
+
+def _capped(receive: Receive) -> Receive:
+    size = 0
+
+    async def capped_receive() -> Message:
+        nonlocal size
+        message = await receive()
+        size += len(message.get("body", b""))  # Actual bytes: chunked uploads count too.
+        if size > MAX_BODY_BYTES:  # Raised in the route's body read; the problem handler answers.
+            raise HTTPException(status_code=BODY_TOO_LARGE.status, detail=BODY_TOO_LARGE.detail)
+        return message
+
+    return capped_receive
+
+
+def data_router(tag: str, api_keys: tuple[SecretStr, ...]) -> APIRouter:
+    """Lists the key in `/openapi.json` for Swagger's Authorize. `RequestGuard` checks it."""
+    if not api_keys:
+        return APIRouter(tags=[tag])
     responses = problem_responses(_UNAUTHORIZED)
     responses[401]["headers"] = {
         "WWW-Authenticate": {"schema": {"type": "string", "example": "ApiKey"}}
     }
-    return APIRouter(
-        tags=[tag],
-        dependencies=[Depends(require_key)],
-        route_class=_before_body(require_key),
-        responses=responses,
-    )
-
-
-def _before_body(
-    check: Callable[[Request, str | None], Coroutine[object, object, None]] | None,
-) -> type[APIRoute]:
-    """FastAPI decodes JSON before solving dependencies. Challenge malformed POSTs too."""
-
-    class BoundedRoute(APIRoute):
-        def get_route_handler(self) -> Callable[[Request], Coroutine[object, object, Response]]:
-            handle = super().get_route_handler()
-            if self.body_field is None:
-                return handle
-
-            async def before_body(request: Request) -> Response:
-                if check:
-                    await check(request, await _HEADER(request))
-                size = 0
-
-                async def bounded_receive() -> Message:
-                    nonlocal size
-                    message = await request.receive()
-                    size += len(message.get("body", b""))
-                    if size > 1_048_576:
-                        raise HTTPException(status_code=413, detail=BODY_TOO_LARGE.detail)
-                    return message
-
-                return await handle(Request(request.scope, receive=bounded_receive))
-
-            return before_body
-
-    return BoundedRoute
+    return APIRouter(tags=[tag], dependencies=[Security(_SCHEME)], responses=responses)

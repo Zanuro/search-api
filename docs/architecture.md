@@ -36,7 +36,8 @@ src/search_api/
   embeddings/          port, fastembed adapter, fake
   summaries/           port, groq adapter, extractive adapter, fake
   db/                  pool, migration runner, database probe (/health)
-  web/                 app factory, routers, problem+json handlers, OpenAPI docs, auth
+  web/                 app factory, routers, problem+json handlers, OpenAPI docs,
+                       auth middleware (X-API-Key once + 1 MiB body cap, D-060)
   reindex.py           `make reindex`: rebuild document embeddings
   seed.py              `make seed`: golden dataset → public API (python -m search_api.seed)
 migrations/            NNNN_*.sql

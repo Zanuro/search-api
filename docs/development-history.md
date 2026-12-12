@@ -2,6 +2,20 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-037
+
+**2026-12-12 · Reviewer keys checked once, in one middleware.** `RequestGuard`
+([`web/auth.py`](../src/search_api/web/auth.py)) replaces the custom `APIRoute` class. It checks
+`X-API-Key` once per request, before any body is read, and caps bodies at 1 MiB (D-060). A POST
+now compares the key against each configured key once instead of twice. With keys configured,
+every path except the docs, health check and playground needs a key, so an unknown path without
+one is a `401`. An accepted key leaves its SHA-256 fingerprint on `request.state` for a later
+per-key stage. Runtime check (uvicorn, Fakes, throwaway key): no, wrong or repeated key → `401`
+with `WWW-Authenticate: ApiKey`; right key → `201`/`200`; 1 MiB + 1 byte with the key → `413`
+(plain and chunked), without it → `401`; malformed JSON without a key → `401`, with it → `422`;
+`/health`, `/docs`, Swagger assets and the playground open; `/openapi.json` keeps the `ApiKey`
+scheme on all eight data operations. Passed 721 unit tests locally and in Docker.
+
 ## TASK-036
 
 **2026-12-12 · Eval tooling out of the runtime package.** The golden runner, metrics, report,
