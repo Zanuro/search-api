@@ -2,7 +2,7 @@
 
 Measures `MatchSignals` over the folded search columns of `migrations/0004_client_search.sql`;
 `search/matching.py` turns them into tiers. Every query value is bound as a parameter (LIKE
-patterns escaped), never spliced into the SQL text.
+and regex patterns escaped), never spliced into the SQL text.
 """
 
 from collections.abc import Mapping
@@ -23,27 +23,28 @@ SELECT search_fold(%(query)s) AS folded,
        set_config('pg_trgm.similarity_threshold', %(threshold)s, true)
 """
 
-# Each WHERE branch is served by a GIN index: the longest term's pattern (`anchor`) narrows
-# `search_identity` before the rest of the terms are checked; `%%` is pg_trgm's similarity
-# operator; `@@` full-text search. ORDER BY follows the tiers (`matching.TIER_ORDER`) so a capped
-# pool keeps the strongest matches.
+# Each WHERE branch is served by a GIN index: the longest term's LIKE pattern (`anchor`) narrows
+# `search_identity` before every term is checked at a word start (one regex per term: `names`,
+# and `emails`, which also skip the top-level domain; `search_identity` ends with the email). `%%`
+# is pg_trgm's similarity operator; `@@` full-text search. ORDER BY follows the tiers
+# (`matching.TIER_ORDER`) so a capped pool keeps the strongest matches.
 _SELECT_CANDIDATES = """
 WITH matched AS (
     SELECT c.id, c.first_name, c.last_name, c.email, c.description, c.social_links, c.created_at,
            %(query)s IN (search_fold(c.email), search_fold(c.first_name),
                          search_fold(c.last_name), c.search_name,
                          search_fold(c.last_name || ' ' || c.first_name)) AS exact,
-           search_fold(c.first_name) LIKE ANY (%(patterns)s) AS first_name_term,
-           search_fold(c.last_name) LIKE ANY (%(patterns)s) AS last_name_term,
-           search_fold(c.email) LIKE ANY (%(patterns)s) AS email_term,
-           c.search_identity LIKE ALL (%(patterns)s) AS all_terms,
+           search_fold(c.first_name) ~ ANY (%(names)s) AS first_name_term,
+           search_fold(c.last_name) ~ ANY (%(names)s) AS last_name_term,
+           search_fold(c.email) ~ ANY (%(emails)s) AS email_term,
+           c.search_identity ~ ALL (%(emails)s) AS all_terms,
            c.search_name %% %(query)s AS name_fuzzy,
            c.search_email_words %% %(query)s AS email_fuzzy,
            greatest(similarity(c.search_name, %(query)s),
                     similarity(c.search_email_words, %(query)s)) AS similarity,
            c.search_description @@ plainto_tsquery('english', %(query)s) AS description_hit
     FROM clients AS c
-    WHERE (c.search_identity LIKE %(anchor)s AND c.search_identity LIKE ALL (%(patterns)s))
+    WHERE (c.search_identity LIKE %(anchor)s AND c.search_identity ~ ALL (%(emails)s))
        OR c.search_name %% %(query)s
        OR c.search_email_words %% %(query)s
        OR c.search_description @@ plainto_tsquery('english', %(query)s)
@@ -74,11 +75,12 @@ class PostgresClientCandidates:
         async with pooled_connection(self._pool) as conn, conn.transaction():
             cursor = conn.cursor(row_factory=dict_row)
             folded = await _prepare(cursor, query)
-            patterns = [_like_pattern(term) for term in folded.split()]
+            terms = folded.split()
             params = {
                 "query": folded,
-                "patterns": patterns,
-                "anchor": max(patterns, key=len),
+                "names": [_word_start_regex(term) for term in terms],
+                "emails": [_word_start_regex(term, skip_last_word=True) for term in terms],
+                "anchor": _like_pattern(max(terms, key=len)),
                 "limit": limit,
                 "priority": after.priority if after else 5,
                 "closeness": after.similarity if after else 0,
@@ -104,6 +106,17 @@ def _like_pattern(term: str) -> str:
     """`100%` → `%100\\%%`: the term matched literally, anywhere in the text."""
     escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     return f"%{escaped}%"
+
+
+def _word_start_regex(term: str, *, skip_last_word: bool = False) -> str:
+    """`ann` → `(^|[^[:alnum:]])ann`: the term starts a word (`Anna`, not `Joanna`); a term that
+    begins with a symbol (`@neviswealth`) is anchored by it. With `skip_last_word` (an email's
+    top-level domain) a term of letters and digits must not start the last word: `com` matches no
+    `.com` address, `neviswealth.com` still does. Symbols are escaped (`\\.`)."""
+    escaped = "".join(ch if ch.isalnum() else "\\" + ch for ch in term)
+    start = "(^|[^[:alnum:]])" if term[0].isalnum() else ""
+    end = "(?![[:alnum:]]*$)" if skip_last_word and term.isalnum() else ""
+    return start + escaped + end
 
 
 def _signals(row: Mapping[str, object]) -> MatchSignals:

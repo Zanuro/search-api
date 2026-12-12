@@ -25,9 +25,12 @@ class MatchSignals(BaseModel):
 
     exact: bool = Field(description="Query equals the email, a name or the full name (any order).")
     term_fields: list[ClientField] = Field(
-        description="Identifier fields (names, email) containing at least one query term."
+        description="Identifier fields (names, email) where at least one query term starts a word."
     )
-    all_terms: bool = Field(description="Every query term is in a name or the email.")
+    all_terms: bool = Field(
+        description="Every query term starts a word of a name or the email (not its top-level "
+        "domain: `com` alone matches no `.com` address)."
+    )
     name_fuzzy: bool = Field(description="Full name trigram similarity ≥ FUZZY_THRESHOLD.")
     email_fuzzy: bool = Field(description="Email words trigram similarity ≥ FUZZY_THRESHOLD.")
     similarity: float = Field(ge=0, le=1, description="Best of the two trigram similarities.")

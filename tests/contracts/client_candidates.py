@@ -130,6 +130,14 @@ class ClientCandidateRepositoryContract:
         assert await candidates.find("jo%oe", limit=POOL) == []
         assert await candidates.find("\\", limit=POOL) == []
 
+    async def test_regex_symbols_in_the_query_are_literal(
+        self, candidates: ClientCandidateRepository, seeded: dict[str, Client]
+    ):
+        for query in ("j.hn", "john|x", "^john", "doe$", "jo.*", "[a", "a{2", "(", "o\\"):
+            found = await candidates.find(query, limit=POOL)  # `john|x` is still a close typo
+            assert [c for c in found if c.tier in ("exact", "substring")] == [], query
+        assert len(await candidates.find("john.doe", limit=POOL)) == 1
+
     async def test_sql_text_is_just_text(
         self, candidates: ClientCandidateRepository, seeded: dict[str, Client]
     ):
@@ -161,6 +169,66 @@ class ClientCandidateRepositoryContract:
 
         assert (found.client, found.tier) == (seeded["akira"], "substring")
         assert set(found.matched_fields) == {"first_name", "last_name", "email"}
+
+    async def test_a_term_must_start_a_word_to_be_a_substring_match(
+        self, clients: ClientRepository, candidates: ClientCandidateRepository
+    ):
+        ann = make_client(first_name="Ann", last_name="Lee", email="ann.lee@example.org")
+        annabel = make_client(first_name="Annabel", last_name="Moss", email="am@example.org")
+        joanna = make_client(first_name="Joanna", last_name="Kay", email="jk@example.org")
+        hannah = make_client(first_name="Hannah", last_name="Ray", email="hr@example.org")
+        for client in (ann, annabel, joanna, hannah):
+            await clients.add(client)
+
+        found = await candidates.find("ann", limit=POOL)
+
+        # `ann` is inside `joanna` and `hannah` but starts no word of theirs.
+        assert [(c.client, c.tier) for c in found] == [(ann, "exact"), (annabel, "substring")]
+        # One letter finds the words it starts, not every client whose name contains it.
+        assert {c.client.id for c in await candidates.find("a", limit=POOL)} == {
+            ann.id,
+            annabel.id,
+        }
+
+    @pytest.mark.parametrize(
+        ("query", "who"),
+        [
+            ("NevisWealth", "john"),
+            ("neviswealth.com", "john"),
+            ("john", "john"),
+            ("doe", "john"),
+            ("john doe", "john"),
+            ("jo", "john"),
+            ("sof", "sofia"),
+            ("ross sof", "sofia"),
+            ("a.tanaka", "akira"),
+            ("john.doe", "john"),
+            ("doe@neviswealth", "john"),
+            ("rossiwines", "sofia"),
+            ("family", "akira"),
+            ("tanaka-family-office", "akira"),
+        ],
+    )
+    async def test_word_starts_of_names_and_email_parts_still_match(
+        self,
+        candidates: ClientCandidateRepository,
+        seeded: dict[str, Client],
+        query: str,
+        who: str,
+    ):
+        found = await candidates.find(query, limit=POOL)
+
+        assert [c.client for c in found if c.tier in ("exact", "substring")] == [seeded[who]]
+
+    async def test_the_email_top_level_domain_is_not_a_word_to_match(
+        self, candidates: ClientCandidateRepository, seeded: dict[str, Client]
+    ):
+        # Otherwise `com` would find every `.com` client and `it` every `.it` one.
+        for query in ("com", "jp", "it"):
+            assert await candidates.find(query, limit=POOL) == [], query
+        # A term that starts before the top-level domain still reaches into it.
+        for query in ("neviswealth.com", "@neviswealth.com"):
+            assert await self.find(candidates, query) == {seeded["john"].email: {"email"}}, query
 
     async def test_a_small_typo_in_the_full_name_is_a_fuzzy_match(
         self, candidates: ClientCandidateRepository, seeded: dict[str, Client]
