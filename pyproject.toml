@@ -50,6 +50,7 @@ asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 filterwarnings = ["error"]
 markers = [
+    "live: smoke tests against the configured deployed API",
     "integration: uses a real external service (search backend, database, vendor API); needs keys or local services",
 ]
-addopts = ["-m", "not integration"]
+addopts = ["-m", "not integration and not live"]

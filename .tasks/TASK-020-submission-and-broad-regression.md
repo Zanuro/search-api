@@ -31,7 +31,7 @@ Final gate and hand-off. README final pass (Quick start, API, Examples with real
 - Shape modules first with `/python-design-patterns`; follow `.agents/docs/task-verification-playbook.md` for the `Verified:` block.
 
 ## Blocked by
-- [ ] TASK-019
+- [x] TASK-019
 
 ## User stories addressed
 - User stories #7, #8, #13 (consolidated regression + submission)

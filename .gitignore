@@ -22,3 +22,6 @@ dist/
 .idea/
 .vscode/
 .DS_Store
+
+# Local Vercel project links and pulled environment files
+.vercel/

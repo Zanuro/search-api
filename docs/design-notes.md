@@ -252,3 +252,11 @@ Stage the five [snapshot files](deployment.md#repeat-the-comparison) as ordinary
 files. The Hugging Face cache stores symlinks into a separate blob directory.
 Passing the staged folder as `specific_model_path` with `local_files_only=True`
 worked with an empty writable cache and with `HF_HUB_OFFLINE=1` locally.
+
+## TASK-019 — Production release (PRD 004, D-042)
+
+The upload starts with a Git archive of the entry point, runtime package and Vercel
+configuration. Staging moves the package to the import root beside the pinned
+model. `uv export --locked` supplies runtime requirements. The script checks the
+five snapshot hashes and the assigned production alias. Seeding uses the app's
+lifespan and ASGI transport, keeping the reviewer key out of fixture writes.

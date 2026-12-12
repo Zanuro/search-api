@@ -4,7 +4,7 @@ Search API across **clients** and **clients' documents** for wealth advisors (Ne
 assignment). Find a client by a fragment of name, email or company (`NevisWealth` →
 `john.doe@neviswealth.com`) and documents by what they are for (`address proof` → a utility bill).
 
-**Client and document search is live locally.** Try the [search examples](#examples).
+**[Open the deployed API](https://zanuro-search-api.vercel.app/docs)** and click **Authorize** with the privately supplied key. Try the [search examples](#examples).
 Hybrid search passes [all 18 golden queries](docs/evals/2026-12-12-search-prd-002.md).
 
 | Read this | For |
@@ -275,7 +275,8 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 | TASK-016 | Uploads returned 201 with or without a key and when Groq was unreachable. | Upload the same fictional bill using [these settings](#optional-groq-summaries) in each mode and compare `GET /documents/{id}` with the [regression results](docs/development-history.md#2026-12-12--task-016-summary-regression). |
 | TASK-017 | A protected Vercel preview embedded `address proof` in 17 ms warm (median). | [Repeat the bundled and download trials](docs/deployment.md#repeat-the-comparison). |
 | TASK-018 | [Optional API keys](#optional-api-keys) protect reads, writes and searches. | Set `SEARCH_API_API_KEYS`, run `make seed` and use **Authorize** at `/docs`. |
-| TASK-019–020 | _Deploy, submission_ | |
+| TASK-019 | Vercel serves the seeded Neon workspace. | Follow the [deployment guide](docs/deployment.md) and run `make test-live` to verify access and rankings. |
+| TASK-020 | _Submission_ | |
 
 ## Key design decisions
 
@@ -292,6 +293,7 @@ Full reasoning and revisit triggers in [`docs/decision-log.md`](docs/decision-lo
 | `/search` returns a typed array with `matched_fields`/`matched_terms` (D-010) | Keeps the brief's array contract and explains each hit |
 | problem+json errors, 404/409/422/401/503 (D-012) | "Proper HTTP codes" is an explicit requirement |
 | Document content stored verbatim; FK to clients backs the service check (D-028) | The advisor's text is not rewritten; orphan documents are impossible |
+| Production credentials required (D-042) | A missing key blocks Vercel startup. In-process seeding uses the direct Neon connection and the same model as the deployed API. |
 | Vercel + Neon with [bundled bge-small](docs/deployment.md#vercel-embedding-measurements) (D-016, D-041) | The probe fit at 265.62 MB before optimization and loaded the model without a runtime download. |
 | Optional `X-API-Key` (D-017, D-040) | Reviewers can use curl or Swagger without accounts. Every key grants access to the same workspace. |
 | Same `make test-db` (compose throwaway Postgres) locally and in CI (D-025) | One code path for the SQL lane; never touches dev data |

@@ -2,6 +2,18 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## 2026-12-12 — TASK-019 Protected Vercel and Neon deployment
+
+[`make deploy`](deployment.md) applied nine migrations and loaded 8 clients and
+18 documents. A second seed created zero rows. Neon contained all three extensions
+and 18 distinct documents with 384-dimensional vectors and extractive summaries.
+All five `make test-live` checks passed. Anonymous search returned 401. In Chromium,
+Swagger **Authorize** enabled a 200 search for `NevisWealth` with John Doe first.
+
+`git grep -IlE` found no tracked Neon connection strings, Groq token patterns,
+long literal reviewer key assignments or private key headers. Only `.env.example`
+matched the tracked environment file check.
+
 ## 2026-12-12 — TASK-017 Vercel embedding preview
 
 [Two protected previews](deployment.md#vercel-embedding-measurements) returned

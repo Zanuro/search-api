@@ -274,3 +274,10 @@ TASK-017 — Vercel embedding spike (2026-12-12)
   and the new-project production target caveat. The probe did not access Neon.
 - Removed all temporary deployments and revoked the temporary automation credential.
   Local and Docker checks passed with 469 unit tests each. TASK-019 is unblocked.
+
+TASK-019 — Production on Vercel and Neon (2026-12-12)
+- The protected API at https://zanuro-search-api.vercel.app passed five live checks
+  and a Swagger search in Chromium. Nine migrations, 8 clients and 18 documents
+  were verified. Reseeding skipped all clients. See docs/deployment.md for rotation.
+- 482 unit tests passed locally and in Docker, 127 database tests and 2 real-model
+  integrations passed. Groq disabled. TASK-020 is unblocked.
