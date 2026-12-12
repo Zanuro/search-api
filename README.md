@@ -25,7 +25,8 @@ before running `make deploy` from a clean checkout.
 | [`docs/decision-log.md`](docs/decision-log.md) | **Every decision with its why, alternatives and revisit trigger** |
 | [`docs/architecture.md`](docs/architecture.md) | Components, data model, search pipeline |
 | [`docs/spikes/`](docs/spikes/) | Evidence: embedding-model test, Postgres vs Elasticsearch/OpenSearch |
-| `.prds/`, `.tasks/` | Plans (4 PRDs) and 20 task slices |
+| [Requirements review](docs/requirements-review.md) | Assignment evidence, compatibility notes and interrupted seed reproduction |
+| [Hosting follow-ups](.prds/005-hosting-reliability.md) | Four planned tasks after the 20 completed assignment tasks |
 
 ## Stack
 
@@ -304,7 +305,7 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 | Task | What works | How to try it |
 |---|---|---|
 | Scaffold | Agentic layer + green skeleton | `make check && make test` |
-| Plan | Brief, scope, decision log, spikes, 4 PRDs, 20 tasks, golden dataset | `make next-task` |
+| Assignment plan | Brief, scope, decision log, spikes, 4 PRDs, 20 tasks, golden dataset | [Requirements review](docs/requirements-review.md) |
 | TASK-001 | `POST /clients` → Postgres via compose; migrations; 422/503 problem+json; unit + db test lanes | `make up`, then the curl in Quick start; `make test-db` |
 | TASK-002 | Client field validation (`422` with every bad field), case-insensitive unique email (`409`), `GET /clients/{id}` (`404` for unknown/malformed ids), `/health` (`503` when the database is down), problem+json for every error incl. `500` | `make up`; post the same email twice in different case; `curl localhost:8000/clients/abc`; `curl localhost:8000/health`, then `docker compose stop db` and again |
 | TASK-003 | `POST /clients/{id}/documents` (`201` + `Location`, `404` unknown client, `422` blank/overlong title or content), `GET /documents/{id}`, `GET /clients/{id}/documents` (newest first); cascading FK to clients | `make up`; create a client, then `curl -i --json '{"title":"Utility bill","content":"Electricity bill for 12 Harbour Road."}' localhost:8000/clients/<id>/documents`; `curl localhost:8000/clients/<id>/documents` |
@@ -325,6 +326,15 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 | TASK-018 | [Optional API keys](#optional-api-keys) protect reads, writes and searches. | Set `SEARCH_API_API_KEYS`, run `make seed` and use **Authorize** at `/docs`. |
 | TASK-019 | Vercel serves the seeded Neon workspace. | Follow the [deployment guide](docs/deployment.md) and run `make test-live` to verify access and rankings. |
 | TASK-020 | [All 13 requirements](docs/SCOPE.md) verified. Local access logs omit search queries. | Run [Quick start](#quick-start) and replay the [nine examples](#examples) or run [the checks](#testing). |
+| TASK-021 | Eight read-only checks cover reviewer access, the original examples, semantic search, summary consistency and empty results. | [Run `make test-live`](docs/deployment.md#try-the-reviewer-api) to see first and repeat search times. |
+
+### Planned hosting work
+
+| Task | Depends on |
+|---|---|
+| [022 · Resume interrupted demo seeding](.tasks/TASK-022-resume-demo-seed.md) | Ready |
+| [023 · Rehearse release recovery locally](.tasks/TASK-023-release-recovery.md) | 022 |
+| [024 · Verify the full hosting workflow](.tasks/TASK-024-broad-regression-check.md) | 022 and 023 |
 
 ## Key design decisions
 
@@ -341,6 +351,7 @@ Full reasoning and revisit triggers in [`docs/decision-log.md`](docs/decision-lo
 | `/search` returns a typed array with `matched_fields`/`matched_terms` (D-010) | Keeps the brief's array contract and explains each hit |
 | problem+json errors, 404/409/422/401/503 (D-012) | "Proper HTTP codes" is an explicit requirement |
 | Document content stored verbatim; FK to clients backs the service check (D-028) | The advisor's text is not rewritten; orphan documents are impossible |
+| Time the same hosted search twice (D-044) | The first and repeat requests show reviewer experience. Worker idle time is unknown. |
 | Disable local Uvicorn access logs (D-043) | Search URLs can contain full names and email addresses. Startup and error logs remain available. |
 | Production credentials required (D-042) | A missing key blocks Vercel startup. In-process seeding uses the direct Neon connection and the same model as the deployed API. |
 | Vercel + Neon with [bundled bge-small](docs/deployment.md#vercel-embedding-measurements) (D-016, D-041) | The probe fit at 265.62 MB before optimization and loaded the model without a runtime download. |

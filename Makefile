@@ -88,7 +88,7 @@ deploy: ## Release a clean HEAD to Vercel, migrate and seed Neon, run live tests
 	@bash scripts/deploy.sh
 
 test-live: ## Smoke-test the configured production URL with SEARCH_API_LIVE_KEY
-	uv run --locked pytest tests/live -q -m live --tb=short --durations=5
+	uv run --locked pytest tests/live -q -m live --tb=short --log-disable=httpx
 
 docker-test: ## Green gate (check + unit tests) inside a clean container
 	docker compose --profile test run --rm --build test

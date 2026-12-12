@@ -2,6 +2,33 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-021
+
+**2026-12-12 · Reviewer checks.** All eight [live checks](../tests/live/test_smoke.py)
+passed on a [disposable stack](deployment.md#repeat-the-checks-on-a-disposable-stack)
+with 8 clients and 18 documents and on the verified production alias. Public health
+and Swagger worked. Missing and invalid keys each received a 401 problem and an
+`ApiKey` challenge. The original examples passed, both paraphrase searches found the grant
+in the top three with matching stored summaries, and the unrelated search returned
+an empty list.
+
+| Semantic search | First | Repeat |
+|---|---:|---:|
+| Disposable Compose | 26 ms | 7 ms |
+| Production, `make test-live` | 163 ms | 105 ms |
+
+These are single observations. The hosted checks sent only GET requests.
+`make check && make test` and `make docker-test` passed with 503 unit tests on
+each platform. Controlled failures included a redirect, timeout, missing target,
+stale summary and malformed response under verbose pytest output.
+
+## Hosting review and planning · 12 December 2026
+
+[Rechecked the assignment](requirements-review.md) against `03cfcbd`. A clean seed
+worked. A retry after creating only the first client omitted three documents.
+[PRD 005](../.prds/005-hosting-reliability.md) adds four planned tasks, 021–024.
+The review changed no application code, hosted data or deployment settings.
+
 ## TASK-020
 
 **2026-12-12 · Submission and regression.** The [scope checklist](SCOPE.md)

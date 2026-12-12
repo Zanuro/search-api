@@ -9,6 +9,10 @@ Financial advisors need to find a client, or a client's document, from one searc
 and "intelligently": by fragments of names, emails or company names, and by **what a document
 is for** (e.g. *address proof*) rather than the exact words it contains (e.g. *utility bill*).
 
+The [requirements review](requirements-review.md) documents what was rerun, the
+client description schema caveat and the interrupted seed case. [PRD 005](../.prds/005-hosting-reliability.md)
+tracks hosting follow-ups separately from the original brief.
+
 ## Requirement checklist
 
 | ID | Requirement | Source | PRD / tasks | Done and evidence |

@@ -11,9 +11,61 @@ For read-only checks, set `SEARCH_API_LIVE_URL=https://zanuro-search-api.vercel.
 and `SEARCH_API_LIVE_KEY` in your environment or ignored local `.env`. Run
 `make test-live` after `make setup`. Use only the verified project alias with
 no trailing slash. The tests reject non-HTTPS and non-Vercel origins and do
-not follow redirects. They check public database readiness, a 401 challenge,
-Swagger and its key scheme, John Doe first and the electricity bill in the top three.
-The default test lane excludes the `live` marker.
+not follow redirects. Each GET has a 60-second timeout. The default test lane
+excludes the `live` marker.
+
+The eight checks cover public database readiness, Swagger with the header scheme,
+separate 401 challenges for missing and invalid keys, both assignment examples,
+semantic search and an unrelated query. A clean demo returns no results for
+`quantum chromodynamics`. Check for added data before assuming a ranking failure.
+
+The suite starts with two searches for `employee shares vesting`. Both must find
+the seeded RSU grant in the first three results with no keyword match. The
+nonblank summaries must match the document fetched by ID. The reported first and
+repeat times include network latency. Worker idle time is unknown. The local p95
+target is unchanged.
+
+### Repeat the checks on a disposable stack
+
+Run this in Bash with ports 58121 and 58122 free. It generates a temporary key,
+uses loopback for all eight checks and removes only its own Compose project and
+volume. It does not read the live settings.
+
+```bash
+(
+set -euo pipefail
+export COMPOSE_FILE=compose.yaml COMPOSE_PROJECT_NAME="task021-$RANDOM-$$"
+export SEARCH_API_PORT=58121 SEARCH_API_DB_PORT=58122 SEARCH_API_GROQ_API_KEY=''
+SEARCH_API_API_KEYS="$(openssl rand -hex 24)"
+export SEARCH_API_API_KEYS
+trap 'docker compose --profile seed down -v' EXIT
+docker compose up -d --build --wait db api
+docker compose --profile seed run --rm seed | tail -1
+uv run --locked python - <<'PY'
+import os
+import httpx
+import pytest
+from pydantic import SecretStr
+from tests.live import checks
+
+key = SecretStr(os.environ["SEARCH_API_API_KEYS"])
+with httpx.Client(base_url="http://127.0.0.1:58121", trust_env=False) as api:
+    try:
+        first, repeat = checks.semantic(api, key)
+        print(f"Semantic search first={first:.3f}s repeat={repeat:.3f}s")
+        checks.health(api)
+        checks.swagger(api)
+        checks.challenge(api, invalid=False)
+        checks.challenge(api, invalid=True)
+        checks.client(api, key)
+        checks.address(api, key)
+        checks.unrelated(api, key)
+    except pytest.fail.Exception as exc:
+        raise SystemExit(str(exc)) from None
+print("All eight checks passed")
+PY
+)
+```
 
 ## Set up a deployment
 
