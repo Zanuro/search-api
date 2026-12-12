@@ -278,8 +278,10 @@ def search_by_owner(page):
 def review_evidence(page):
     # Force the seeded profile across pages without changing the user or documents.
     path = "**/clients/*/documents?*"
+
     def single(route):
         route.continue_(url=route.request.url.replace("limit=4", "limit=1"))
+
     page.route(path, single)
     page.locator("#results .row").filter(has_text="maria.garcia@").click()
     panel = page.locator("#detail")
@@ -304,12 +306,20 @@ def snippet_safety(page):
     # Simulate a literal tag in document content, including a semantic-only snippet.
     def document(route):
         import json
+
         snippet = "<img src=x> <mark>rent</mark>"
-        hit = {"type":"document", "document":{"title":"Bill","owner_name":"Fictional client",
-               "summary":"Rent"}, "matched_fields":["content"], "score":0.4, "highlight":snippet}
-        route.fulfill(content_type="application/json", body=json.dumps([
-            {**hit, "matched_terms":["rent"]}, {**hit, "matched_terms":[]}
-        ]))
+        hit = {
+            "type": "document",
+            "document": {"title": "Bill", "owner_name": "Fictional client", "summary": "Rent"},
+            "matched_fields": ["content"],
+            "score": 0.4,
+            "highlight": snippet,
+        }
+        route.fulfill(
+            content_type="application/json",
+            body=json.dumps([{**hit, "matched_terms": ["rent"]}, {**hit, "matched_terms": []}]),
+        )
+
     page.route("**/search?*", document)
     page.locator("#query").fill("rent")
     page.locator("#query").press("Enter")
@@ -319,6 +329,36 @@ def snippet_safety(page):
     expect(snippets.last).to_have_text("<img src=x> <mark>rent</mark>")
     expect(page.locator("#results img")).to_have_count(0)
     page.unroute("**/search?*", document)
+
+
+def compare_documents(page):
+    expect(page.locator("#results")).to_contain_text("Example searches")
+    page.get_by_text("employee shares vesting", exact=True).click()
+    expect(page.locator("#results")).to_contain_text("RSU grant letter")
+    page.get_by_role("button", name="Compare documents").click()
+    comparison = page.locator("#comparison")
+    expect(comparison.locator(".keyword")).not_to_contain_text("RSU grant letter")
+    expect(comparison.locator(".hybrid")).to_contain_text("RSU grant letter")
+    expect(comparison).to_contain_text("Hybrid only")
+    page.set_viewport_size({"width": 375, "height": 812})
+    assert page.evaluate("document.body.scrollWidth <= innerWidth")
+    page.get_by_role("button", name="Back to results").click()
+    expect(comparison).to_have_count(0)
+    expect(page.locator("#results")).to_contain_text("RSU grant letter")
+    page.set_viewport_size({"width": 1280, "height": 850})
+    page.get_by_role("button", name="Collapse generator").click()
+    expect(page.get_by_role("button", name="Create sample")).to_be_hidden()
+    page.get_by_role("button", name="Expand generator").click()
+    expect(page.get_by_role("button", name="Create sample")).to_be_visible()
+
+    def degraded(route):
+        route.fulfill(json=[], headers={"X-Search-Degraded": "semantic"})
+
+    page.route("**/search?*mode=hybrid*", degraded)
+    page.get_by_role("button", name="Compare documents").click()
+    expect(page.locator("#notice")).to_contain_text("Semantic search is unavailable")
+    expect(comparison).to_have_count(0)
+    page.unroute("**/search?*mode=hybrid*", degraded)
 
 
 def edge_cases(page):
@@ -362,6 +402,7 @@ if __name__ == "__main__":
         findable(page)
         create_sample(page)
         manual(page)
+        compare_documents(page)
         edge_cases(page)
         browser.close()
         assert not errors, errors

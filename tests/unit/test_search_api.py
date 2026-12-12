@@ -479,6 +479,9 @@ async def test_new_document_immediately_searchable_by_similar_passage():
         await add_document(api, client, {"title": "Bill", "content": "Water"})
 
         [hit] = (await api.get("/search", params={"q": query})).json()
+        keywords = await api.get("/search", params={"q": query, "mode": "keyword"})
+        assert keywords.status_code == 200 and keywords.json() == []
+        assert (await api.get("/search", params={"q": query, "mode": "other"})).status_code == 422
 
     assert hit["document"]["id"] == grant["id"]
     assert hit["matched_terms"] == []
@@ -568,9 +571,16 @@ async def test_a_cursor_never_mixes_a_degraded_window_with_a_healthy_one(
         return first | {"cursor": page.headers["X-Next-Cursor"]}
 
     healthy = await api.get("/search", params=first)
+    keyword = await api.get("/search", params=first | {"mode": "keyword"})
+    assert keyword.headers["X-Next-Cursor"] != healthy.headers["X-Next-Cursor"]
+    assert (await api.get("/search", params=resume(keyword))).status_code == 422
     embedder.down = True
+    rest = await api.get("/search", params=resume(keyword) | {"mode": "keyword"})
+    assert [h["document"]["id"] for h in rest.json()] == [b["id"]]
+    assert "X-Search-Degraded" not in rest.headers
     degraded = await api.get("/search", params=first)
     assert degraded.status_code == 200
+    assert (await api.get("/search", params=resume(keyword))).status_code == 422
     assert [h["document"]["id"] for h in healthy.json() + degraded.json()] == [a["id"], a["id"]]
     assert healthy.json()[0]["score"] > degraded.json()[0]["score"]
 

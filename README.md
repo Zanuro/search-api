@@ -24,6 +24,8 @@ in this repository.** Use it in any of three places:
   or try **address proof** and expand **Why this matched** to see the words behind a result.
 - **Client review** — search `Maria Garcia`, open **María García** and select **Evidence**.
   Expand **Proof of address** to inspect both original documents.
+- **Compare documents** — search `employee shares vesting` and compare the keyword and hybrid lists.
+  On the seeded data, only hybrid finds the RSU grant letter.
 - **Swagger UI:** select **Authorize**, paste the key, then **Try it out** on any operation.
 - **curl:** keep the key in a variable, then send it as the `X-API-Key` header:
   `curl -H "X-API-Key: $NEVIS_KEY" 'https://nevis-search-api.vercel.app/search?q=NevisWealth'`
@@ -109,11 +111,10 @@ Each choice links to its decision record, which lists the alternatives and when 
   so a name or email match always lists first
   ([ADR 0001](docs/adr/0001-hybrid-document-search.md), [D-064](docs/decision-log.md#d-064-documents-top-out-at-07-below-every-client-name-or-email-match)).
 - **Measured, with a caveat.** `make eval` runs 18 golden queries through the real API on a fresh
-  database. Document recall@5 went from 0.17 (keywords only) to 0.89 (concept map) to 1.00
-  (embeddings). **The same 18 queries guided the tuning**, so they guard against regressions but
-  do not prove the design generalises. [Four search sets](docs/evals/README.md) now pass all 95 expectations.
-  The broader sets guided fixes too. Extended document recall@5 is 0.97 because a check can
-  pass with one of several relevant hits. The strict set requires every listed document.
+  database. Across four sets, [comparing modes](docs/evals/061-modes.md) yielded 91/95 with
+  keywords and purpose expansion, and 95/95 with embeddings. All four sets guided tuning.
+  Extended document recall@5 is 0.97. For example, `utility bill` finds the electricity bill
+  but misses the water invoice. The [strict set](docs/evals/README.md) requires every listed document.
 - **Embedding model, benchmarked.** 21 configurations ran through the same pipeline. bge-small
   stays: none of the models that fit Vercel did clearly better in English. If multilingual
   search becomes a requirement, int8 `multilingual-e5-small` doubles the multilingual score in
@@ -148,9 +149,9 @@ per-language full-text configurations and a translated concept map ([D-079](docs
 
 | Playwright recording | What to look for |
 |---|---|
-| [Find a client and a document](docs/demos/search.mp4) · 18s | Search by company, inspect the bill and its JSON, then find it by purpose. |
+| [Find a client and a document](docs/demos/search.mp4) · 18s | Search by company, inspect the bill and its JSON, then see why it matched. |
 | [Generate and remove sample data](docs/demos/sample-data.mp4) · 25s | Create a fictional client with three KYC documents, find it by its company domain, retrieve a document and verify cleanup. |
-| [Search edge cases](docs/demos/edge-cases.mp4) · 19s | Try accents, filters, pagination, an empty result and a paraphrase. |
+| [Search edge cases](docs/demos/edge-cases.mp4) · 23s | Review a client’s evidence, page through results, try an empty search result and compare keyword and hybrid search. |
 | [Recover from errors](docs/demos/error-recovery.mp4) · 31s | See 401, 422 and 409 errors, retry with valid data, then add and delete a receipt. |
 
 [Run the walkthroughs](docs/demo.md) or use `make record-demos` to reproduce the videos

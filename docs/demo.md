@@ -18,6 +18,18 @@ and enter the private reviewer key. Choose an example or type a query and
 filter by result type. Select a match to read the full record. **View JSON**
 shows the last response, including its status and next cursor.
 
+Three read-only paths show how the search works.
+
+1. Choose **address proof** and expand **Why this matched** on the electricity bill.
+   The highlighted passage shows which terms matched.
+2. Choose **Maria Garcia proof of address**. Open the client, switch to **Evidence**
+   and expand **Proof of address**. Inspect the marked source in either document.
+   Results cover only the pages loaded. A phrase match always needs review.
+3. Choose **employee shares vesting**, then **Compare documents**. On a freshly
+   seeded stack, the RSU grant appears only in the hybrid list. Comparison uses
+   two extra reads and stays unavailable during semantic outages.
+
+Use **Collapse generator** to hide the preview while searching.
 The **Sample generator** previews a fictional client locally: a random name,
 occupation and goal, an email on an invented company domain (such as
 `harbourlight-capital.com` or `alder-and-finch.co.uk`) or on gmail, outlook or

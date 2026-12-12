@@ -6,16 +6,19 @@ in [SCOPE.md](../SCOPE.md#quality-targets).
 
 | Evaluation | Command | Current report | Result |
 |---|---|---|---|
-| Golden regression | `make eval` | [Golden](055-golden.md) | 18/18, document recall@5 1.00 |
-| Previously held out | `make eval EVAL_DATASET=evals/datasets/search_heldout.json` | [Held-out](055-heldout.md) | 17/17, document recall@5 1.00 |
-| Extended | `make eval EVAL_DATASET=evals/datasets/search_extended.json` | [Extended](055-extended.md) | 40/40, document recall@5 0.97, client top-1 0.93 |
-| Strict top five | `make eval EVAL_DATASET=evals/datasets/search_relevance.json` | [Strict](055-relevance.md) | 20/20, precision 1.00, required recall 1.00 |
+| Golden regression | `make eval` | [Golden](061-hybrid-golden.md) | 18/18, document recall@5 1.00 |
+| Previously held out | `make eval EVAL_DATASET=evals/datasets/search_heldout.json` | [Held-out](061-hybrid-heldout.md) | 17/17, document recall@5 1.00 |
+| Extended | `make eval EVAL_DATASET=evals/datasets/search_extended.json` | [Extended](061-hybrid-extended.md) | 40/40, document recall@5 0.97, client top-1 0.93 |
+| Strict top five | `make eval EVAL_DATASET=evals/datasets/search_relevance.json` | [Strict](061-hybrid-relevance.md) | 20/20, precision 1.00, required recall 1.00 |
 | Embedding models (21 configurations; golden, held-out and multilingual sets) | `make eval-embeddings` | [embeddings](2026-12-12-embeddings.md) (TASK-049) | keep bge-small; int8 `multilingual-e5-small` if multilingual is required ([D-073](../decision-log.md#d-073-keep-baaibge-small-en-v15-with-a-multilingual-requirement-switch-to-int8-multilingual-e5-small)) |
 | Metric scorers on deliberately broken inputs | `make eval-scorers` | [scorers](2026-12-12-scorers.md) (TASK-026) | the fixed scorers catch all 8 planted faults (3/3 client, 5/5 amount) |
 | Offline summary facts | `make eval-scorers` | [Current extractor](058-summaries.md) | 6/6, zero diagnostic flags |
 | Summary prompts and models on 12 unseen documents | `make eval-holdout` | [holdout](2026-12-12-holdout.md) (TASK-027) | all variants kept the required facts; the 20B model stays |
 | Advisory LLM judge (never a gate) | `make eval-judge` | [judge](2026-12-12-judge.md) (TASK-025) | found a superseded payment amount in a summary |
 | Opus 5.5 judge on all three query sets (never a gate) | `make eval-judge EVAL_DATASET=…` | [judge-opus](2026-12-12-judge-opus.md) (TASK-050) | relevance / ranking: golden 1.94 / 1.72, held-out 1.71 / 1.65, extended 1.70 / 1.50; agreed with all 9 failures, found 16 lenient passes |
+
+TASK-061 reran the default hybrid path on all four sets. The returned results and ordering
+matched TASK-055. Metrics without eligible queries now show a dash. See the [checkpoint](061-modes.md).
 
 All four query sets have now informed fixes. Use fresh labels for a generalization test.
 The strict set progressed from [10](052-relevance.md) to [13](053-relevance.md),

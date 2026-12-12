@@ -1716,3 +1716,7 @@ Accepted 2026-12-12 for TASK-059. Join the client after limiting each candidate 
 ### D-091 Review client evidence by purpose
 
 Accepted 2026-12-12 for TASK-060. Reuse five curated phrase lists in the playground. Check the titles and contents already returned by the client document endpoint, keep short excerpts across pages and let reviewers load the next page. This avoids separate searches per purpose, cross-client matches and bulk downloads. A phrase may occur in a denial or a request for evidence. Exact phrase checks can miss paraphrases. Never infer verification. Revisit server-side aggregation if the inventory outgrows interactive review.
+
+### D-092 Compare keyword and hybrid search
+
+Accepted 2026-12-13 for TASK-061. Keep the hybrid default. The opt-in keyword mode skips query embedding while preserving client matching, scoped filtering and purpose expansion. Bind cursors to the selected mode. A separate comparison reads both lists on demand and spends two reads, so concurrent writes can affect the comparison. Suppress the comparison and stop benchmark runs when the API reports degraded search. Report unavailable targets separately from failures. Revisit the default using independently labelled cases if ambiguous client topics become frequent.

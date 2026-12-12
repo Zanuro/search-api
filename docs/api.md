@@ -22,7 +22,7 @@ API 0.2 changes the previously unlimited document list. Both list routes return
 arrays and default to 20 items. Use `limit=1…50` for documents under a client and
 `limit=1…100` for search. Responses may end earlier at a 3 MB JSON budget.
 Read `X-Next-Cursor` and pass its value as `cursor` on the same route with the
-same owner or query and type. Omit the cursor on the first request. Stop when
+same owner or the same query, type and mode. Omit the cursor on the first request. Stop when
 the header is absent. A 422 on the cursor means restart from page one.
 
 ```bash
@@ -34,8 +34,8 @@ curl -iG localhost:8000/search -d q=Rossi -d limit=1 --data-urlencode "cursor=$C
 **Search, one rule for every `type` (D-062):** each request ranks the same
 window of at most `X-Search-Window: 200` hits, and the cursor is a position in
 that window. If a write adds, removes or reorders a hit in the window, the
-cursor is rejected with 422; restart from page one. A cursor from another query
-or `type` is rejected the same way. Narrow the query to look past 200 hits.
+cursor is rejected with 422; restart from page one. A cursor from another
+query, `type` or `mode` is rejected the same way. Narrow the query to look past 200 hits.
 A window ranked without the embedding model (`X-Search-Degraded: semantic`) is
 another window: its cursor is rejected once the model is back, and the other
 way round (D-065).
@@ -125,7 +125,7 @@ The table includes `401` and `429` responses for all eight operations protected 
 | `DELETE` | `/documents/{document_id}` | `204` empty body | `401`, `404`, `429`, `503`, `500` |
 | `DELETE` | `/clients/{client_id}` | `204` empty body | `401`, `404`, `429`, `503`, `500` |
 | `GET` | `/health` | `200` `{"status":"ok","database":"ok"}` | `503`, `500` |
-| `GET` | `/search?q=&type=&limit=` | `200` Hit[] (best first, `[]` when none) | `401`, `422`, `429`, `503`, `500` |
+| `GET` | `/search?q=&type=&limit=&mode=` | `200` Hit[] (best first, `[]` when none) | `401`, `422`, `429`, `503`, `500` |
 
 An unknown path is a `404` problem; a wrong method a `405` problem with an `Allow` header.
 
@@ -278,6 +278,7 @@ curl -i localhost:8000/health
 |---|---|
 | `q` | **required**; trimmed, whitespace collapsed, then 1–200 characters (else `422`, `field: "q"`) |
 | `type` | optional: `client` or `document` — only that kind of hit (else `422`, `field: "type"`) |
+| `mode` | Optional. `hybrid` (default) includes semantic search. `keyword` skips the embedding model and keeps purpose expansion. Other values return `422`. |
 | `limit` | optional: 1–100, default 20 — most hits returned (else `422`, `field: "limit"`) |
 
 For documents, try `Maria Garcia proof of address`, `Jane pension` or
@@ -333,11 +334,18 @@ when a document appears in both lists and 0.4 otherwise. Other documents score i
 to their fused rank (D-036, D-064). Equal scores list clients first, then the newest. A new document is searchable as soon as its
 `POST` returns.
 
+**Compare retrieval modes.** Search `employee shares vesting` in the playground and
+choose **Compare documents**. This sends two reads with the same query, `type=document`
+and `limit=5`. Keyword search uses the same client scoping, stemming and purpose
+expansion as hybrid search. Only hybrid adds semantic passages. Compare the returned
+documents and their ranks. Scores are relative to each list. The requests can observe
+different data if someone edits the shared workspace between reads.
+
 **When the embedding model is unavailable** search still answers `200` from the client channel
 and the keyword channel, concept map included (`address proof` still finds the utility bill), and
 adds the response header `X-Search-Degraded: semantic`. Without semantic matches no document
 appears in both lists, so documents score at most 0.4. The header is absent on a healthy
-search and never sent for `type=client`, which does not use the model. Creating a document
+search and for `type=client` or `mode=keyword`, which skip the model. Creating a document
 still fails with `503` while the model is down, because a document stored without vectors
 could never be found by meaning (D-065). A lost database connection is still a `503` and any
 other database error a `500` (D-058).

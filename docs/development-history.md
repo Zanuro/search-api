@@ -2,6 +2,12 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-061
+
+**2026-12-13 · Compare keyword and hybrid search.** Compare the first five document results for the same query. The playground explains hybrid-only hits, reports degraded search, and supports a collapsible sample generator. Updated all four videos. See the [reproducible benchmark](evals/061-modes.md).
+
+Checkpoint — 872 local and container unit tests, 176 PostgreSQL tests, 43 local end-to-end checks, desktop/mobile Playwright and all four recordings passed. Two runs per mode agreed on 95/95 hybrid and 91/95 keyword cases.
+
 ## TASK-060
 
 **2026-12-12 · Review client evidence by purpose.** Open a client and select **Evidence** to see potential address, identity, income, wealth and employment documents. Each match opens the original with its phrase highlighted. A partial list keeps unchecked categories pending.

@@ -113,7 +113,14 @@ def find_evidence(page: Page) -> None:
     page.keyboard.press("Escape")
     search(page, "address proof")
     expect(page.locator("#results")).to_contain_text("Electricity bill March 2024")
-    note(page, "GET /search", "Searching for address proof finds the same utility bill.", 2600)
+    click(page.locator("#results summary").first)
+    expect(page.locator("#results mark").first).to_be_visible()
+    note(
+        page,
+        "WHY THIS MATCHED",
+        "Address proof finds the bill through the highlighted evidence.",
+        2600,
+    )
 
 
 def generate(page: Page) -> None:
@@ -158,14 +165,21 @@ def generate(page: Page) -> None:
 
 def boundaries(page: Page) -> None:
     login(page)
-    note(page, "ACCENTS", "Try a name without the accents.")
-    click(page.get_by_text("maria garcia", exact=True))
-    expect(page.locator("#results")).to_contain_text("María García")
-    note(page, "200 · MATCH", "The result keeps the original spelling, María García.", 1800)
+    note(page, "OWNER + PURPOSE", "Find proof of address for one client, even without accents.")
+    click(page.get_by_text("Maria Garcia proof of address", exact=True))
+    expect(page.locator("#results")).to_contain_text("Water and gas invoice")
+    click(page.locator("#results .row").filter(has_text="maria.garcia@"))
+    click(page.get_by_role("button", name="Evidence", exact=True))
+    group = page.locator("#detail details").filter(has_text="Proof of address")
+    click(group.locator("summary"))
+    expect(group.locator("mark").first).to_be_visible()
+    note(
+        page, "REVIEW", "Two possible address documents. Inspect the sources before deciding.", 2600
+    )
     search(page, "income")
     next_page = page.get_by_text("Next", exact=True)
     expect(next_page).to_be_visible()
-    note(page, "PAGINATION", "Six hits: follow the next cursor to the sixth.", 2000)
+    note(page, "PAGINATION", "Follow the next cursor to see the sixth result.", 2000)
     click(next_page)
     expect(page.locator("#results")).to_contain_text("Page 2")
     note(page, "GET /search", "The next page continues the ranked list.", 1700)
@@ -176,7 +190,10 @@ def boundaries(page: Page) -> None:
     note(page, "200 · NO MATCHES", "An unrelated query returns an empty list.", 2000)
     search(page, "employee shares vesting")
     expect(page.locator("#results")).to_contain_text("RSU grant letter")
-    note(page, "SEMANTIC SEARCH", "A paraphrase finds the restricted stock unit grant.", 2500)
+    click(page.get_by_role("button", name="Compare documents"))
+    expect(page.locator("#comparison .hybrid")).to_contain_text("RSU grant letter")
+    expect(page.locator("#comparison .keyword")).not_to_contain_text("RSU grant letter")
+    note(page, "SEMANTIC SEARCH", "Only hybrid search finds the restricted stock unit grant.", 3300)
 
 
 def recovery(page: Page) -> None:
