@@ -164,3 +164,22 @@ async def test_a_precise_evidence_query_is_not_widened_to_its_purpose(api):
 
     assert [hit["document"]["title"] for hit in hits] == [TITLE_BY_KEY["jd_utility"]]
     assert hits[0]["matched_terms"] == ["utility bill"]
+
+
+async def test_page_boundaries_in_postgres(api):
+    john = (await api.get("/search", params={"q": "NevisWealth", "type": "client"})).json()[0][
+        "client"
+    ]
+    path = f"/clients/{john['id']}/documents"
+    docs = (await api.get(path)).json()
+    assert len(docs) > 1
+    head = await api.get(path, params={"limit": 1})
+    tail = await api.get(path, params={"cursor": head.headers["X-Next-Cursor"]})
+    assert head.json() + tail.json() == docs
+    assert "X-Next-Cursor" not in tail.headers
+    for filters in ({"type": "client", "q": "a"}, {"q": "Rossi"}):
+        expected = (await api.get("/search", params=filters)).json()
+        assert len(expected) > 1
+        head = await api.get("/search", params=filters | {"limit": 1})
+        tail = await api.get("/search", params=filters | {"cursor": head.headers["X-Next-Cursor"]})
+        assert head.json() + tail.json() == expected

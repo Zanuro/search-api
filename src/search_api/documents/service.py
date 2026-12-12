@@ -8,6 +8,7 @@ from search_api.documents.chunker import chunk
 from search_api.documents.repository import Chunks, DocumentIndex, DocumentRepository
 from search_api.domain.documents import Document, DocumentCreate
 from search_api.domain.errors import DocumentNotFound
+from search_api.domain.paging import DocumentPosition, Page, fit
 from search_api.embeddings import Embedder
 from search_api.summaries import Summarizer
 
@@ -59,19 +60,31 @@ class DocumentService:
             raise DocumentNotFound
         return document
 
-    async def list_for_client(self, client_id: str) -> list[Document]:
+    async def list_for_client(
+        self, client_id: str, limit: int, cursor: str | None
+    ) -> Page[Document]:
         """The client's documents, newest first. Raises ClientNotFound for a bad client id."""
         client = await self._clients.get(client_id)
-        return await self._repository.list_for_client(client.id)
+        scope = f"documents/{client.id}"
+        after = DocumentPosition.parse(cursor, scope) if cursor is not None else None
+        rows = await self._repository.list_for_client(client.id, limit + 1, after)
+        items = fit(rows, limit)
+        if len(items) == len(rows):
+            return Page(items)
+        last = items[-1]
+        return Page(items, DocumentPosition(created_at=last.created_at, id=last.id).token(scope))
 
 
 async def reindex(repository: DocumentIndex, embedder: Embedder) -> int:
     """One document in memory at a time. Replace each index atomically, after inference."""
     count = 0
-    for key in await repository.ids():
-        document = await repository.get(key)
-        if document is not None:
-            chunks = await embed_document(document, embedder)
-            await repository.replace_chunks(key, chunks)
-            count += 1
+    after = None
+    while keys := await repository.ids(after, 256):
+        for key in keys:
+            document = await repository.get(key)
+            if document is not None:
+                chunks = await embed_document(document, embedder)
+                await repository.replace_chunks(key, chunks)
+                count += 1
+        after = keys[-1]
     return count

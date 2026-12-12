@@ -458,3 +458,25 @@ async def test_seeding_never_follows_a_redirect_with_credentials(redirect):
     ) as api:
         with pytest.raises(SeedError, match="client john_doe: 307"):
             await seed(api, load_dataset(GOLDEN))
+
+
+async def test_repeated_inventory_page_aborts_before_any_repair(api):
+    dataset = load_dataset(GOLDEN)
+    await seed(api, dataset)
+    reads = 0
+
+    async def handler(request):
+        nonlocal reads
+        if request.url.path.endswith("/documents"):
+            assert request.method == "GET"
+            reads += 1
+            assert reads <= 2
+            response = await api.get(request.url.path)
+            response.headers["X-Next-Cursor"] = "repeat"
+            return response
+        return await api.send(request)
+
+    async with _fake_api(handler) as target:
+        with pytest.raises(SeedError, match="client john_doe"):
+            await seed(target, dataset)
+    assert reads == 2

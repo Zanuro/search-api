@@ -137,6 +137,10 @@ class PostgresDocumentCandidates:
         async with pooled_connection(self._pool) as conn:
             cursor = conn.cursor(row_factory=dict_row)
             try:
+                await cursor.execute(
+                    "SELECT set_config('hnsw.ef_search', %s, true)",
+                    (str(min(1000, max(40, limit))),),
+                )
                 rows = await (await cursor.execute(_NEAREST, params)).fetchall()
             except psycopg.Error as exc:
                 raise DatabaseUnavailable from exc

@@ -2,17 +2,17 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Response
 from pydantic import SecretStr
 
 from search_api.domain.search import LIMIT_DEFAULT, LIMIT_MAX, SearchHit, SearchText, SearchType
-from search_api.search.service import SearchService
+from search_api.search.service import SEARCH_WINDOW, SearchService
 from search_api.web.auth import data_router
 from search_api.web.openapi import (
     INVALID_QUERY_EXAMPLE,
     SEARCH_HITS_EXAMPLE,
+    paged_response,
     problem_responses,
-    success_response,
 )
 from search_api.web.problems import DATABASE_UNAVAILABLE, INTERNAL_ERROR
 
@@ -25,11 +25,14 @@ def build_search_router(service: SearchService, api_keys: tuple[SecretStr, ...])
         response_model=list[SearchHit],
         summary="Search clients and documents",
         responses={
-            **success_response(200, "Best first; `[]` when nothing matches.", SEARCH_HITS_EXAMPLE),
+            **paged_response(
+                "Best first; `[]` when nothing matches.", SEARCH_HITS_EXAMPLE, ranked=True
+            ),
             **problem_responses(INVALID_QUERY_EXAMPLE, DATABASE_UNAVAILABLE, INTERNAL_ERROR),
         },
     )
     async def search(
+        response: Response,
         q: Annotated[
             SearchText,
             Query(
@@ -46,6 +49,7 @@ def build_search_router(service: SearchService, api_keys: tuple[SecretStr, ...])
         limit: Annotated[
             int, Query(ge=1, le=LIMIT_MAX, description=f"Most hits returned (1-{LIMIT_MAX}).")
         ] = LIMIT_DEFAULT,
+        cursor: Annotated[str | None, Query(min_length=1, max_length=512)] = None,
     ) -> list[SearchHit]:
         """Clients and documents matching `q` in one list, best first, ignoring letter case and
         accents. Each hit has a `type` and says which fields matched.
@@ -63,6 +67,11 @@ def build_search_router(service: SearchService, api_keys: tuple[SecretStr, ...])
         when unavailable). Client-only search skips the model.
 
         Equal scores list clients first, then the newest."""
-        return await service.search(q, type, limit)
+        page = await service.search(q, type, limit, cursor)
+        if page.cursor:
+            response.headers["X-Next-Cursor"] = page.cursor
+        if type != "client":
+            response.headers["X-Search-Window"] = str(SEARCH_WINDOW)
+        return page.items
 
     return router

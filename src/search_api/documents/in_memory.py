@@ -6,6 +6,7 @@ from search_api.clients.repository import ClientRepository
 from search_api.documents.repository import Chunks
 from search_api.domain.documents import Document
 from search_api.domain.errors import ClientNotFound
+from search_api.domain.paging import DocumentPosition
 
 
 class InMemoryDocumentRepository:
@@ -27,16 +28,20 @@ class InMemoryDocumentRepository:
     async def get(self, document_id: UUID) -> Document | None:
         return self._documents.get(document_id)
 
-    async def list_for_client(self, client_id: UUID) -> list[Document]:
+    async def list_for_client(
+        self, client_id: UUID, limit: int = 20, after: DocumentPosition | None = None
+    ) -> list[Document]:
         owned = [doc for doc in self._documents.values() if doc.client_id == client_id]
-        return sorted(owned, key=lambda doc: (doc.created_at, doc.id.bytes), reverse=True)
+        if after:
+            owned = [doc for doc in owned if (doc.created_at, doc.id) < after.key]
+        return sorted(owned, key=lambda doc: (doc.created_at, doc.id), reverse=True)[:limit]
 
     def list_all(self) -> list[Document]:
         """Every stored document (Fake-only: the in-memory search adapter scans them)."""
         return list(self._documents.values())
 
-    async def ids(self) -> list[UUID]:
-        return list(self._documents)
+    async def ids(self, after: UUID | None, limit: int) -> list[UUID]:
+        return sorted(key for key in self._documents if after is None or key > after)[:limit]
 
     async def replace_chunks(self, document_id: UUID, chunks: Chunks) -> None:
         self._chunks[document_id] = chunks

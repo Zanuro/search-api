@@ -43,7 +43,7 @@ def rank_clients(
         )
         for candidate in candidates
     ]
-    hits.sort(key=lambda hit: (hit.score, hit.client.created_at), reverse=True)
+    hits.sort(key=lambda hit: (hit.score, hit.client.created_at, hit.client.id), reverse=True)
     return hits[:limit]
 
 
@@ -76,7 +76,7 @@ def rank_documents(
         )
         for key, candidate in evidence.items()
     ]
-    hits.sort(key=lambda hit: (hit.score, hit.created_at), reverse=True)
+    hits.sort(key=lambda hit: (hit.score, hit.created_at, hit.document.id), reverse=True)
     return hits
 
 

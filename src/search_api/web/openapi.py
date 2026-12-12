@@ -127,6 +127,25 @@ def success_response(
     }
 
 
+def paged_response(
+    description: str, example: JsonValue, *, ranked: bool = False
+) -> dict[int | str, dict[str, object]]:
+    response = success_response(200, description, example)
+    headers = {
+        "X-Next-Cursor": {
+            "description": "Pass as cursor on the same query. Absent on the last page.",
+            "schema": {"type": "string"},
+        }
+    }
+    if ranked:
+        headers["X-Search-Window"] = {
+            "description": "Maximum ranked hits for mixed and document queries.",
+            "schema": {"type": "integer"},
+        }
+    response[200]["headers"] = headers
+    return response
+
+
 def problem_responses(*problems: Problem) -> dict[int | str, dict[str, object]]:
     """Error responses for a route; `finalize_openapi` serves them as problem+json."""
     return {

@@ -40,3 +40,5 @@ What gets easier, what gets harder, what we must watch.
 [0007. Keep records and search indexes in Postgres](0007-postgres-storage.md) · accepted
 
 [0008. Evaluate search and generation with a separate advisory judge](0008-advisory-judge.md) · accepted
+
+[0009. Page inventories and bound hybrid search](0009-pagination.md) · accepted

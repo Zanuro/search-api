@@ -115,7 +115,7 @@ class UnavailableDocumentRepository:
     async def get(self, document_id):
         raise DatabaseUnavailable
 
-    async def list_for_client(self, client_id):
+    async def list_for_client(self, client_id, limit=20, after=None):
         raise DatabaseUnavailable
 
 

@@ -10,6 +10,7 @@ from search_api.db.pool import pooled_connection
 from search_api.documents.repository import Chunks
 from search_api.domain.documents import Document
 from search_api.domain.errors import ClientNotFound, DatabaseUnavailable
+from search_api.domain.paging import DocumentPosition
 
 CLIENT_FOREIGN_KEY = "documents_client_id_fkey"  # migrations/0003_documents.sql
 
@@ -28,8 +29,8 @@ WHERE id = %s
 _SELECT_FOR_CLIENT = """
 SELECT id, client_id, title, content, created_at, summary, summary_source, tags
 FROM documents
-WHERE client_id = %s
-ORDER BY created_at DESC, id DESC
+WHERE client_id = %s AND (created_at,id)<(coalesce(%s::timestamptz,'infinity'),%s)
+ORDER BY created_at DESC, id DESC LIMIT %s
 """
 
 
@@ -65,15 +66,28 @@ class PostgresDocumentRepository:
             row = await (await cursor.execute(_SELECT_BY_ID, (document_id,))).fetchone()
         return None if row is None else Document.model_validate(row)
 
-    async def list_for_client(self, client_id: UUID) -> list[Document]:
+    async def list_for_client(
+        self, client_id: UUID, limit: int = 20, after: DocumentPosition | None = None
+    ) -> list[Document]:
         async with pooled_connection(self._pool) as conn:
             cursor = conn.cursor(row_factory=dict_row)
-            rows = await (await cursor.execute(_SELECT_FOR_CLIENT, (client_id,))).fetchall()
+            stamp, key = after.key if after else (None, None)
+            rows = await (
+                await cursor.execute(_SELECT_FOR_CLIENT, (client_id, stamp, key, limit))
+            ).fetchall()
         return [Document.model_validate(row) for row in rows]
 
-    async def ids(self) -> list[UUID]:
+    async def ids(self, after: UUID | None, limit: int) -> list[UUID]:
         async with pooled_connection(self._pool) as conn:
-            rows = await (await conn.execute("SELECT id FROM documents ORDER BY id")).fetchall()
+            if after is None:
+                result = await conn.execute(
+                    "SELECT id FROM documents ORDER BY id LIMIT %s", (limit,)
+                )
+            else:
+                result = await conn.execute(
+                    "SELECT id FROM documents WHERE id>%s ORDER BY id LIMIT %s", (after, limit)
+                )
+            rows = await result.fetchall()
         return [row[0] for row in rows]
 
     async def replace_chunks(self, document_id: UUID, chunks: Chunks) -> None:

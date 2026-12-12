@@ -6,9 +6,24 @@ reject a missing description returned as `null`. The partial seed issue found he
 
 Reviewed [the brief](assignment/README.md), its [original API sketch](assignment/openapi-original.yaml)
 and [R1–R13](SCOPE.md) against [03cfcbd](https://github.com/Zanuro/search-api/commit/03cfcbd41120a6fa36d2dc2d6f05d7c311efc831).
-The repo contains the paraphrased assignment and verbatim API sketch. The original PDF is
-outside this review. All requests to the deployed search API were reads. Database writes
+The repo contains the paraphrased assignment and verbatim API sketch. TASK-028 subsequently checked the original PDF directly, including the final deliverables and evaluation criteria. All requests to the deployed search API were reads. Database writes
 and release failures ran on disposable local Postgres databases.
+
+## PDF recheck in TASK-028
+
+Python, the three operations, fields, status codes, two search examples, optional
+summary, repository, Compose, automated tests, README examples, Swagger and
+decision rationale are accounted for below. The original sketch uses request_body
+and an untyped result object. The generated schema uses OpenAPI requestBody
+and distinguishes client and document hits. Both extensions are documented.
+The PDF allows response extensions. It does not specify pagination or a scale target.
+No required feature was missing. The two compatibility caveats remain below.
+
+On the rebuilt local API a minimal client and a document returned 201, both
+Location URLs read back matching objects, the timestamp was timezone-aware and
+the document had an extractive summary. [All 18 queries passed](evals/2026-12-12-search-pages.md).
+The private reviewer key was verified separately. Delivery of credentials and
+repository access to a reviewer remains an owner action.
 
 ## Evidence by requirement
 

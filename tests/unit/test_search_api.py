@@ -280,7 +280,7 @@ async def test_limit_100_is_accepted(api, filed):
 
 
 class UnavailableClientCandidates:
-    async def find(self, query: str, limit: int) -> list[ClientCandidate]:
+    async def find(self, query: str, limit: int, after=None) -> list[ClientCandidate]:
         raise DatabaseUnavailable
 
 

@@ -6,10 +6,31 @@ once the stack runs. The brief's original sketch is in
 [`assignment/openapi-original.yaml`](assignment/openapi-original.yaml); field names and required
 fields match it.
 
-Checked against the [live OpenAPI 3.1.0 schema](https://zanuro-search-api.vercel.app/openapi.json)
+This reference describes API 0.2. The earlier contract was checked against the [live OpenAPI 3.1.0 schema](https://zanuro-search-api.vercel.app/openapi.json)
 on 2026-12-12 (API version 0.1.0). [Try it in Swagger](https://zanuro-search-api.vercel.app/docs)
 using the key supplied privately. The deployed workspace uses extractive summaries.
 Use fictional records and search terms only.
+
+## Pagination
+
+API 0.2 changes the previously unlimited document list. Both list routes return
+arrays and default to 20 items. Use `limit=1…50` for documents under a client and
+`limit=1…100` for search. Responses may end earlier at a 3 MB JSON budget.
+Read `X-Next-Cursor` and pass its value as `cursor` on the same route with the
+same owner or query and type. Omit the cursor on the first request. Stop when
+the header is absent. A 422 on the cursor means restart from page one.
+
+```bash
+curl -iG localhost:8000/search -d q=Rossi -d limit=1
+# Copy the X-Next-Cursor value into CURSOR, then request the next page.
+curl -iG localhost:8000/search -d q=Rossi -d limit=1 --data-urlencode "cursor=$CURSOR"
+```
+
+Client-only search and client inventories can traverse every match. They use
+the last sort key, so newly inserted earlier matches appear on a fresh walk.
+Mixed and document searches return `X-Search-Window: 200`. They page through
+at most 200 hits from up to 120 candidates per channel, and a changed ordered
+window invalidates the cursor. Narrow the query to look deeper. [Design](adr/0009-pagination.md)
 
 ## Conventions
 
@@ -48,7 +69,7 @@ The table includes the live `401` responses for the six operations using the
 | `POST` | `/clients` | `201` Client, `Location: /clients/{id}` | `401`, `409`, `422`, `503`, `500` |
 | `GET` | `/clients/{client_id}` | `200` Client | `401`, `404`, `503`, `500` |
 | `POST` | `/clients/{client_id}/documents` | `201` Document, `Location: /documents/{id}` | `401`, `404`, `422`, `503`, `500` |
-| `GET` | `/clients/{client_id}/documents` | `200` Document[] (newest first) | `401`, `404`, `503`, `500` |
+| `GET` | `/clients/{client_id}/documents` | `200` Document[] (newest first) | `401`, `404`, `422`, `503`, `500` |
 | `GET` | `/documents/{document_id}` | `200` Document | `401`, `404`, `503`, `500` |
 | `GET` | `/health` | `200` `{"status":"ok","database":"ok"}` | `503`, `500` |
 | `GET` | `/search?q=&type=&limit=` | `200` Hit[] (best first, `[]` when none) | `401`, `422`, `503`, `500` |
@@ -173,8 +194,7 @@ Use the `type` field to distinguish the two schemas. Every hit has `type` (`clie
 (0–1), `matched_fields` and `matched_terms`, plus `client`, or `document` and `highlight`.
 Letter case and accents never matter (`maria garcia` finds María García).
 
-The server considers at most 50 candidates per search channel before ranking.
-A high `limit` may return fewer hits even when additional records match.
+See [pagination](#pagination) for continuation and ranking depth.
 
 **Clients** get the score of their strongest match (D-032):
 

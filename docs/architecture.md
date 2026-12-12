@@ -58,7 +58,7 @@ evals/                 golden dataset (seed + eval queries)
 ## Search pipeline (D-003, D-005, D-006, D-010, D-011, D-014)
 
 1. Normalise `q` (trim, collapse spaces, length 1–200).
-2. Skip the excluded type when `type` is set. Retrieve up to 50 candidates per channel.
+2. Skip the excluded type when `type` is set. Use keysets for client-only search and up to 120 candidates per channel for [ranked pages](adr/0009-pagination.md).
 3. Score clients by exact match, substring, trigram similarity and description full-text search.
 4. Expand document terms with the concept map, then retrieve the nearest embedded passages.
    Keep the best passage per document and apply the cosine floor of 0.67. Fuse the lexical
