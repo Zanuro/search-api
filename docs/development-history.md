@@ -2,6 +2,10 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-052
+
+**2026-12-12 · Score irrelevant and missing hits.** The [20 frozen queries](evals/052-relevance.md) passed 10/20 before tuning. Mean precision on returned top-five hits was 0.479 and required recall was 0.438. Historical sets passed 18/18, 15/17 and 33/40. Excluded ignored local agent worktrees from Docker builds after measuring a 4.6 GB context.
+
 ## TASK-051
 
 **2026-12-12 · A richer playground sample generator (owner request).** The **Sample generator**

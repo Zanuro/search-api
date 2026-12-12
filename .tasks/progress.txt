@@ -390,3 +390,6 @@ TASK-034 — Self-hosted Swagger UI (2026-12-12)
 The hosted checks verify all three assets. Chromium rendered all nine operations
 with external requests blocked, opened Authorize and executed GET /health.
 Passed 705 tests locally and in Docker.
+
+TASK-052 — Score irrelevant and missing hits
+- The [20 frozen queries](evals/052-relevance.md) passed 10/20 before tuning. Mean precision on returned top-five hits was 0.479 and required recall was 0.438. Historical sets passed 18/18, 15/17 and 33/40. Excluded ignored local agent worktrees from Docker builds after measuring a 4.6 GB context.

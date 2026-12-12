@@ -11,7 +11,12 @@ from search_api.seed import SeedDataset
 QueryKind = Literal["client", "document", "any"]
 
 ExpectationName = Literal[
-    "expect_top", "expect_any_top3", "expect_any_top5", "expect_top3_include", "expect_empty"
+    "expect_top",
+    "expect_any_top3",
+    "expect_any_top5",
+    "expect_top3_include",
+    "expect_empty",
+    "expect_exact_top5",
 ]
 # The expectations that list fixture keys, in report order.
 KEYED_EXPECTATIONS: tuple[ExpectationName, ...] = (
@@ -19,6 +24,7 @@ KEYED_EXPECTATIONS: tuple[ExpectationName, ...] = (
     "expect_any_top3",
     "expect_any_top5",
     "expect_top3_include",
+    "expect_exact_top5",
 )
 
 
@@ -40,6 +46,8 @@ class GoldenQuery(BaseModel):
     expect_any_top3: list[str] = []
     expect_any_top5: list[str] = []
     expect_top3_include: list[str] = Field(default_factory=list, max_length=3)
+    expect_exact_top5: list[str] = Field(default_factory=list, max_length=5)
+    allow_top5: list[str] = []
     expect_empty: bool = False
 
     @model_validator(mode="after")
@@ -48,6 +56,12 @@ class GoldenQuery(BaseModel):
             keys = self.expected(name)
             if len(set(keys)) != len(keys):
                 raise ValueError(f"query {self.id}: duplicate key in {name}")
+        if self.allow_top5 and not self.expect_exact_top5:
+            raise ValueError("optional hits require exhaustive labels")
+        if set(self.allow_top5).intersection(self.relevant):
+            raise ValueError("required and optional hits must be disjoint")
+        if self.expect_exact_top5 and set(self.relevant) != set(self.expect_exact_top5):
+            raise ValueError("all expectations must be included in exhaustive labels")
         keyed = any(self.expected(name) for name in KEYED_EXPECTATIONS)
         if self.expect_empty and keyed:
             raise ValueError(f"query {self.id}: expect_empty excludes other expectations")
@@ -81,6 +95,8 @@ class EvalDataset(SeedDataset):
             if query.id in seen:
                 raise ValueError(f"duplicate query id {query.id}")
             seen.add(query.id)
+            if not set(query.allow_top5) <= types.keys():
+                raise ValueError(f"query {query.id} allows an unknown key")
             for key in query.relevant:
                 if key not in types:
                     raise ValueError(f"query {query.id} names unknown key {key}")
