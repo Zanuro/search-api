@@ -6,6 +6,7 @@ in [SCOPE.md](../SCOPE.md#quality-targets).
 
 | Evaluation | Command | Current report | Result |
 |---|---|---|---|
+| Independent portfolio | `make eval EVAL_DATASET=evals/datasets/search_independent.json` | [Protocol and failures](063-independent.md) | 26/38 hybrid, 27/38 keyword. Hybrid document recall@5 0.70 |
 | Golden regression | `make eval` | [Golden](061-hybrid-golden.md) | 18/18, document recall@5 1.00 |
 | Previously held out | `make eval EVAL_DATASET=evals/datasets/search_heldout.json` | [Held-out](061-hybrid-heldout.md) | 17/17, document recall@5 1.00 |
 | Extended | `make eval EVAL_DATASET=evals/datasets/search_extended.json` | [Extended](061-hybrid-extended.md) | 40/40, document recall@5 0.97, client top-1 0.93 |
@@ -20,7 +21,7 @@ in [SCOPE.md](../SCOPE.md#quality-targets).
 TASK-061 reran the default hybrid path on all four sets. The returned results and ordering
 matched TASK-055. Metrics without eligible queries now show a dash. See the [checkpoint](061-modes.md).
 
-All four query sets have now informed fixes. Use fresh labels for a generalization test.
+The four earlier query sets have informed fixes. The independent portfolio was frozen before retrieval. Use fresh labels for a generalization test.
 The strict set progressed from [10](052-relevance.md) to [13](053-relevance.md),
 [18](054-relevance.md) and [20](055-relevance.md) passing cases. Previous Opus
 grades apply to the earlier implementation. TASK-055 used deterministic scorers.
