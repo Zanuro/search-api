@@ -316,10 +316,17 @@ passage, including its title. The excerpt is limited to 35 words and 300 charact
 A purpose narrowed by extra words still requires lexical evidence for that context.
 
 **Ranking** uses reciprocal rank fusion (k=60) over the keyword and semantic lists.
-Cosine similarities below 0.67 drop out before fusion. The strongest document scores 1.0
+Cosine similarities below 0.67 drop out before fusion. The strongest document scores 0.7
 when a document appears in both lists and 0.4 otherwise. Other documents score in proportion
-to their fused rank (D-036). Equal scores list clients first, then the newest. A new document is searchable as soon as its
+to their fused rank (D-036, D-064). Equal scores list clients first, then the newest. A new document is searchable as soon as its
 `POST` returns.
+
+**How client and document scores compare.** Both lie on one 0–1 scale, so the mixed list is
+simply sorted by score. Documents top out at 0.7 (0.4 without agreement), the top of the
+client typo band, so a client whose name or email matches `q` (`0.8` or `1.0`) always lists
+above every document: `NevisWealth` lists John Doe before a memo titled "NevisWealth onboarding
+memo". A typo match (`0.5`–`0.7`) or a description match (`0.4`) can sit below or between
+documents (D-064).
 
 ```bash
 curl -G --data-urlencode "q=cap table" localhost:8000/search
@@ -329,7 +336,7 @@ curl -G --data-urlencode "q=cap table" localhost:8000/search
 [
   {
     "type": "document",
-    "score": 1.0,
+    "score": 0.7,
     "matched_fields": ["title", "content"],
     "matched_terms": ["cap table"],
     "highlight": "Angel investment <mark>cap</mark> <mark>table</mark> — Capitalization <mark>table</mark> of a seed-stage fintech startup …",

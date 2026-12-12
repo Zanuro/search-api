@@ -25,7 +25,7 @@ What gets easier, what gets harder, what we must watch.
 
 ## Index
 
-[0001. Combine lexical and semantic document search with reciprocal rank fusion](0001-hybrid-document-search.md) · accepted
+[0001. Combine lexical and semantic document search with reciprocal rank fusion](0001-hybrid-document-search.md) · accepted (top document score with agreement lowered from 1.0 to 0.7 by D-064)
 
 [0002. Compute document summaries during upload](0002-summaries-at-ingest.md) · accepted
 

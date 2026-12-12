@@ -14,7 +14,7 @@ from search_api.domain.search import (
     DocumentSummary,
     MatchTier,
 )
-from search_api.search.ranker import merge, rank_clients, rank_documents
+from search_api.search.ranker import DOCUMENT_CEILING, merge, rank_clients, rank_documents
 from tests.contracts.client_repository import make_client
 
 T0 = datetime(2026, 12, 11, 9, 0, tzinfo=UTC)
@@ -201,14 +201,26 @@ def test_one_channel_alone_does_not_bury_a_description_hit():
 
 def test_merge_puts_clients_before_documents_on_equal_scores():
     # The document is newer, so recency alone would put it first.
-    exact_name = rank_clients("rossi", [candidate("last_name", tier="exact", minutes=0)])
-    match = document_candidate(rank=0.8, minutes=5)
-    [document] = rank_documents([match], [match])
+    described = rank_clients("vineyard", [candidate("description", tier="description")])
+    [document] = rank_documents([document_candidate(rank=0.8, minutes=5)])
 
-    hits = merge(exact_name, [document], limit=LIMIT_DEFAULT)
+    hits = merge(described, [document], limit=LIMIT_DEFAULT)
 
     assert [hit.type for hit in hits] == ["client", "document"]
-    assert hits[0].score == hits[1].score == 1.0
+    assert hits[0].score == hits[1].score == 0.4
+
+
+@pytest.mark.parametrize("tier", ["exact", "substring"])
+def test_an_identifier_match_outranks_a_document_both_channels_agree_on(tier: MatchTier):
+    # `NevisWealth`: John's email vs a memo titled "NevisWealth onboarding memo" (audit N1).
+    [client] = rank_clients("NevisWealth", [candidate("email", tier=tier, minutes=0)])
+    memo = document_candidate(rank=0.9, minutes=5, title="NevisWealth onboarding memo")
+    [document] = rank_documents([memo], [memo])
+
+    hits = merge([client], [document], limit=LIMIT_DEFAULT)
+
+    assert [hit.type for hit in hits] == ["client", "document"]
+    assert hits[0].score > hits[1].score
 
 
 def test_merge_puts_the_newest_first_among_equal_scores_of_one_type():
@@ -244,7 +256,8 @@ def test_rrf_rewards_agreement_and_preserves_lexical_evidence():
     assert [h.document for h in hits] == [both.document, first.document, semantic_only.document]
     assert hits[0].matched_terms == ["cap table"]
     best = 1 / 62 + 1 / 61
-    assert [h.score for h in hits] == pytest.approx([1.0, (1 / 61) / best, (1 / 62) / best])
+    relative = [1.0, (1 / 61) / best, (1 / 62) / best]
+    assert [h.score for h in hits] == pytest.approx([DOCUMENT_CEILING * r for r in relative])
 
 
 def test_semantic_floor_excludes_weak_matches_without_removing_lexical_hits():

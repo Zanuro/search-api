@@ -319,6 +319,27 @@ async def test_a_name_lists_the_client_before_her_documents(api, seeded, filed, 
     ]
 
 
+MEMO = {"title": "NevisWealth onboarding memo", "content": "Welcome pack for new advisors."}
+MEMO_PASSAGE = f"{MEMO['title']}\n{MEMO['content']}"  # the chunk the embedder sees (D-018)
+
+
+@pytest.mark.parametrize("embedder", [FakeEmbedder({"NevisWealth": 2, MEMO_PASSAGE: 2})])
+async def test_brief_example_neviswealth_lists_john_doe_above_a_document_both_channels_agree_on(
+    api, client_channel, document_channel, seeded, embedder
+):
+    # The memo is the best document by keyword and by meaning (TASK-041, audit N1).
+    memo = await add_document(api, seeded["john"], MEMO)
+    client_channel.script("NevisWealth", matched(seeded["john"], "substring", "email"))
+    document_channel.script("NevisWealth", found(memo, "title", terms=("NevisWealth",)))
+
+    hits = (await api.get("/search", params={"q": "NevisWealth"})).json()
+
+    assert [(hit["type"], hit.get("client", hit.get("document"))["id"]) for hit in hits] == [
+        ("client", seeded["john"]["id"]),
+        ("document", memo["id"]),
+    ]
+
+
 UTILITY_BILL = {
     "title": "Electricity bill March 2024",
     "content": "Con Edison electricity utility bill for 12 Main Street. Account holder: John Doe.",
