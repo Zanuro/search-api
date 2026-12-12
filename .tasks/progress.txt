@@ -340,3 +340,10 @@ TASK-026 — Deterministic scorer audit (2026-12-12)
 - Replayed four saved Groq runs and ran two fresh variants. Independent facts and tag rules,
   separate review flags and scorer calibration are documented in docs/evals/2026-12-12-scorers.md.
 - 639 unit tests locally and in Docker, 127 database tests and four keyed integrations passed.
+
+TASK-027 — Held-out prompt and model comparison (2026-12-12)
+- All 96 calls completed on 12 unseen fictional documents.
+All variants passed the amount and date checks. The revision reduced distractor
+mentions on both models. See the [benchmark](evals/2026-12-12-holdout.md) for
+limits. Kept the current prompt and model. All 646 unit tests passed locally
+and in Docker, and all four keyed integrations passed.

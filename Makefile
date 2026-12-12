@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down seed reindex serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration test-live deploy eval eval-scorers eval-judge docker-test next-task run-tasks
+.PHONY: help setup up down seed reindex serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration test-live deploy eval eval-scorers eval-holdout eval-judge docker-test next-task run-tasks
 
 PY_PATHS := src api tests
 TEST_DB_PORT ?= 55433
@@ -86,6 +86,9 @@ eval: ## Golden-set search quality on a fresh throwaway Postgres → docs/evals/
 
 eval-scorers: ## Score extractive output or replay EVAL_REPORT=<saved JSON> locally
 	@uv run --locked python -m search_api.evals.benchmark $(if $(filter 1,$(EVAL_GROQ)),--groq) $${EVAL_REPORT:+--report "$$EVAL_REPORT"}
+
+eval-holdout: ## Run 96 Groq calls across two models and two prompts on fixed fictional inputs
+	@uv run --locked python -m search_api.evals.holdout
 
 eval-judge: ## Opt in to Opus judging of fictional cases (EVAL_GROQ=1 for Groq summaries)
 	docker compose --profile eval rm -sfv evaldb >/dev/null
