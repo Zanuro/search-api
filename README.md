@@ -250,7 +250,7 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 | TASK-013 | Documents include `summary`, `summary_source` and `tags`. Search hits include the stored summary. | Run `make seed` and [find proof of address](#find-proof-of-address). Use the hit's id in `GET /documents/{id}` to see the extractive source and empty tags. |
 | TASK-014 | [Optional Groq summaries](#optional-groq-summaries) fall back to local extraction. | Set `SEARCH_API_GROQ_API_KEY` and run `make test-integration` to check facts from a utility bill and an RSU grant. |
 | TASK-015 | [Groq tags in keyword search](docs/evals/2026-12-12-search-tags.md) carry more weight than content and less than the title. | Compare `make eval` with `make eval EVAL_WITH_TAGS=1` using a Groq key. |
-| TASK-016 | _Summary regression checks_ | |
+| TASK-016 | Uploads returned 201 with or without a key and when Groq was unreachable. | Upload the same fictional bill using [these settings](#optional-groq-summaries) in each mode and compare `GET /documents/{id}` with the [regression results](docs/development-history.md#2026-12-12--task-016-summary-regression). |
 | TASK-017–020 | _Vercel spike, API key, deploy, submission_ | |
 
 ## Key design decisions

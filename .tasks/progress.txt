@@ -253,3 +253,10 @@ TASK-015 — Groq type and purpose tags (2026-12-12)
 - The real bill returned utility bill and proof of address. Unkeyed vectors unchanged
   across upgrade. 431 local and Docker unit tests, 127 DB tests and 4 keyed integration
   tests passed. Unkeyed integration passed both embedding tests and skipped Groq.
+
+TASK-016 — PRD 003 summary regression (2026-12-12)
+- Three 201 uploads of the same fictional utility bill. No key and a simulated network
+  outage gave identical extractive summaries. Live Groq supplied both expected tags.
+  Reads, search and Postgres matched the uploads across API restarts.
+- 431 unit tests locally and in Docker, 127 database tests and 4 keyed integration
+  tests passed. No production changes.

@@ -223,3 +223,11 @@ An initial burst of uploads hit HTTP 429 on five fixtures. The optional evaluato
 waits six seconds before each document and verifies coverage from the create responses.
 The API still makes one request with the original deadline. The [comparison](evals/2026-12-12-search-tags.md)
 uses real embeddings for both runs.
+
+## TASK-016 — Simulating a Groq outage
+
+[ADR 0003](adr/0003-groq-summaries.md) calls for local extraction if the request fails.
+The adapter uses a fixed URL. To exercise the network error path, recreate the Compose
+API with a dummy key and a temporary `extra_hosts: ["api.groq.com:127.0.0.1"]` override
+on the `api` service. Confirm the log says `summary network error, using extractive fallback`
+after upload. This distinguishes a failed request from starting without a key.
