@@ -53,6 +53,9 @@ async def test_brief_example_neviswealth_finds_john_doe_first_by_email(api):
     assert top["type"] == "client"
     assert top["client"]["email"] == "john.doe@neviswealth.com"
     assert "email" in top["matched_fields"]
+    # Noah Wealthy is a near miss: pg_trgm similarity('neviswealth', 'noah wealthy') = 0.25 < 0.3.
+    clients = [hit["client"]["email"] for hit in response.json() if hit["type"] == "client"]
+    assert clients == ["john.doe@neviswealth.com"]
 
 
 async def test_cap_table_finds_the_cap_table_document_first_with_a_highlight(api):
@@ -98,7 +101,24 @@ async def test_a_new_document_is_searchable_in_the_very_next_request(api):
 
 @pytest.mark.parametrize(
     "query",
-    ["%", "_", "\\", "'", "' OR '1'='1", "'; DROP TABLE clients; --", "doe\x00", "😀", "a%b_c"],
+    [
+        "%",
+        "_",
+        "%%",
+        "\\",
+        "'",
+        '"',
+        "@",
+        ".",
+        "*",
+        "' OR '1'='1",
+        "'; DROP TABLE clients; --",
+        "doe\x00",
+        "\x00%",
+        "😀",
+        "a%b_c",
+        "a:b & !c | d",
+    ],
 )
 async def test_odd_input_never_fails_and_never_matches_everything(api, query):
     response = await api.get("/search", params={"q": query})
@@ -106,6 +126,48 @@ async def test_odd_input_never_fails_and_never_matches_everything(api, query):
     assert response.status_code == 200
     assert len([hit for hit in response.json() if hit["type"] == "client"]) < 8
     assert len([hit for hit in response.json() if hit["type"] == "document"]) < 18
+
+
+# Moved from the unit lane, where the in-memory Fake used to match (TASK-040, D-063).
+async def test_query_is_trimmed_and_case_insensitive(api):
+    hits = (await api.get("/search", params={"q": "  VINEYARD \t", "type": "client"})).json()
+
+    assert [hit["client"]["email"] for hit in hits] == [EMAIL_BY_KEY["sofia_rossi"]]
+    assert hits[0]["matched_fields"] == ["description"]
+    assert hits[0]["matched_terms"] == ["VINEYARD"]
+
+
+async def test_name_matches_rank_above_description_matches(api):
+    neighbour = {
+        "first_name": "Ann",
+        "last_name": "Lee",
+        "email": "ann@example.com",
+        "description": "Neighbour of the Doe family.",
+    }
+    assert (await api.post("/clients", json=neighbour)).status_code == 201
+
+    hits = (await api.get("/search", params={"q": "doe", "type": "client"})).json()
+
+    assert hits[-1]["client"]["email"] == "ann@example.com"
+    assert hits[-1]["matched_fields"] == ["description"]
+    assert {hit["client"]["last_name"] for hit in hits[:-1]} == {"Doe"}
+    assert hits[0]["score"] > hits[-1]["score"]
+
+
+async def test_an_unrelated_query_returns_an_empty_list(api):
+    response = await api.get("/search", params={"q": "quantum chromodynamics"})
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+async def test_words_beside_a_purpose_narrow_the_expansion(api):
+    # D-035: `John address proof` keeps John's bill; Sofia Rossi has no proof of address.
+    johns = (await api.get("/search", params={"q": "John address proof"})).json()
+    rossis = (await api.get("/search", params={"q": "Rossi address proof"})).json()
+
+    assert TITLE_BY_KEY["jd_utility"] in [hit["document"]["title"] for hit in johns[:3]]
+    assert [hit for hit in rossis if hit["type"] == "document"] == []
 
 
 @pytest.mark.parametrize("query_id", CLIENT_QUERIES)
