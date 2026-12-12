@@ -47,23 +47,192 @@ def searches(page):
     assert os.environ["DEMO_LOCAL_KEY"] not in page.content()
 
 
+GENERATOR = """async () => {
+  const g = await import("/playground/sample.js");
+  const runs = [];
+  for (let seed = 1; seed <= 300; seed++) runs.push(g.createSample(g.seeded(seed)));
+  const two = g.createSample(g.seeded(5), {documents: 2});
+  const grown = g.resizeDocuments(g.seeded(6), two, 5);
+  return {
+    runs,
+    writes: runs.map(g.writes),
+    searches: runs.map(g.searches),
+    repeat: [JSON.stringify(g.createSample(g.seeded(7))), JSON.stringify(runs[6])],
+    counts: [0, 1, 2, 3, 4, 5, 9].map(n => g.createSample(g.seeded(40 + n), {documents: n}).documents.length),
+    two, grown,
+    capped: g.resizeDocuments(g.seeded(7), grown, 9).documents.length,
+    shrunk: g.resizeDocuments(g.seeded(7), grown, 3),
+    rerolled: g.rerollDocuments(g.seeded(8), grown, 4),
+    same: g.createSample(g.seeded(9), {firm: g.FIRMS[3]}).domain,
+    firm: g.FIRMS[3].domain,
+    types: g.DOCUMENT_TYPES.map(t => t.title),
+    firms: g.FIRMS.map(f => f.domain),
+    personal: g.PERSONAL_DOMAINS,
+  };
+}"""
+PURPOSES = {
+    "proof of address",
+    "proof of identity",
+    "proof of income",
+    "source of wealth",
+    "risk profile",
+}
+
+
+def generator_module(page):
+    """The pure generator under fixed seeds: deterministic, varied, 1-5 documents, no example.org."""
+    data = page.evaluate(GENERATOR)
+    runs = data["runs"]
+    assert data["repeat"][0] == data["repeat"][1], "the same seed must give the same sample"
+    clients = [r["client"] for r in runs]
+    assert len({c["first_name"] for c in clients}) >= 25
+    assert len({c["last_name"] for c in clients}) >= 25
+    assert len({c["description"] for c in clients}) >= 150
+    assert len({r["person"]["city"] for r in runs}) >= 12
+    domains = [r["domain"] for r in runs]
+    assert set(data["personal"]) == {"gmail.com", "outlook.com", "proton.me"}
+    assert set(data["personal"]) <= set(domains)
+    assert len(set(domains) & set(data["firms"])) >= 12
+    tlds = {d.split(".", 1)[1] for d in data["firms"]}
+    assert {"com", "co.uk", "de", "es", "ch", "io"} <= tlds, tlds
+    assert len({r["tag"] for r in runs}) == len(runs)
+    assert 0 < sum(bool(c["social_links"]) for c in clients) < len(clients)
+    assert {len(r["documents"]) for r in runs} == {1, 2, 3, 4, 5}
+    assert {d["kind"] for r in runs for d in r["documents"]} == set(data["types"])
+    assert len(data["types"]) >= 20
+    assert {d["purpose"] for r in runs for d in r["documents"]} == PURPOSES
+    for run, writes, searches in zip(runs, data["writes"], data["searches"], strict=True):
+        client, domain, tag = run["client"], run["domain"], run["tag"]
+        email = client["email"]
+        assert email == email.lower() and email.endswith("." + tag + "@" + domain), email
+        assert "example.org" not in email and "example" not in domain
+        assert all(link.strip() and len(link) <= 2048 for link in client["social_links"])
+        assert writes == 1 + len(run["documents"])
+        if domain in data["firms"]:  # D-061: the firm label starts a word right after the @
+            assert searches[0]["q"] == domain.split(".")[0] and searches[0]["q"][0].isalnum()
+        else:
+            assert searches[0]["purpose"] == run["documents"][0]["purpose"]
+        titles = [d["title"] for d in run["documents"]]
+        assert len(set(titles)) == len(titles)
+        for doc in run["documents"]:
+            text = doc["content"].lower()
+            assert doc["purpose"] in text and doc["kind"].lower() in text, doc
+            assert doc["title"].startswith(doc["kind"])
+    assert data["counts"] == [1, 1, 2, 3, 4, 5, 5]
+    two, grown = data["two"], data["grown"]
+    assert grown["client"] == two["client"] and grown["documents"][:2] == two["documents"]
+    assert len(grown["documents"]) == 5 and data["capped"] == 5
+    assert data["shrunk"]["documents"] == grown["documents"][:3]
+    rerolled = data["rerolled"]
+    assert rerolled["client"] == grown["client"] and len(rerolled["documents"]) == 4
+    assert rerolled["documents"] != grown["documents"][:4]
+    assert data["same"] == data["firm"]
+
+
+FINDABLE = """async key => {
+  const g = await import("/playground/sample.js");
+  const headers = {"X-API-Key": key, "Content-Type": "application/json"};
+  const call = async (path, method = "GET", body) => {
+    const r = await fetch(path, {method, headers, body: body && JSON.stringify(body)});
+    if (!r.ok) throw Error(method + " " + path + " " + r.status);
+    return r.status === 204 ? null : r.json();
+  };
+  const missing = new Set(g.DOCUMENT_TYPES.map(t => t.title));
+  const created = [], misses = [];
+  for (let seed = 1000; missing.size; seed++) {
+    const sample = g.createSample(g.seeded(seed), {documents: 5});
+    if (!sample.documents.some(d => missing.has(d.kind))) continue;
+    const client = await call("/clients", "POST", sample.client);
+    created.push(client.id);
+    for (const doc of sample.documents) {
+      const saved = await call("/clients/" + client.id + "/documents", "POST",
+        {title: doc.title, content: doc.content});
+      if (!missing.delete(doc.kind)) continue;
+      const q = g.searches(sample).find(s => s.purpose === doc.purpose).q;
+      const hits = await call("/search?type=document&limit=50&q=" + encodeURIComponent(q));
+      if (!hits.some(h => h.document.id === saved.id)) misses.push(doc.kind + " by " + q);
+    }
+    if (sample.firm) {
+      const q = g.searches(sample)[0].q;
+      const hits = await call("/search?type=client&q=" + encodeURIComponent(q));
+      if (!hits.some(h => h.client.id === client.id)) misses.push(sample.client.email + " by " + q);
+    }
+  }
+  for (const id of created) await call("/clients/" + id, "DELETE");
+  return {misses, created: created.length};
+}"""
+
+
+def findable(page):
+    """Every generated document type is found by its purpose phrase, and firm clients by their
+    domain word, through the real search on the disposable stack."""
+    result = page.evaluate(FINDABLE, os.environ["DEMO_LOCAL_KEY"])
+    assert result["created"] >= 4 and not result["misses"], result
+
+
+def preview_count(page):
+    return page.locator("#detail .fileline").count()
+
+
 def create_sample(page):
     page.get_by_text("Generator", exact=True).click()
     identity = page.locator(".identity small")
     first = identity.inner_text()
     page.get_by_role("button", name="Shuffle").click()
     assert first != identity.inner_text()
+    for _ in range(40):  # a firm email (not gmail/outlook/proton), so its domain can be searched
+        if identity.inner_text().split("@")[1] not in {"gmail.com", "outlook.com", "proton.me"}:
+            break
+        page.get_by_role("button", name="Shuffle").click()
+    hint = page.locator("#detail .hint")
+    page.get_by_label("Documents", exact=True).select_option("3")
+    expect(page.locator("#detail .fileline")).to_have_count(3)
+    expect(hint).to_contain_text("4 writes: 1 client + 3 documents")
+    page.get_by_role("button", name="Add another").click()
+    expect(page.locator("#detail .fileline")).to_have_count(4)
+    expect(hint).to_contain_text("5 writes")
+    page.get_by_role("button", name="Re-roll documents").click()
+    expect(page.locator("#detail .fileline")).to_have_count(4)
+    page.get_by_label("Documents", exact=True).select_option("5")
+    expect(page.get_by_role("button", name="Add another")).to_be_disabled()
+    expect(hint).to_contain_text("6 writes")
+    page.get_by_label("Documents", exact=True).select_option("2")
+    expect(page.locator("#detail .fileline")).to_have_count(2)
+    expect(hint).to_contain_text("3 writes: 1 client + 2 documents")
     email = identity.inner_text()
+    word = email.split("@")[1].split(".")[0]
+    posts = []
+    page.on("request", lambda r: posts.append(r.url) if r.method == "POST" else None)
     page.get_by_role("button", name="Create sample").click()
     expect(page.get_by_text("Delete client", exact=True)).to_be_visible()
     expect(identity).to_have_text(email)
     expect(page.locator("#detail .row")).to_have_count(2)
-    page.get_by_text("Delete client", exact=True).click()
-    page.get_by_text("Cancel", exact=True).click()
-    expect(identity).to_have_text(email)
-    page.locator("#detail .remove").click()
-    page.locator("#save").click()
-    expect(page.locator("#activity")).to_contain_text("204")
+    assert len(posts) == 3, posts
+    expect(page.locator("#query")).to_have_value(word)
+    expect(page.locator("#results")).to_contain_text("Try this sample")
+    page.locator("#results .row").first.click()
+    expect(page.locator("#results")).to_contain_text(email)
+    # The same company again: a domain search now returns both clients.
+    page.get_by_text("Generator", exact=True).click()
+    page.get_by_label("Same company as last sample").check()
+    second = identity.inner_text()
+    assert second.endswith("@" + email.split("@")[1]) and second != email
+    page.get_by_label("Documents", exact=True).select_option("1")
+    page.get_by_role("button", name="Create sample").click()
+    expect(page.get_by_text("Delete client", exact=True)).to_be_visible()
+    page.locator("#results .row").first.click()
+    expect(page.locator("#results")).to_contain_text(email)
+    expect(page.locator("#results")).to_contain_text(second)
+    for address in [second, email]:
+        page.locator("#results .row").filter(has_text=address).click()
+        expect(identity).to_have_text(address)
+        page.locator("#detail .remove").click()
+        page.locator("#save").click()
+        expect(page.locator("#modal")).to_be_hidden()
+        expect(page.locator("#activity")).to_contain_text("DELETE /clients/")
+        expect(page.locator("#activity")).to_contain_text("204")
+        page.locator("#query").fill(word)
+        page.locator("#query").press("Enter")
 
 
 def manual(page):
@@ -105,6 +274,9 @@ def edge_cases(page):
     page.get_by_text("Previous", exact=True).click()
     expect(page.locator("#results")).to_contain_text("Page 1")
     page.set_viewport_size({"width": 390, "height": 844})
+    # Deleting the last client left the generator open: its controls must fit the phone too.
+    page.get_by_label("Documents", exact=True).select_option("5")
+    expect(page.locator("#detail .fileline")).to_have_count(5)
     assert page.evaluate("document.body.scrollWidth <= innerWidth")
     page.locator("#access").click()
     expect(page.locator("#access")).to_have_text("Connect")
@@ -120,6 +292,8 @@ if __name__ == "__main__":
         page.on("pageerror", lambda e: errors.append(e.name))
         swagger(page)
         searches(page)
+        generator_module(page)
+        findable(page)
         create_sample(page)
         manual(page)
         edge_cases(page)

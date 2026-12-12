@@ -859,7 +859,8 @@ About five minutes. Use the playground for the story and Swagger for the contrac
 - In the playground, **Connect** with the reviewer key and run one search to warm the model.
 - Have the repo open at `docs/decision-log.md` and `docs/evals/README.md`.
 - Use fictional data only; the hosted workspace is shared and every key can delete.
-- Budget: the script below sends about 15 reads and, with the optional write step, 4 writes.
+- Budget: the script below sends about 16 reads and, with the optional write step (a two-document
+  sample and its deletion), 4 writes.
   One key allows 60 reads a minute and 30 writes an hour, so do not rehearse with the same key
   in the minute before (0.4.0; `docs/api.md`).
 
@@ -874,7 +875,7 @@ About five minutes. Use the playground for the story and Swagger for the contrac
 | 2:30 | Search `Rossi`, then filter to documents | Mixed list: Sofia Rossi (client, 1.0) then her certificate of inheritance (0.4). `type=document` keeps only the certificate. |
 | 3:00 | Search `quantum chromodynamics` | `[]`. The 0.67 floor stops "vectors always return something". |
 | 3:20 | Swagger `/docs`: **Authorize**, show `GET /search` responses and `POST /clients` errors | Typed union `ClientHit \| DocumentHit`; every error is `application/problem+json`. Try `q` blank → 422 with `field: "q"`. Optionally POST John Doe's email again → 409. |
-| 4:00 | Optional write: playground **Create sample**, search for it, delete the client | Document is searchable immediately after POST (one transaction, generated columns). Delete cascades. |
+| 4:00 | Optional write: playground **Sample generator**, set **Documents** to 2, **Create sample**; search the prefilled domain word (e.g. `harbourlight-capital`), then one of the listed purposes; delete the client | Invented company domain, so the domain search finds the client at 0.8 (D-061, D-081). The hint showed 3 writes (1 client + 2 documents). Each document is searchable immediately after POST (one transaction, generated columns) by its purpose, e.g. `proof of income`. Delete cascades. |
 | 4:30 | Repo: eval index and decision log | 0.17 → 0.89 → 1.00 recall@5 on the tuned golden set; held-out 5/17 → 15/17; every decision has alternatives and a revisit trigger. |
 
 ### The same requests with curl

@@ -139,7 +139,7 @@ plurals such as `identity documents`. Search pages stop at 200 hits. The full li
 | Playwright recording | What to look for |
 |---|---|
 | [Find a client and a document](docs/demos/search.mp4) · 18s | Search by company, inspect the bill and its JSON, then find it by purpose. |
-| [Generate and remove sample data](docs/demos/sample-data.mp4) · 22s | Create a client with two documents, retrieve one and verify cleanup. |
+| [Generate and remove sample data](docs/demos/sample-data.mp4) · 25s | Create a fictional client with three KYC documents, find it by its company domain, retrieve a document and verify cleanup. |
 | [Search edge cases](docs/demos/edge-cases.mp4) · 19s | Try accents, filters, pagination, an empty result and a paraphrase. |
 | [Recover from errors](docs/demos/error-recovery.mp4) · 31s | See 401, 422 and 409 errors, retry with valid data, then add and delete a receipt. |
 
