@@ -2,6 +2,17 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-026
+
+**2026-12-12 · Deterministic scorer audit.** [Results and rerun commands](evals/2026-12-12-scorers.md)
+cover typed labels, no-match denominators, duplicate hits, mixed expectations and
+six summary and tag cases. One baseline and four corrected runs agreed on the
+recorded rankings. Both brief examples ranked first. Replayed four saved Groq
+generations and tested both prompts on fresh output without Opus. The revision
+kept all required details but still quoted the superseded amount. No app changes.
+639 unit tests passed locally and in Docker, 127 database tests and all four
+keyed integrations passed.
+
 ## TASK-025
 
 **2026-12-12 · Advisory quality checks.** Run `make eval-judge` with a signed-in Claude CLI.

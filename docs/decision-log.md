@@ -719,3 +719,18 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   ranks agree, so a failed calibration invalidates a run and a low grade prompts review.
 - Revisit automation if a larger, independently labelled set demonstrates stable agreement
   with advisors and the cost of recurring external evaluation is justified.
+
+### D-048 Separate ranking, no-match, fact and tag checks
+
+- Accepted 2026-12-12 for TASK-026. Refines D-034 and D-047.
+- Keep ranks on the mixed list and keep the three scope thresholds. Count negative
+  queries separately. Reject unscorable label types, duplicate hits and foreign records.
+  Require the Rossi client first and the matching inheritance document in the top three.
+- Score six fixed summary cases with explicit facts and tag rules independent of Claude.
+  A fact case needs every listed detail. A tag case needs every applicable rule.
+  Skip tag scoring when the extractor produces none. Record withdrawn or fabricated
+  numbers separately because quoting a correction can be accurate.
+- A single blended score could mask a missing amount or award credit for unavailable
+  tags. Grading precision against the search fixture keys would also punish plausible
+  hits absent from incomplete relevance labels. Revisit after independent relevance
+  labelling or when the examples or supported languages change.

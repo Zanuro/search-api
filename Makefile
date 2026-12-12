@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down seed reindex serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration test-live deploy eval eval-judge docker-test next-task run-tasks
+.PHONY: help setup up down seed reindex serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration test-live deploy eval eval-scorers eval-judge docker-test next-task run-tasks
 
 PY_PATHS := src api tests
 TEST_DB_PORT ?= 55433
@@ -83,6 +83,9 @@ eval: ## Golden-set search quality on a fresh throwaway Postgres → docs/evals/
 	SEARCH_API_EVAL_DB_PORT=$(EVAL_DB_PORT) docker compose --profile eval up -d --wait evaldb
 	SEARCH_API_USE_FAKE_EMBEDDINGS=false uv run python -m search_api.evals $(if $(filter 1,$(EVAL_WITH_TAGS)),--with-tags) --database-url $(EVAL_DATABASE_URL) --label "$(EVAL_LABEL)" --out-dir "$(EVAL_OUT_DIR)"; \
 		status=$$?; docker compose --profile eval rm -sfv evaldb >/dev/null; exit $$status
+
+eval-scorers: ## Score extractive output or replay EVAL_REPORT=<saved JSON> locally
+	@uv run --locked python -m search_api.evals.benchmark $(if $(filter 1,$(EVAL_GROQ)),--groq) $${EVAL_REPORT:+--report "$$EVAL_REPORT"}
 
 eval-judge: ## Opt in to Opus judging of fictional cases (EVAL_GROQ=1 for Groq summaries)
 	docker compose --profile eval rm -sfv evaldb >/dev/null

@@ -26,12 +26,19 @@ async def run_eval(
     results = []
     for query in dataset.queries:
         hits = await _search(api, query)
-        ranked = [keys.get(_hit_id(hit), f"unknown:{_hit_id(hit)}") for hit in hits]
+        try:
+            ranked = [keys[hit.type, _hit_id(hit)] for hit in hits]
+        except KeyError:
+            raise EvalError(f"query {query.id}: unknown result") from None
+        if len(set(ranked)) != len(ranked):
+            raise EvalError(f"query {query.id}: duplicate result")
         results.append(evaluate_query(query, ranked))
     return results
 
 
-async def _seed(api: httpx.AsyncClient, dataset: EvalDataset, with_tags: bool) -> dict[UUID, str]:
+async def _seed(
+    api: httpx.AsyncClient, dataset: EvalDataset, with_tags: bool
+) -> dict[tuple[str, UUID], str]:
     """Fixture key of every seeded client and document, by database id."""
     try:
         report = await seed(api, dataset, require_fresh=True)
@@ -42,7 +49,10 @@ async def _seed(api: httpx.AsyncClient, dataset: EvalDataset, with_tags: bool) -
     if tagged != (total if with_tags else 0):
         raise EvalError(f"unexpected coverage: {tagged}/{total} documents with LLM tags")
     print(f"{tagged}/{total} documents with LLM tags")
-    return {item.id: item.key for item in [*report.clients, *report.documents]}
+    return {
+        **{("client", item.id): item.key for item in report.clients},
+        **{("document", item.id): item.key for item in report.documents},
+    }
 
 
 async def _search(api: httpx.AsyncClient, query: GoldenQuery) -> list[SearchHit]:

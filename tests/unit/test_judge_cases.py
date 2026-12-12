@@ -88,3 +88,26 @@ async def test_generation_aborts_on_failed_vendor_instead_of_grading_fallback(er
 def test_review_flags_cover_reimbursement_and_deadline(receipt, notice, expected):
     batch = Batch(cases={"instruction": {"summary": receipt}, "preamble": {"summary": notice}})
     assert review_flags(batch) == expected
+
+
+@pytest.mark.parametrize("text", ["USD 52", "claim #52, EUR 10", "EUR 52.50", "€152", "EUR 52,000"])
+def test_a_number_without_the_required_currency_and_value_is_not_proof(text):
+    case = Batch(cases={"instruction": {"summary": text}})
+    assert "52 missing" in review_flags(case)["instruction"]
+
+
+@pytest.mark.parametrize(
+    "text,missing",
+    [
+        ("EUR 1 800", "800 missing"),
+        ("1 800 EUR", "800 missing"),
+        ("Account 800, paid in USD", "800 missing"),
+        ("800 EUR", ""),
+        ("800€", ""),
+        ("EUR800", ""),
+        ("800.00 euros", ""),
+    ],
+)
+def test_corrected_amount_is_not_the_tail_of_a_larger_amount(text, missing):
+    flags = review_flags(Batch(cases={"correction": {"summary": text}}))["correction"]
+    assert flags == ([missing] if missing else [])

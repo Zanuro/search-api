@@ -334,3 +334,9 @@ TASK-024 — Reviewer demo regression (2026-12-12)
   The extractor missed a late correction. Search grades varied on identical results.
 - 594 unit tests locally and in Docker, four keyed integration tests and 18/18
   deterministic golden queries passed. Application prompts and models are unchanged.
+
+TASK-026 — Deterministic scorer audit (2026-12-12)
+- Corrected mixed and negative search coverage. All 18 queries passed on four corrected runs.
+- Replayed four saved Groq runs and ran two fresh variants. Independent facts and tag rules,
+  separate review flags and scorer calibration are documented in docs/evals/2026-12-12-scorers.md.
+- 639 unit tests locally and in Docker, 127 database tests and four keyed integrations passed.

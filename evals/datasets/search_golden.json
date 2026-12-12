@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "notes": "Seed data + golden queries. Used by `make seed` (demo/README examples), the db/integration test lanes (brief examples are hard assertions) and `make eval` (recall@5, MRR, client top-1). Keys (`key`) are stable fixture handles, not database ids. Fictional people and companies only.",
   "clients": [
     {"key": "john_doe", "first_name": "John", "last_name": "Doe", "email": "john.doe@neviswealth.com", "description": "Senior partner at Nevis Wealth. Interested in sustainable equity funds and early retirement planning.", "social_links": ["https://www.linkedin.com/in/john-doe-example"]},
@@ -48,7 +48,7 @@
     {"id": "doc-paraphrase-stock", "q": "employee shares vesting", "kind": "document", "expect_any_top3": ["eb_rsu"], "note": "Semantic: no exact keyword overlap with 'restricted stock unit'."},
     {"id": "doc-risk", "q": "risk appetite", "kind": "document", "expect_any_top3": ["lo_risk", "jd_kyc"]},
     {"id": "doc-exact-keyword", "q": "cap table", "kind": "document", "expect_any_top3": ["nw_cap_table"]},
-    {"id": "mixed-name-and-docs", "q": "Rossi", "kind": "any", "expect_any_top3": ["sofia_rossi"], "note": "Client first, then her documents."},
+    {"id": "mixed-name-and-docs", "q": "Rossi", "kind": "any", "expect_top": ["sofia_rossi"], "expect_top3_include": ["sr_inheritance"], "note": "Client first, then the document naming Rossi in the top three."},
     {"id": "no-match", "q": "quantum chromodynamics", "kind": "any", "expect_empty": true, "note": "Relevance floor: unrelated query returns no (or only very weak) results."}
   ]
 }

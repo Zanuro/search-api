@@ -136,3 +136,35 @@ class TestSummary:
         assert summary.document_recall_at_5 is None
         assert summary.mrr is None
         assert summary.client_top_1 is None
+
+
+def test_mixed_example_requires_the_client_first_and_an_owned_matching_document():
+    from search_api.evals.golden import load_eval_dataset
+    from search_api.seed import DEFAULT_DATASET
+
+    query = next(
+        q for q in load_eval_dataset(DEFAULT_DATASET).queries if q.id == "mixed-name-and-docs"
+    )
+    assert evaluate_query(query, ["sofia_rossi", "sr_inheritance"]).passed
+    assert not evaluate_query(query, ["sofia_rossi"]).passed
+    assert not evaluate_query(query, ["sr_inheritance", "sofia_rossi"]).passed
+    assert not evaluate_query(query, ["sofia_rossi", "jd_utility"]).passed
+
+
+def test_no_match_is_scored_separately_from_positive_queries():
+    results = [
+        evaluate_query(_query(kind="client", expect_top=["jo"]), ["jo"]),
+        evaluate_query(_query(kind="client", expect_empty=True), []),
+        evaluate_query(_query(kind="document", expect_empty=True), ["wrong"]),
+    ]
+    summary = summarize(results)
+    assert summary.client_top_1 == 1
+    assert summary.mrr == 1
+    assert summary.document_recall_at_5 is None
+    assert summary.empty_accuracy == 0.5
+    assert (
+        summary.client_queries,
+        summary.document_queries,
+        summary.ranked_queries,
+        summary.empty_queries,
+    ) == (1, 0, 1, 2)
