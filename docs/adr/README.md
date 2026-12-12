@@ -41,4 +41,4 @@ What gets easier, what gets harder, what we must watch.
 
 [0008. Evaluate search and generation with a separate advisory judge](0008-advisory-judge.md) · accepted
 
-[0009. Page inventories and bound hybrid search](0009-pagination.md) · accepted
+[0009. Page inventories and bound hybrid search](0009-pagination.md) · accepted (client-only search cursor superseded by D-062)
