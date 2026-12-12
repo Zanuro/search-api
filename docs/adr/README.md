@@ -38,3 +38,5 @@ What gets easier, what gets harder, what we must watch.
 [0006. Require a reviewer key on deployed data operations](0006-reviewer-keys.md) · accepted
 
 [0007. Keep records and search indexes in Postgres](0007-postgres-storage.md) · accepted
+
+[0008. Evaluate search and generation with a separate advisory judge](0008-advisory-judge.md) · accepted

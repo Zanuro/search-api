@@ -326,3 +326,11 @@ TASK-024 — Reviewer demo regression (2026-12-12)
 - 545 unit tests locally and in Docker, 127 database tests and four integration
   tests including Groq passed. All 18 golden queries passed and warm local p95
   was 131 ms over 180 requests. See docs/development-history.md#task-024.
+
+2026-12-12 TASK-025 — Advisory quality checks with an Opus judge
+- Added make eval-judge for 18 untagged search queries, six summary cases and
+  optional Groq tags. Validated controls, per-case scores and run fingerprints.
+- Reviewed the extractive and keyed outputs in docs/evals/2026-12-12-judge.md.
+  The extractor missed a late correction. Search grades varied on identical results.
+- 594 unit tests locally and in Docker, four keyed integration tests and 18/18
+  deterministic golden queries passed. Application prompts and models are unchanged.

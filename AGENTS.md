@@ -12,7 +12,7 @@ summaries, deploy on Vercel + Neon.
 - **Why** every choice was made: [`docs/decision-log.md`](docs/decision-log.md) (D-NNN entries) —
   read the entries your task touches; evidence in [`docs/spikes/`](docs/spikes/).
 - Architecture: [`docs/architecture.md`](docs/architecture.md); accepted ADRs in [`docs/adr/`](docs/adr/).
-- Plans: `.prds/001`–`005`; tasks `.tasks/TASK-001`–`024` (`make next-task`).
+- Plans: `.prds/001`–`005`; tasks `.tasks/TASK-001`–`025` (`make next-task`).
 - Golden data (seed + eval): `evals/datasets/search_golden.json`. The brief's two examples
   (`NevisWealth` → john.doe client; `address proof` → utility bill) must never regress.
 
@@ -108,6 +108,7 @@ Python 3.12, `uv` + `ruff` + `ty` + `pytest`. All commands from the repo root.
 | `make test-db` | repository/search SQL against a throwaway pgvector Postgres (added by TASK-001) |
 | `make test-integration` | real fastembed model; real Groq when `SEARCH_API_GROQ_API_KEY` is set |
 | `make eval` | golden-set search quality report → `docs/evals/` (added by TASK-009) |
+| `make eval-judge` | optional Opus review of fictional search and generation cases → `build/judge/` (TASK-025) |
 | `make db-up` / `make db-psql` | local Postgres (host port 55432) / psql shell |
 | `make next-task` | show the next unblocked task |
 | `make run-tasks` | run all pending tasks, fresh CLI per task (`CLI=claude\|codex`) |

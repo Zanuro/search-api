@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down seed reindex serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration test-live deploy eval docker-test next-task run-tasks
+.PHONY: help setup up down seed reindex serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration test-live deploy eval eval-judge docker-test next-task run-tasks
 
 PY_PATHS := src api tests
 TEST_DB_PORT ?= 55433
@@ -82,6 +82,12 @@ eval: ## Golden-set search quality on a fresh throwaway Postgres → docs/evals/
 	docker compose --profile eval rm -sfv evaldb >/dev/null
 	SEARCH_API_EVAL_DB_PORT=$(EVAL_DB_PORT) docker compose --profile eval up -d --wait evaldb
 	SEARCH_API_USE_FAKE_EMBEDDINGS=false uv run python -m search_api.evals $(if $(filter 1,$(EVAL_WITH_TAGS)),--with-tags) --database-url $(EVAL_DATABASE_URL) --label "$(EVAL_LABEL)" --out-dir "$(EVAL_OUT_DIR)"; \
+		status=$$?; docker compose --profile eval rm -sfv evaldb >/dev/null; exit $$status
+
+eval-judge: ## Opt in to Opus judging of fictional cases (EVAL_GROQ=1 for Groq summaries)
+	docker compose --profile eval rm -sfv evaldb >/dev/null
+	SEARCH_API_EVAL_DB_PORT=$(EVAL_DB_PORT) docker compose --profile eval up -d --wait evaldb
+	SEARCH_API_USE_FAKE_EMBEDDINGS=false uv run python -m search_api.evals.judge $(if $(filter 1,$(EVAL_GROQ)),--groq) --port $(EVAL_DB_PORT) --label "$${EVAL_LABEL:-current}" --out-dir "$${EVAL_OUT_DIR:-build/judge}"; \
 		status=$$?; docker compose --profile eval rm -sfv evaldb >/dev/null; exit $$status
 
 deploy: ## Release a clean HEAD to Vercel, migrate and seed Neon, run live tests
