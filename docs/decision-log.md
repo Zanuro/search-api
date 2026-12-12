@@ -1728,3 +1728,7 @@ Accepted 2026-12-13 for TASK-062. Separate the read-only advisor review from edg
 ### D-094 Check search against a fresh fictional portfolio
 
 Accepted 2026-12-13 for TASK-063. Use a disjoint portfolio with explicit negatives and exhaustive positives. Freeze labels in a separate commit and keep the first results unchanged. A query-only split still shares the development corpus. This check is synthetic and the author knows the product. Revisit with independently reviewed cases before changing thresholds.
+
+### D-095 Benchmark larger portfolios and verify the assignment
+
+Accepted 2026-12-13 for TASK-064. A broad ledger corpus hid the strongest match from the approximate index even with a wider search. Retry exact distances only when no unscoped semantic candidate reaches the existing 0.67 floor and at most 25,000 passages exist. The cap allows modest growth past the measured 20,018 passages while bounding work on a miss. This adds a round trip on empty semantic results. A larger inventory skips the scan completely. Revisit index build parameters and recall when typical inventories exceed this bound or when a weaker surviving match masks a stronger one. Use an isolated local database for load tests to keep shared demo data and quotas intact. See the [failure and replay](evals/064-scale.md).

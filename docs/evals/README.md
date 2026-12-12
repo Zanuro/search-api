@@ -6,6 +6,7 @@ in [SCOPE.md](../SCOPE.md#quality-targets).
 
 | Evaluation | Command | Current report | Result |
 |---|---|---|---|
+| Search at scale | `make benchmark` | [Timing, failures and reproduction](064-scale.md) | Up to 20,018 documents with one and eight concurrent requests |
 | Independent portfolio | `make eval EVAL_DATASET=evals/datasets/search_independent.json` | [Protocol and failures](063-independent.md) | 26/38 hybrid, 27/38 keyword. Hybrid document recall@5 0.70 |
 | Golden regression | `make eval` | [Golden](061-hybrid-golden.md) | 18/18, document recall@5 1.00 |
 | Previously held out | `make eval EVAL_DATASET=evals/datasets/search_heldout.json` | [Held-out](061-hybrid-heldout.md) | 17/17, document recall@5 1.00 |
@@ -21,28 +22,15 @@ in [SCOPE.md](../SCOPE.md#quality-targets).
 TASK-061 reran the default hybrid path on all four sets. The returned results and ordering
 matched TASK-055. Metrics without eligible queries now show a dash. See the [checkpoint](061-modes.md).
 
-The four earlier query sets have informed fixes. The independent portfolio was frozen before retrieval. Use fresh labels for a generalization test.
+The four earlier query sets have informed fixes. The independent portfolio was frozen
+before retrieval. Use fresh labels for the next generalization test.
 The strict set progressed from [10](052-relevance.md) to [13](053-relevance.md),
 [18](054-relevance.md) and [20](055-relevance.md) passing cases. Previous Opus
 grades apply to the earlier implementation. TASK-055 used deterministic scorers.
 
-TASK-048 reran both search evaluations on `main` at `def2aa7`, after every PRD 006 change. Apart
-from the label, the reports matched the two current reports line for line, so no new file was
-committed.
-
-TASK-050 reran golden and held-out on v0.4.0 (`78de604`). They again matched the TASK-041 reports
-line for line. At the owner's request they are committed this time, as
-[search-v040-golden](2026-12-12-search-v040-golden.md) and
-[search-v040-heldout](2026-12-12-search-v040-heldout.md), so the v0.4.0 snapshot that the Opus
-report reads has all three sets in one place; the TASK-041 reports stay the current entries above.
-
-**Caveat.** The golden set guided the tuning of the concept map, the floor and the ceilings, so
-it guards against regressions rather than proving the design generalises. The held-out and
-extended sets are the fairer estimates; the extended set's seven failures are listed with
-follow-ups in [its report](2026-12-12-search-v040-extended.md#failures-and-candidate-follow-ups).
-The held-out set still fails two queries: `identity documents` (the concept map matches
-whole words, so the plural misses) and `employee stock options` (the extra word `employee` becomes
-required context, and the RSU grant letter does not contain it). See [D-072](../decision-log.md#d-072-concept-map-2026-12-122-short-purposes-guarded-by-evidence-filler-words-not-required-checked-on-held-out-queries).
+The older reports below describe earlier versions. TASK-048 measured 15/17 on
+the held-out set. The [v0.4.0 reports](2026-12-12-search-v040-extended.md) predate
+the later ranking fixes. See the [current comparison](061-modes.md) for all 95 cases.
 
 ## How the golden metrics evolved
 
@@ -62,5 +50,5 @@ The held-out set went from 5/17 ([before](2026-12-12-search-heldout-before.md)) 
 ([after](2026-12-12-search-heldout-after.md)) when TASK-046 filled the concept-map gaps it
 exposed. TASK-041 left it unchanged.
 
-Each `.md` report has a `.json` twin with the same results for diffing runs.
+Where provided, the JSON files contain machine-readable results for comparing runs.
 `2026-12-12-search-scorers.json` is the input of the scorer audit.

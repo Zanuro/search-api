@@ -67,6 +67,10 @@ The runtime image and the Vercel bundle copy only `src/search_api`, so they carr
   summary_source, tags text[], created_at, search_tsv tsvector generated: title A, tags B,
   content C)` + GIN index.
 - `document_chunks(document_id fk, ordinal, text, embedding vector(384))` + HNSW (cosine) index.
+  When an unscoped vector query finds no passage at the 0.67 floor, PostgreSQL retries
+  with exact distances for up to 25,000 stored passages. Above that size it skips the
+  retry entirely. Owner-scoped searches already use exact distances within the owner
+  filter. See the [failure and measured trade-off](evals/064-scale.md).
 - `rate_limit_windows(key_fingerprint, bucket, window_start, hits)`, primary key on the first
   three. One upsert per keyed request also deletes that key's older windows for the bucket, so
   the table holds about two rows per used key (D-069).

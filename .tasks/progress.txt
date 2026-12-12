@@ -426,3 +426,6 @@ TASK-062 — Refresh reviewer demos and quick start
 
 TASK-063 — Check search against a fresh fictional portfolio
 - Froze a [new portfolio](evals/063-independent.md) before running either retrieval mode. All 12 client queries ranked a correct client first. Document recall was lower than on the regression sets.
+
+TASK-064 — Benchmark larger portfolios and verify the assignment
+- The [assignment review](requirements-review.md) found all required deliverables. The [scale benchmark](evals/064-scale.md) exposed an isolated grant letter missing from approximate search. A bounded exact retry recovered the grant without changing the five ranking reports. Editing the README no longer invalidates the Docker model layer.

@@ -1,14 +1,46 @@
-# Assignment and hosting review · 12 December 2026
+# Assignment and hosting review
 
-**The live demo meets the functional brief.** All three required operations work. Both example
-searches rank their targets first. A strict client generated from the original sketch could
-reject a missing description returned as `null`; API 0.4 returns `""` instead ([D-068](decision-log.md)).
-The partial seed issue found here was [fixed in TASK-022](development-history.md#task-022).
+## Final sweep · 13 December 2026
 
-## Current numbers · TASK-048 on `main` at `def2aa7`
+**All required features and repository deliverables are present.** The main remaining
+risk is relevance on unfamiliar documents. A first result can be correct while the
+rest of the list includes a different year or a relative with the same surname.
+
+This review compared the original PDF with the [API sketch](assignment/openapi-original.yaml),
+[checklist](SCOPE.md) and [served OpenAPI document](https://nevis-search-api.vercel.app/openapi.json).
+The sketch calls the body `request_body`. The API uses OpenAPI 3.1 `requestBody`.
+The URL shape is unchanged. The brief permits richer responses, so the search array
+distinguishes client and document hits and documents carry summaries.
+
+| Area | Evidence from this sweep |
+|---|---|
+| R1–R3 · Python and REST operations | [43 disposable HTTP checks](../tests/e2e/test_journeys.py) passed. Client and document creation return 201. Search requires `q` and returns a mixed array. The stored document, owner, summary and index were checked directly. |
+| R4–R5 · Search | `NevisWealth` ranked John Doe first and `address proof` ranked his electricity bill first on Vercel. Both [README excerpts](../README.md#examples) match the live fields. Name, description and semantic searches passed locally. The [golden run](evals/061-hybrid-golden.md) reproduced 18/18 with recall@5 of 1.00 and MRR of 0.97. |
+| R6–R10 · Errors, docs and reproducibility | [Swagger tests](../tests/unit/test_openapi_docs.py), rejection and recovery journeys, Docker setup and the README cover the required operations. Playwright passed on desktop and mobile. The Docker build now caches dependencies and the model across README edits. |
+| R11 · Optional summaries | Six of six offline [summary fact checks](evals/058-summaries.md) passed. The two optional Groq integration tests were skipped without a key. |
+| R12 · Hosted bonus | All eight [read-only live checks](../tests/live/test_smoke.py) passed on Vercel revision `e4c563a`, including valid, missing and invalid credentials. The first semantic request took 3.52 s and the repeat took 0.115 s. This pair does not establish a cold-start distribution. The checks left shared clients and documents unchanged. Reviewer key delivery and repository access were outside this verification. |
+| R13 · Decisions | The [decision log](decision-log.md) and [architecture records](adr/README.md) explain the trade-offs. The [scale report](evals/064-scale.md) measures warm reads on a disposable stack. |
+
+### What remains
+
+The [independent evaluation](evals/063-independent.md) passed 26 of 38 strict cases.
+The default mode retrieved 69.8% of required documents in the top five. The earlier
+95 cases informed development. They show regression coverage and overstate performance
+on unfamiliar data. Prioritize explicit year constraints, then test more ways of asking for proof
+of address and payroll records. Check any future fixes on another fresh portfolio.
+
+The scale test found a separate problem. At 20,018 documents, the approximate index
+could lose the best semantic hit. The repository now includes a bounded exact retry.
+The Vercel checks above cover the earlier deployed revision.
+
+The shared demo caps uploads at 500 documents and search exposes a ranked window of
+up to 200 hits. Use the per-client document inventory for exhaustive retrieval.
+See [pagination and limits](api.md#pagination). The brief specifies no scale target.
+
+## Historical checks · TASK-048 on `main` at `def2aa7`
 
 PRD 006 changed ranking, paging, auth and the client contract after this review, so every number
-was rerun on the final code. Production has served this code (0.4.0) since 2026-12-12
+was rerun on the final code. Production served this code (0.4.0) on 2026-12-12
 ([deploying this version](deployment.md#deploying-this-version)).
 
 | Check | Result |
@@ -21,7 +53,7 @@ was rerun on the final code. Production has served this code (0.4.0) since 2026-
 | `make eval`, held-out set | 15/17 queries; document recall@5 0.88, MRR 0.84 |
 | Warm search latency, Compose stack, one client | p50 7.3–7.4 ms, p95 8.4–9.3 ms (3 runs of 180 golden searches) |
 
-The eval reports were identical to the current committed ones apart from the label
+The eval reports were identical to the reports committed at that time apart from the label
 ([eval index](evals/README.md)). The golden set guided tuning; the held-out set did not. Latency
 is a single local client on macOS Docker after a warm-up, not a capacity figure; the target is
 p95 below 300 ms.
@@ -57,11 +89,11 @@ repository access to a reviewer remains an owner action.
 | R2 | Met | Created a document under that client. The 201 response supplied a parseable timestamp and summary. [Tests](../tests/unit/test_create_document_api.py) |
 | R3 | Met | [Live OpenAPI](https://nevis-search-api.vercel.app/openapi.json) requires `q` and returns an array. The Rossi example included both result types. |
 | R4 | Met | Live searches by domain, accented name and description matched the expected fields. `NevisWealth` ranked John Doe first. |
-| R5 | Met | `address proof` ranked the electricity bill first. `employee shares vesting` found the RSU grant. [Ranking evidence](evals/2026-12-12-search-no-tags.md), [current report](evals/2026-12-12-search-document-ceiling.md) |
+| R5 | Met | `address proof` ranked the electricity bill first. `employee shares vesting` found the RSU grant. [Ranking evidence](evals/2026-12-12-search-no-tags.md), [current report](evals/061-hybrid-golden.md) |
 | R6 | Met | Local requests exercised 201, 404, 409 and 422. Live requests returned 401 without a valid key. The [unit suite](../tests/unit/) covers 503 without disrupting the hosted database. API 0.4 adds 429 for a spent key budget and 500 for a non-connection database error (D-058, D-069). |
 | R7 | Met | Swagger and the keyed search scheme loaded. The two POST operations and search matched the [API reference](api.md). |
 | R8 | Met | A clean keyless clone ran Compose and seeded 8 clients and 18 documents. A repeat added zero. [Interrupted imports now recover](development-history.md#task-024). [Offline build evidence](development-history.md#task-020) |
-| R9 | Met | Formatting, lint and types passed. The original 483 unit tests grew to 545 locally and in Docker. The [regression](development-history.md#task-024) also passed 127 database and four integration tests. Now 829 unit and 167 database tests (see current numbers). |
+| R9 | Met | Formatting, lint and types passed. The original 483 unit tests grew to 545 locally and in Docker. The [regression](development-history.md#task-024) also passed 127 database and four integration tests. TASK-048 passed 829 unit and 167 database tests. |
 | R10 | Met | All nine [search excerpts](examples.md) matched local and hosted responses, including result order, empty results and validation errors. |
 | R11 | Optional, met | Stored and returned summaries agreed for a semantic hit. The demo uses extractive summaries. Both Groq checks skipped in the keyless run and passed in a [separate keyed run](development-history.md#task-024). |
 | R12 | Bonus, met | Vercel reported the [reviewer API](https://nevis-search-api.vercel.app/docs) ready. The original five checks passed, as did all eight [current live checks](../tests/live/test_smoke.py) in TASK-024. |
@@ -74,13 +106,10 @@ Docker checks, below the 300 ms target. Hosted timings do not establish a joint 
 
 ## Compatibility
 
-The sketch makes `description` optional and types it as a string when present. A minimal
-POST returned `"description": null` locally. The deployed schema allows this and the
-[existing test](../tests/unit/test_create_client_api.py) expects it. A strict consumer may
-need an adapter. Social links also have tighter validation than the sketch's string array.
-The [implemented contract](api.md) requires HTTP(S) URLs. Keep both differences visible
-when reviewing compatibility. Changing the published response requires a versioning decision.
-Both differences were resolved in API 0.4 ([D-068](decision-log.md)).
+The original review found two differences. An omitted description could come back as
+`null`, and social links required HTTP(S) URLs. API 0.4 resolves both ([D-068](decision-log.md)).
+[Client validation](../src/search_api/domain/clients.py) now returns an empty string for a
+missing description and accepts nonblank handles as well as URLs.
 
 Path parameters are named after the resource they identify (`/clients/{client_id}/documents`)
 where the sketch uses `{id}`. URLs and payloads are unchanged; only the OpenAPI parameter name

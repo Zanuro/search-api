@@ -110,6 +110,8 @@ make check          # format + lint + typecheck
 make test           # hermetic unit tests (no Docker, no network)
 make test-db        # repository + SQL tests on a throwaway Postgres (port 55433)
 make test-integration  # real embeddings + Postgres, also two fictional Groq uploads if keyed
+make benchmark      # isolated, warm search through 20,018 documents (several minutes)
+make eval EVAL_DATASET=evals/datasets/search_independent.json EVAL_OUT_DIR=build/independent
 make eval           # golden metrics without Groq, even if a key is configured
 make eval EVAL_DATASET=evals/datasets/search_extended.json  # or search_heldout.json
 make eval EVAL_WITH_TAGS=1  # opt in to sending all 18 fictional documents to Groq

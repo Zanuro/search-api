@@ -2,6 +2,12 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-064
+
+**2026-12-13 · Benchmark larger portfolios and verify the assignment.** The [assignment review](requirements-review.md) found all required deliverables. The [scale benchmark](evals/064-scale.md) exposed an isolated grant letter missing from approximate search. A bounded exact retry recovered the grant without changing the five ranking reports. Editing the README no longer invalidates the Docker model layer.
+
+Checkpoint — 882 unit tests locally and in Docker, 177 database tests, two real-model integrations, 43 end-to-end checks and desktop and mobile Playwright passed. All 1,360 timed searches passed after the fix. Five evaluation reports reproduced, including the 12 known independent misses. Eight live checks passed on deployed revision e4c563a.
+
 ## TASK-063
 
 **2026-12-13 · Check search against a fresh fictional portfolio.** Froze a [new portfolio](evals/063-independent.md) before running either retrieval mode. All 12 client queries ranked a correct client first. Document recall was lower than on the regression sets.

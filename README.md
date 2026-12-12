@@ -88,12 +88,16 @@ See [more examples, including hosted curl](docs/examples.md) and [the API refere
 
 PostgreSQL stores records, full-text indexes and vectors in one transaction. Hybrid search
 combines keywords, curated evidence phrases and similar passages. The [mode benchmark](docs/evals/061-modes.md)
-shows which queries embeddings recovered and where ranking slipped. The four evaluation sets
-guided tuning, so treat them as regression checks.
+shows which queries embeddings recovered and where ranking slipped across 95 regression cases.
+
+On a [fresh fictional portfolio](docs/evals/063-independent.md), hybrid search ranked the right
+client first on all 12 lookups and retrieved 70% of the expected documents in the top five. Check the
+year and owner before relying on a match. See the [20,018-document benchmark](docs/evals/064-scale.md)
+for warm search latency and pagination checks.
 
 ## Project guide
 
-- [Assignment](docs/assignment/README.md) · [Requirements checklist](docs/SCOPE.md) · [Walkthrough](docs/walkthrough.md)
+- [Assignment](docs/assignment/README.md) · [Requirements review](docs/requirements-review.md) · [Walkthrough](docs/walkthrough.md)
 - [Architecture](docs/architecture.md) · [Decisions](docs/decision-log.md) · [Architecture records](docs/adr/README.md)
 - [Models and scorers](docs/models.md) · [Evaluation reports](docs/evals/README.md) · [Development and testing](docs/development.md) · [Deployment](docs/deployment.md)
 - [PRDs](.prds/) · [Tasks](.tasks/) · [Development history](docs/development-history.md) · [Agent workflow](AGENTS.md)
