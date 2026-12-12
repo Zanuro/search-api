@@ -139,3 +139,56 @@ def test_a_purpose_phrase_belongs_to_one_concept():
     triggers = [trigger for concept in CONCEPTS for trigger in concept.triggers]
 
     assert len(triggers) == len(set(triggers))
+
+
+@pytest.mark.parametrize(
+    ("query", "evidence"),
+    [
+        ("ID", "passport"),
+        ("identification", "driving licence"),
+        ("evidence of address", "utility bill"),
+        ("address evidence", "bank statement"),
+        ("lease", "tenancy agreement"),
+        ("rental contract", "lease agreement"),
+        ("driving license", "driving licence"),
+        ("drivers license", "driver's licence"),
+        ("PEP", "politically exposed"),
+        ("IPO", "initial public offering"),
+        ("stock options", "restricted stock"),
+        ("share options", "grant letter"),
+        ("wealth source", "certificate of inheritance"),
+    ],
+)
+def test_abbreviations_us_spellings_and_synonyms_expand(query, evidence):
+    assert evidence in phrases(query)
+
+
+@pytest.mark.parametrize(
+    ("query", "context"),
+    [
+        ("proof of address documents", ""),
+        ("proof of identity docs", ""),
+        ("Proof of address: Docs.", ""),
+        ("copy of the lease", ""),
+        ("IPO paperwork", ""),
+        ("client ID scan", ""),
+        ("ID copy for Maria", "Maria"),
+        ("wealth source documents Rossi", "Rossi"),
+    ],
+)
+def test_words_naming_a_document_do_not_narrow_the_purpose(query, context):
+    # `docs` is what every result is; requiring it would leave `proof of identity docs` empty.
+    assert {expansion.context for expansion in expand(query)} == {context}
+
+
+@pytest.mark.parametrize(
+    "query",
+    ["id card", "Maria id card", "national id", "lease agreement", "lease agreement Dublin"],
+)
+def test_a_query_naming_the_evidence_stays_precise_even_around_a_short_trigger(query):
+    # `id` and `lease` are purposes alone, but inside `id card` / `lease agreement` they name it.
+    assert expand(query) == []
+
+
+def test_a_filler_word_alone_is_not_a_purpose():
+    assert expand("documents") == []

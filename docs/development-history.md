@@ -18,6 +18,35 @@ NULL by hand read as `""` from `GET /clients/{id}` and `/search`. The golden dat
 URLs, and the playground and seed need no change: the playground never shows links and treats
 an empty description like a missing one.
 
+## TASK-046
+
+**2026-12-12 · Concept-map gaps filled, checked on held-out queries.** Concept map
+`2026-12-12.2` (D-072) adds the purposes `ID`/`identification`, `evidence of address`, `lease`, US
+`driving license` spellings, `PEP`, `IPO`/`stock options`/`share options` and `wealth source`.
+Words such as `docs`, `documents`, `copy` and `scan` no longer count as required context. Words
+that already name evidence (`id card`, `lease agreement`) still never expand. A new held-out set
+(`evals/datasets/search_heldout.json`, 17 fictional queries over the golden seed) was committed
+before the change. `make eval` now takes `EVAL_DATASET=<json>`. [Report](evals/2026-12-12-search-concept-map-gaps.md):
+held-out 5/17 → 15/17 (recall@5 0.25 → 0.88, MRR 0.25 → 0.84). Golden is identical (18/18).
+The lab's adversarial set went 25/40 → 33/40. `identity documents` (plural) and `employee stock
+options` (required context the grant letter lacks) still miss; they were not tuned on the
+held-out set.
+Verify: `make eval EVAL_DATASET=evals/datasets/search_heldout.json`;
+`curl -G --data-urlencode "q=ID docs" localhost:8000/search` → the driving licence and passport.
+
+## TASK-039
+
+**2026-12-12 · One cursor rule for every search.** `type=client` search now pages the same ranked
+window as mixed and document search (D-062): up to 200 hits, an offset cursor bound to the query,
+type and ordered hit ids, `422` when the window changed, and `X-Search-Window: 200` on every
+search response. A client cursor is therefore rejected once a new matching client enters the
+window, as a mixed cursor already was, and client-only search stops after 200 hits instead of
+walking every match. The client channel takes up to 200 candidates in every search (was 120).
+`ClientPosition`, the row-comparison SQL with its sentinel start key and the `after` parameter of
+both client adapters are deleted; document lists keep their keyset cursor. `docs/api.md` states
+the rule once. `make eval` is identical to the TASK-038 report (18/18, MRR 0.97, recall@5 1.00),
+so no new report was committed.
+
 ## TASK-038
 
 **2026-12-12 · Client substrings match at word starts.** A query term now counts toward the

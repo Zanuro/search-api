@@ -70,8 +70,7 @@ def build_search_router(service: SearchService, api_keys: tuple[SecretStr, ...])
         page = await service.search(q, type, limit, cursor)
         if page.cursor:
             response.headers["X-Next-Cursor"] = page.cursor
-        if type != "client":
-            response.headers["X-Search-Window"] = str(SEARCH_WINDOW)
+        response.headers["X-Search-Window"] = str(SEARCH_WINDOW)
         return page.items
 
     return router

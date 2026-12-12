@@ -975,6 +975,76 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   2). Revisit also if second-level domains (`co` in `.co.uk`) show up as noise, or if the
   database locale's `[:alnum:]` disagrees with Python's Unicode letters for non-Latin names.
 
+### D-072 Concept map 2026-12-12.2: short purposes guarded by evidence, filler words not required, checked on held-out queries
+
+- Date: 2026-12-12 · Status: accepted · Source: spike + rec (TASK-046, PRD 006; search-lab E3 and
+  [the before/after report](evals/2026-12-12-search-concept-map-gaps.md)) · Refines: D-035
+- Decision: `CONCEPT_MAP_VERSION 2026-12-12.2` adds purposes to existing concepts. Proof of
+  identity gets `id` and `identification`. Proof of address gets `evidence of address` and
+  `address evidence`. Source of wealth gets `wealth source`. It also adds four concepts:
+  tenancy (`lease`, `rental contract`, … → tenancy, rental and lease agreement), driving licence
+  (US spellings `driving license`, `drivers license`, `driver license`, `drivers licence` → the UK
+  spelling), politically exposed person (`pep`, `pep check`, `pep status` → `politically
+  exposed`, `kyc questionnaire`) and equity compensation (`stock options`, `share options`,
+  `ipo`, `equity compensation` → restricted stock, stock unit, RSU, grant letter, initial public
+  offering). Two rules in `expand` support them. (1) A trigger that overlaps words already naming
+  evidence does not fire. `id card`, `national id` and `lease agreement` stay precise. Phrases
+  that are both purpose and evidence (`risk tolerance`) still trigger. (2) `FILLER_WORDS`
+  (`document(s)`, `doc(s)`, `file(s)`, `copy`/`copies`, `scan(s)`, `paperwork`, `client(s)` and
+  the stop words `for`, `the`, `a`, `of`) are left out of the context, so `proof of identity docs`
+  requires nothing extra and `ID copy for Maria` requires `Maria`.
+- Why: these are common advisor words for purposes the map already serves, and they returned
+  nothing or only a client. Filler words were required context: no document says `docs`, so
+  `ID docs` was empty, and a non-empty context also narrowed the semantic channel to lexical
+  candidates (D-035). The lab tuned E3 on its own 40 queries, so a fresh held-out set of 17
+  fictional queries (`evals/datasets/search_heldout.json`) was committed before the change and
+  measured on both sides: 5/17 → 15/17 pass, document recall@5 0.25 → 0.88, MRR 0.25 → 0.84, with
+  no query lost. The golden set is identical (18/18, recall@5 1.00, MRR 0.97). The lab set went
+  25/40 → 33/40 (recall@5 0.55 → 0.91). The evidence guard is needed because short triggers sit
+  inside evidence names: without it, `id card` would expand to every passport and licence
+  (unit tests pin this).
+- Alternatives: (1) Take E3 as is. It also had `kyc id` and `source of money`, which are not
+  among the gaps the task names, so they were left out to keep the map reviewable. (2) Stem or
+  pluralise triggers (`identity documents`). That is broader and harder to reason about, and it
+  is one of the two held-out misses left, deferred rather than tuned on the held-out set.
+  (3) Drop context for every unknown word. That breaks D-035's `proof of income 2023` → only
+  the 2023 return. (4) Let the semantic channel find these. It does not: before the change
+  `ID`, `PEP` and `IPO paperwork` returned nothing.
+- Revisit if: a short trigger (`id`, `pep`, `ipo`, `lease`) produces false positives in real
+  queries; `identity documents` or other plurals show up (consider plural-tolerant triggers);
+  narrowing words the documents do not hold (`employee stock options`) need to stay optional,
+  which would change D-035's context rule.
+
+### D-062 Every search pages one ranked window; only document lists use a keyset cursor
+
+- Date: 2026-12-12 · Status: accepted · Source: rec (TASK-039, PRD 006) · Supersedes: the
+  client-only search part of D-050 and [ADR 0009](adr/0009-pagination.md) ("keyset pagination
+  for … client-only search"). The document-list keyset cursor and the window rules stay.
+- Decision: `type=client`, `type=document` and mixed search page the same way. Each request
+  recomputes a ranked window of at most `SEARCH_WINDOW` (200) hits and the cursor is an offset
+  bound to the query, the type and the window's ordered ids. A changed window, or a cursor from
+  another query or type, is a `422`. Every search response carries `X-Search-Window: 200`. The
+  client channel now takes up to 200 candidates (was 120) in every search, because it has no
+  fusion and the per-channel pool of 120 only exists to keep document fusion ranks stable.
+  Client-only search still skips the document channels and the embedding call. `ClientPosition`,
+  the row-comparison `WHERE` with its sentinel start key in
+  [`search/postgres.py`](../src/search_api/search/postgres.py) and the `after` parameter of both
+  client adapters are gone; `ClientCandidateRepository.find(query, limit)` has no cursor.
+- Why: two cursor models for one endpoint meant two sets of rules to document and test: a client
+  cursor survived new matches, a mixed one did not, and only mixed responses had a window header.
+  The keyset path also had to keep the SQL `ORDER BY`, a Python rank key and a sentinel
+  (`priority 5`) in step across both adapters. One rule is shorter to read and to explain. On a
+  200-client window the cost of recomputing it per page is one indexed query, as for mixed search.
+- Alternatives: (1) keep the client keyset cursor, which can walk every matching client and
+  survives inserts, at the price of a second rule and the plumbing above. (2) Keyset for every
+  search: fused document scores depend on the whole list, so a slice cannot be continued by a
+  sort key (D-050). (3) Keep the client pool at 120 for client-only search, so the window would
+  be 120 for `type=client` and 200 otherwise; the header would then need a per-type value.
+- Revisit if: advisors need to browse past the 200 best client matches (a query that broad
+  identifies nobody; narrow it), or writes are frequent enough that window cursors keep
+  expiring between pages. Then add alternative (1) back for `type=client` only, or store
+  search sessions (ADR 0009 revisit).
+
 ### D-068 Client fields take the brief's shapes: any non-blank social link, `description` defaults to `""`
 
 - Date: 2026-12-12 · Status: accepted · Source: audit N3/N4 (TASK-043, PRD 006;

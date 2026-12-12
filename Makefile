@@ -8,6 +8,7 @@ EVAL_DB_PORT ?= 55434
 EVAL_DATABASE_URL := postgresql://search:search@localhost:$(EVAL_DB_PORT)/search_eval
 EVAL_LABEL ?= current ranking
 EVAL_OUT_DIR ?= docs/evals
+EVAL_DATASET ?= evals/datasets/search_golden.json
 EVAL_WITH_TAGS ?= 0
 
 help: ## List targets
@@ -78,10 +79,10 @@ test-integration: ## Real embeddings and Postgres, plus two Groq uploads if keye
 	SEARCH_API_USE_FAKE_EMBEDDINGS=false SEARCH_API_TEST_DATABASE_URL=$(TEST_DATABASE_URL) uv run pytest tests/integration -q -m integration; \
 		status=$$?; docker compose --profile testdb rm -sfv testdb >/dev/null; exit $$status
 
-eval: ## Golden-set search quality on a fresh throwaway Postgres → docs/evals/<date>-search.{md,json} (EVAL_LABEL="…")
+eval: ## Search quality on a fresh throwaway Postgres → docs/evals/<date>-search.{md,json} (EVAL_LABEL="…", EVAL_DATASET=<json>)
 	docker compose --profile eval rm -sfv evaldb >/dev/null
 	SEARCH_API_EVAL_DB_PORT=$(EVAL_DB_PORT) docker compose --profile eval up -d --wait evaldb
-	SEARCH_API_USE_FAKE_EMBEDDINGS=false uv run python -m evals $(if $(filter 1,$(EVAL_WITH_TAGS)),--with-tags) --database-url $(EVAL_DATABASE_URL) --label "$(EVAL_LABEL)" --out-dir "$(EVAL_OUT_DIR)"; \
+	SEARCH_API_USE_FAKE_EMBEDDINGS=false uv run python -m evals $(if $(filter 1,$(EVAL_WITH_TAGS)),--with-tags) --database-url $(EVAL_DATABASE_URL) --dataset "$(EVAL_DATASET)" --label "$(EVAL_LABEL)" --out-dir "$(EVAL_OUT_DIR)"; \
 		status=$$?; docker compose --profile eval rm -sfv evaldb >/dev/null; exit $$status
 
 eval-scorers: ## Score extractive output or replay EVAL_REPORT=<saved JSON> locally

@@ -13,7 +13,6 @@ from psycopg_pool import AsyncConnectionPool
 
 from search_api.db.pool import pooled_connection
 from search_api.domain.clients import Client
-from search_api.domain.paging import ClientPosition
 from search_api.domain.search import ClientCandidate, ClientField
 from search_api.search.matching import FUZZY_THRESHOLD, MatchSignals, to_candidate
 
@@ -56,8 +55,6 @@ WITH matched AS (
     FROM matched
 )
 SELECT * FROM ranked
-WHERE (priority, closeness, created_at, id) <
-      (%(priority)s, %(closeness)s::real, %(stamp)s::timestamptz, %(id)s::uuid)
 ORDER BY priority DESC, closeness DESC, created_at DESC, id DESC
 LIMIT %(limit)s
 """
@@ -67,9 +64,7 @@ class PostgresClientCandidates:
     def __init__(self, pool: AsyncConnectionPool) -> None:
         self._pool = pool
 
-    async def find(
-        self, query: str, limit: int, after: ClientPosition | None = None
-    ) -> list[ClientCandidate]:
+    async def find(self, query: str, limit: int) -> list[ClientCandidate]:
         if not query.split():  # no terms: nothing to match, and no LIKE anchor
             return []
         async with pooled_connection(self._pool) as conn, conn.transaction():
@@ -82,10 +77,6 @@ class PostgresClientCandidates:
                 "emails": [_word_start_regex(term, skip_last_word=True) for term in terms],
                 "anchor": _like_pattern(max(terms, key=len)),
                 "limit": limit,
-                "priority": after.priority if after else 5,
-                "closeness": after.similarity if after else 0,
-                "stamp": after.created_at if after else None,
-                "id": after.id if after else None,
             }
             rows = await (await cursor.execute(_SELECT_CANDIDATES, params)).fetchall()
         return [

@@ -10,9 +10,6 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, Field
 
-from search_api.domain.search import ClientCandidate
-from search_api.search.matching import TIER_ORDER
-
 MAX_PAGE_BYTES = 3_000_000
 
 
@@ -63,24 +60,6 @@ class DocumentPosition(Position):
     @property
     def key(self) -> tuple[datetime, UUID]:
         return self.created_at, self.id
-
-
-class ClientPosition(DocumentPosition):
-    priority: int = Field(ge=1, le=4)
-    similarity: float = Field(ge=0, le=1)
-
-    @classmethod
-    def from_candidate(cls, candidate: ClientCandidate) -> "ClientPosition":
-        return cls(
-            priority=len(TIER_ORDER) - TIER_ORDER.index(candidate.tier),
-            similarity=candidate.similarity if candidate.tier == "fuzzy" else 0,
-            created_at=candidate.client.created_at,
-            id=candidate.client.id,
-        )
-
-    @property
-    def rank_key(self) -> tuple[int, float, datetime, UUID]:
-        return self.priority, self.similarity, self.created_at, self.id
 
 
 class WindowPosition(Position):

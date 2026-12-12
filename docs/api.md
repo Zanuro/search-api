@@ -31,11 +31,15 @@ curl -iG localhost:8000/search -d q=Rossi -d limit=1
 curl -iG localhost:8000/search -d q=Rossi -d limit=1 --data-urlencode "cursor=$CURSOR"
 ```
 
-Client-only search and client inventories can traverse every match. They use
-the last sort key, so newly inserted earlier matches appear on a fresh walk.
-Mixed and document searches return `X-Search-Window: 200`. They page through
-at most 200 hits from up to 120 candidates per channel, and a changed ordered
-window invalidates the cursor. Narrow the query to look deeper. [Design](adr/0009-pagination.md)
+**Search, one rule for every `type` (D-062):** each request ranks the same
+window of at most `X-Search-Window: 200` hits, and the cursor is a position in
+that window. If a write adds, removes or reorders a hit in the window, the
+cursor is rejected with 422; restart from page one. A cursor from another query
+or `type` is rejected the same way. Narrow the query to look past 200 hits.
+
+**Document lists** under a client walk every document, newest first, by the last
+document's sort key. A document added later does not invalidate the cursor; it
+appears on a fresh walk. [Design](adr/0009-pagination.md)
 
 ## Conventions
 
@@ -306,12 +310,14 @@ curl -G --data-urlencode "q=cap table" localhost:8000/search
 "Certificate of inheritance" (`document`, `0.4`, `content`); `&type=document` keeps only the
 certificate, `&limit=1` only the client.
 
-**Documents by purpose** (concept map, D-035): a purpose phrase in `q` — `address proof`,
-`proof of residence`, `identity document`, `proof of income`, `source of wealth`, `risk
-appetite`, `estate planning`, … — also finds the documents that serve it (`utility bill`, `bank
+**Documents by purpose** (concept map, D-035, D-072): a purpose phrase in `q` — `address proof`,
+`proof of residence`, `identity document`, `ID`, `proof of income`, `source of wealth`, `risk
+appetite`, `estate planning`, `lease`, `PEP`, `IPO`, … — also finds the documents that serve it (`utility bill`, `bank
 statement`, `tenancy agreement`, `passport`, `payslip`, `tax return`, `certificate of
 inheritance`, `trust deed`, …), at half the weight of the query's own words. The other words of
-`q` stay required (`proof of income 2023` → only the 2023 tax return). It works one way only:
+`q` stay required (`proof of income 2023` → only the 2023 tax return), except words that only say
+"a document" (`docs`, `documents`, `copy`, `scan`, …: `ID docs` finds the passport and licence).
+Words that already name the evidence (`id card`, `lease agreement`) are not expanded. It works one way only:
 `utility bill` finds utility bills, not every proof of address. `matched_terms` lists `q` when the
 document holds its words, then each evidence phrase that matched:
 

@@ -291,22 +291,3 @@ class ClientCandidateRepositoryContract:
         found = await candidates.find("doe", limit=2)
 
         assert [c.client for c in found] == [added[3], added[2]]
-
-    async def test_continuation_across_tiers(self, clients, candidates):
-        from search_api.domain.paging import ClientPosition
-
-        for i, name in enumerate(["John Doe", "Jon Doe", "Jon Snow", "Alex Grey"]):
-            first, last = name.split()
-            await clients.add(
-                make_client(
-                    first_name=first,
-                    last_name=last,
-                    email=f"x{i}@example.org",
-                    description="Jon Doe",
-                )
-            )
-        expected = await candidates.find("Jon Doe", 10)
-        assert len(expected) == 4
-        for i, candidate in enumerate(expected):
-            after = ClientPosition.from_candidate(candidate)
-            assert await candidates.find("Jon Doe", 1, after) == expected[i + 1 : i + 2]

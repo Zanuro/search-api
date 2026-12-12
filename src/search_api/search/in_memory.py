@@ -8,13 +8,15 @@ stemming (`vineyards` ≠ `vineyard`) and no stop-word removal.
 """
 
 import re
+from datetime import datetime
+from uuid import UUID
 
 from search_api.clients.in_memory import InMemoryClientRepository
 from search_api.domain.clients import Client
-from search_api.domain.paging import ClientPosition
 from search_api.domain.search import ClientCandidate, ClientField
 from search_api.search.matching import (
     FUZZY_THRESHOLD,
+    TIER_ORDER,
     MatchSignals,
     to_candidate,
 )
@@ -28,9 +30,7 @@ class InMemoryClientCandidates:
     def __init__(self, clients: InMemoryClientRepository) -> None:
         self._clients = clients
 
-    async def find(
-        self, query: str, limit: int, after: ClientPosition | None = None
-    ) -> list[ClientCandidate]:
+    async def find(self, query: str, limit: int) -> list[ClientCandidate]:
         if not query.split():  # no terms: `all([])` would match every client
             return []
         folded = fold(query)
@@ -39,10 +39,15 @@ class InMemoryClientCandidates:
             for client in self._clients.list_all()
             if (candidate := to_candidate(client, _signals(client, folded)))
         ]
-        found.sort(key=lambda c: ClientPosition.from_candidate(c).rank_key, reverse=True)
-        if after:
-            found = [c for c in found if ClientPosition.from_candidate(c).rank_key < after.rank_key]
+        found.sort(key=_rank_key, reverse=True)
         return found[:limit]
+
+
+def _rank_key(candidate: ClientCandidate) -> tuple[int, float, datetime, UUID]:
+    """The ORDER BY of `postgres.py`: strongest tier, closest typo (fuzzy only), newest."""
+    closeness = candidate.similarity if candidate.tier == "fuzzy" else 0.0
+    created = candidate.client.created_at
+    return -TIER_ORDER.index(candidate.tier), closeness, created, candidate.client.id
 
 
 def _signals(client: Client, query: str) -> MatchSignals:

@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from search_api.domain.search import QueryExpansion
 from search_api.search.normalizer import fold
 
-CONCEPT_MAP_VERSION = "2026-12-12.1"
+CONCEPT_MAP_VERSION = "2026-12-12.2"
 
 
 @dataclass(frozen=True)
@@ -37,6 +37,8 @@ CONCEPTS: tuple[Concept, ...] = (
             "proof of residency",
             "address verification",
             "verification of address",
+            "evidence of address",
+            "address evidence",
         ),
         evidence=(
             "utility bill",
@@ -62,6 +64,8 @@ CONCEPTS: tuple[Concept, ...] = (
             "proof of id",
             "id document",
             "photo id",
+            "id",
+            "identification",
         ),
         evidence=(
             "passport",
@@ -101,6 +105,7 @@ CONCEPTS: tuple[Concept, ...] = (
             "origin of wealth",
             "origin of funds",
             "evidence of wealth",
+            "wealth source",
         ),
         evidence=(
             "certificate of inheritance",
@@ -129,6 +134,33 @@ CONCEPTS: tuple[Concept, ...] = (
         ),
     ),
     Concept(
+        name="tenancy",
+        triggers=("lease", "rental contract", "rent agreement", "tenancy contract"),
+        evidence=("tenancy agreement", "rental agreement", "lease agreement"),
+    ),
+    Concept(
+        # US spellings of the licence this corpus spells the UK way.
+        name="driving licence",
+        triggers=("driving license", "drivers license", "driver license", "drivers licence"),
+        evidence=("driving licence", "driver's licence"),
+    ),
+    Concept(
+        name="politically exposed person",
+        triggers=("pep", "pep check", "pep status"),
+        evidence=("politically exposed", "kyc questionnaire"),
+    ),
+    Concept(
+        name="equity compensation",
+        triggers=("stock options", "share options", "ipo", "equity compensation"),
+        evidence=(
+            "restricted stock",
+            "stock unit",
+            "rsu",
+            "grant letter",
+            "initial public offering",
+        ),
+    ),
+    Concept(
         name="estate planning",
         triggers=("estate planning", "succession planning", "inheritance planning"),
         evidence=(
@@ -142,6 +174,35 @@ CONCEPTS: tuple[Concept, ...] = (
 )
 
 _WORD = re.compile(r"[^\W_]+")
+_TRIGGERS = frozenset(trigger for concept in CONCEPTS for trigger in concept.triggers)
+# A purpose phrase that is also evidence (`risk tolerance`) still triggers; the rest name evidence.
+_EVIDENCE_ONLY = tuple(
+    phrase.split() for concept in CONCEPTS for phrase in concept.evidence if phrase not in _TRIGGERS
+)
+
+# Words that say *a document* rather than narrow the purpose (`ID docs`, `copy of the lease`),
+# plus the stop words around them. They are left out of the context every expansion requires.
+FILLER_WORDS = frozenset(
+    {
+        "document",
+        "documents",
+        "doc",
+        "docs",
+        "file",
+        "files",
+        "copy",
+        "copies",
+        "scan",
+        "scans",
+        "paperwork",
+        "client",
+        "clients",
+        "for",
+        "the",
+        "a",
+        "of",
+    }
+)
 
 
 def expand(query: str) -> list[QueryExpansion]:
@@ -149,17 +210,22 @@ def expand(query: str) -> list[QueryExpansion]:
 
     A purpose matches as whole words in order, ignoring letter case, accents and punctuation
     (`Address-Proof.` is `address proof`). The query words outside the purposes stay required as
-    the context of every expansion (`John address proof` → `utility bill` with `John`). An
-    evidence phrase equal to a matched purpose is left out: the query already matches it.
+    the context of every expansion (`John address proof` → `utility bill` with `John`), except
+    FILLER_WORDS (`ID docs` requires nothing). An evidence phrase equal to a matched purpose is
+    left out: the query already matches it. Words that already name evidence never start a
+    purpose (`id card`, `lease agreement` stay precise).
     """
     words = list(_WORD.finditer(query))
     folded = [fold(word[0]) for word in words]
     matched: list[Concept] = []
     used_triggers: set[str] = set()
     covered: set[int] = set()  # indexes into `words` that belong to a matched purpose
+    evidence = _positions(_EVIDENCE_ONLY, folded)
     for concept in CONCEPTS:
         for trigger in concept.triggers:
             for start in _occurrences(trigger.split(), folded):
+                if evidence & set(range(start, start + len(trigger.split()))):
+                    continue
                 covered.update(range(start, start + len(trigger.split())))
                 used_triggers.add(trigger)
                 if concept not in matched:
@@ -178,10 +244,25 @@ def _occurrences(trigger: list[str], words: list[str]) -> list[int]:
     return [i for i in range(len(words) - width + 1) if words[i : i + width] == trigger]
 
 
+def _positions(phrases: tuple[list[str], ...], words: list[str]) -> set[int]:
+    """Indexes into `words` covered by any occurrence of any of `phrases`."""
+    return {
+        i
+        for phrase in phrases
+        for start in _occurrences(phrase, words)
+        for i in range(start, start + len(phrase))
+    }
+
+
 def _context(query: str, purpose_words: list[re.Match[str]]) -> str:
     """The query with the purpose words blanked out; what is left without a letter or digit
-    (`-` of `address-proof`) is dropped, the rest kept as typed (`john.doe@x.com`)."""
+    (`-` of `address-proof`) or only FILLER_WORDS (`docs.`) is dropped, the rest kept as typed
+    (`john.doe@x.com`)."""
     text = list(query)
     for word in purpose_words:
         text[word.start() : word.end()] = " " * (word.end() - word.start())
-    return " ".join(token for token in "".join(text).split() if _WORD.search(token))
+    return " ".join(token for token in "".join(text).split() if not _is_filler(token))
+
+
+def _is_filler(token: str) -> bool:
+    return all(fold(word) in FILLER_WORDS for word in _WORD.findall(token))

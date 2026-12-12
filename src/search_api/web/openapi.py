@@ -140,7 +140,7 @@ def paged_response(
     }
     if ranked:
         headers["X-Search-Window"] = {
-            "description": "Maximum ranked hits for mixed and document queries.",
+            "description": "Most ranked hits any search pages through.",
             "schema": {"type": "integer"},
         }
     response[200]["headers"] = headers

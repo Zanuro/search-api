@@ -58,7 +58,7 @@ Live demo: https://nevis-search-api.vercel.app (playground at `/`, Swagger at `/
    unrelated queries return nothing (D-036, ADR 0001).
 5. **Why a concept map.** An embedding spike showed that no small local model reliably links
    "address proof" to "utility bill" (`docs/spikes/2026-12-11-embedding-models.md`). That link
-   is compliance knowledge, so it lives in a reviewed, versioned map of six concepts
+   is compliance knowledge, so it lives in a reviewed, versioned map of ten concepts
    (`src/search_api/search/concept_map.py`). Matches are explained in `matched_terms`.
 6. **Summaries.** Optional Groq summary at upload with a 5-second deadline; any failure falls
    back to a local extractive summary, so uploads never fail because of the LLM (ADR 0002,
@@ -380,8 +380,7 @@ Entry: `web/search.py` → `SearchService.search` (`search/service.py`).
 |---|---|---|
 | 1. Parse | NFKC, control chars → spaces, trim, collapse whitespace; 1–200 chars else `422` on `q`. `type` ∈ {client, document}; `limit` 1–100, default 20 | `search/normalizer.py`, `domain/search.py` |
 | 2. Guard | No letter or digit (`@@@`, `%`) → `[]` without touching the DB | `is_searchable` |
-| 3a. Client-only path | `type=client`: keyset-paged client query, no embedding call | `service.py` |
-| 3b. Hybrid path | Otherwise build a ranked **window** of up to 200 hits | `SEARCH_WINDOW = 200` |
+| 3. Window | Every search builds a ranked **window** of up to 200 hits; `type=client` skips the document channels and the embedding call | `SEARCH_WINDOW = 200` |
 | 4. Client tiers | One SQL query measures signals; `to_candidate` picks the tier | `search/postgres.py`, `search/matching.py` |
 | 5. Concept expansion | Find purpose phrases; produce evidence phrases + context | `search/concept_map.py` |
 | 6. Document lexical | FTS on title (A), tags (B), content (C) + OR-ed evidence phrases | `search/postgres_documents.py` |
@@ -415,14 +414,15 @@ with `search_fold` = `lower(unaccent(x))` so `maria garcia` finds María García
 - Lexical evidence supplies the highlight when available; a semantic-only hit shows an unmarked
   excerpt and has `matched_terms: []`.
 
-#### Paging (ADR 0009, D-050)
+#### Paging (ADR 0009, D-050, D-062)
 
-- **Client-only search and document inventories** use **keyset** cursors on
-  `(tier priority, similarity, created_at, id)`. Stable under inserts, can walk every match.
-- **Mixed or document search** recomputes a fixed window on each request (≤ 120 candidates per
-  channel, ≤ 200 hits). The cursor is an offset plus a SHA-256 digest of the query, filter and
-  the **ordered list of ids** in the window. If the window changed (new data), the cursor is
-  rejected with `422` and the caller restarts. No server-side session storage.
+- **Every search** (`type=client`, `type=document` or mixed) recomputes a fixed window on each
+  request (≤ 200 client candidates, ≤ 120 per document channel, ≤ 200 hits). The cursor is an
+  offset plus a SHA-256 digest of the query, filter and the **ordered list of ids** in the
+  window. If the window changed (new data), the cursor is rejected with `422` and the caller
+  restarts. No server-side session storage.
+- **Document inventories** (`GET /clients/{client_id}/documents`) use a **keyset** cursor on
+  `(created_at, id)`. Stable under inserts, can walk every document.
 - Cursors are checksummed, not secret-signed: they detect mistakes, they do not grant access.
   Auth applies on every page (`domain/paging.py` docstring).
 
@@ -584,7 +584,7 @@ or the company already runs Elastic (D-024).
 | One Postgres for data and all search | ES/OpenSearch; SQLite | one container, transactions, managed equivalent on Neon | > ~1M chunks, p95 > 300 ms, BM25F needed | D-002, D-024 |
 | Hybrid: lexical + semantic, fused by RRF | vectors only; lexical only; weighted sum; cross-encoder | spike: vectors miss `address proof`; lexical misses paraphrases; RRF needs no score calibration | eval shows a channel hurting MRR | D-003, D-036 |
 | Local fastembed `bge-small-en-v1.5` (384-d, quantized, 67 MB) | hosted embeddings; bigger local models | offline, no keys, deterministic, fits Vercel; bigger models were not better in the spike | paraphrase recall stalls | D-004, D-041 |
-| Curated KYC concept map (6 concepts) | LLM query expansion at search time; embeddings only; generic synonyms | domain knowledge, deterministic, explainable in `matched_terms` | map too big to review → generate candidates offline with an LLM | D-005, D-035 |
+| Curated KYC concept map (10 concepts) | LLM query expansion at search time; embeddings only; generic synonyms | domain knowledge, deterministic, explainable in `matched_terms` | map too big to review → generate candidates offline with an LLM | D-005, D-035 |
 | Client tiers: exact > substring > trigram > description | embed client profiles; `ILIKE` only | identifiers need character matching; typos via trigram | many shared names truncate the pool | D-006, D-032 |
 | Cosine floor 0.67 + 0.4 ceiling without agreement | lower floor; always normalise to 1.0 | empty result for nonsense; documents not above exact client matches | held-out paraphrases fall below floor | D-036 |
 | Retrieval in SQL, ranking in pure Python | one big SQL ranking query | ranking unit-testable without a DB | candidate pools must be huge | D-014 |
@@ -597,7 +597,7 @@ or the company already runs Elastic (D-024).
 | RFC 9457 problem+json for all errors | FastAPI default `{detail}` | one stable error shape; docs generated from the same objects | house error format exists | D-012, D-030 |
 | Malformed id → 404, not 422 | 422 for bad UUID | either way no such resource exists | n/a | D-028, `docs/api.md` |
 | Static `X-API-Key`, off locally, required on Vercel | OAuth/JWT; Vercel password | works in curl and Swagger; fails closed in prod | per-advisor isolation needed | D-017, D-040, D-042 |
-| Keyset paging + fixed 200-hit window for hybrid | offset paging; server-side sessions | stable pages; fusion independent of page size; stateless | deeper relevance browsing needed | D-050, ADR 0009 |
+| Fixed 200-hit window for every search; keyset only for document lists | offset paging; server-side sessions; a second (keyset) cursor for client-only search | stable pages; fusion independent of page size; stateless; one search rule | deeper relevance browsing needed | D-050, D-062, ADR 0009 |
 | Vercel + Neon, model bundled | container host; download model at cold start | free, HTTPS; bundle fit and loaded in 0.34 s | bundle over limit or cold start > 10 s | D-016, D-041, ADR 0005 |
 | Permanent delete by id with FK cascade | soft delete | soft delete would need filtering in every channel | real customer data, retention rules | D-052 |
 | Access logs disabled | custom redacting formatter | `q` can contain names and emails | per-route metrics needed | D-043 |
@@ -898,11 +898,11 @@ other records or change the schema. Tests cover injection, truncation and log pr
 fabricate income (`docs/evals/2026-12-12-holdout.md`).
 
 **11. How does pagination work, and why two schemes?**
-Client-only search and document lists use keyset cursors, stable under inserts. Hybrid search
-cannot page a fused list by slicing, because fusion scores depend on the whole list, so it
-recomputes a fixed window (≤ 120 per channel, ≤ 200 hits) and binds the offset to a digest of the
-ordered ids; if the window changes, the cursor gets `422` and you restart (ADR 0009, D-050). No
-server sessions, works on serverless.
+One scheme per kind of list. A document list is a plain inventory, so it uses a keyset cursor,
+stable under inserts. Search cannot page a fused list by slicing, because fusion scores depend on
+the whole list, so every search, `type=client` included, recomputes a fixed window (≤ 200 hits)
+and binds the offset to a digest of the ordered ids; if the window changes, the cursor gets `422`
+and you restart (ADR 0009, D-050, D-062). No server sessions, works on serverless.
 
 **12. Consistency: is a new document searchable immediately? What if something fails halfway?**
 Yes. The document and its chunks commit in one transaction; FTS vectors are generated columns and
@@ -1015,10 +1015,10 @@ and safer than a soft delete that every search channel must filter (D-052).
 | Abuse protection | No rate limiting in the code; only pool limits (10 connections, 40 waiting, then 503) | `db/pool.py`, D-051 |
 | Cold starts | First semantic search after idle took 7.606 s | `docs/development-history.md` |
 | Keyword relevance | `ts_rank`, not BM25; no field-length normalisation | spike |
-| Concept map | 6 concepts, English, hand-curated; extra filler words like `address proof documents` become required context | D-035 revisit |
+| Concept map | 10 concepts, English, hand-curated; triggers match whole words, so plurals (`identity documents`) miss; narrowing words a document lacks (`employee stock options`) leave it out | D-035, D-072 revisit |
 | Semantic floor | 0.67 tuned to this model and corpus | D-036 |
 | Long documents | can fill several of the 120 nearest-passage slots | ADR 0001, ADR 0009 |
-| Hybrid paging | at most 200 hits; any write that changes the window invalidates cursors (422) | ADR 0009 |
+| Search paging | at most 200 hits for any `type`; any write that changes the window invalidates cursors (422) | ADR 0009, D-062 |
 | Latency path | client, keyword, embedding and vector queries run one after another; each hybrid page re-embeds the query | `search/service.py`, `docs/evals/2026-12-12-search-pages.md` |
 | Summaries | extractive takes lead sentences and can miss later corrections; Groq input capped at 12,000 chars; a superseded amount can appear first | `docs/evals/2026-12-12-judge.md`, ADR 0003 |
 | LLM tags | can change rankings (pension statement entered `address proof` with tags) | `docs/evals/2026-12-12-search-tags.md` |

@@ -6,7 +6,6 @@ Adapters: `in_memory` (tests, offline) and `postgres`.
 from collections.abc import Sequence
 from typing import Protocol
 
-from search_api.domain.paging import ClientPosition
 from search_api.domain.search import (
     ClientCandidate,
     DocumentCandidate,
@@ -26,9 +25,7 @@ EXPANSION_WEIGHT = 0.5
 
 
 class ClientCandidateRepository(Protocol):
-    async def find(
-        self, query: str, limit: int, after: ClientPosition | None = None
-    ) -> list[ClientCandidate]:
+    async def find(self, query: str, limit: int) -> list[ClientCandidate]:
         """Clients the query matches, each with its tier (`domain.search.MatchTier`), the
         fields that matched and its trigram similarity; strongest tier first, then closest typo,
         then newest; at most `limit`.
