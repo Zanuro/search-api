@@ -46,6 +46,7 @@ async def test_unexpected_error_is_a_generic_500_problem(broken_api):
     }
     assert "s3cret" not in response.text
     assert "Traceback" not in response.text
+    assert (await broken_api.get("/health")).status_code == 200
 
 
 async def test_unexpected_error_is_logged_with_its_type_and_route(broken_api, caplog):

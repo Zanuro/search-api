@@ -5,7 +5,7 @@ assignment). Find a client by a fragment of name, email or company (`NevisWealth
 `john.doe@neviswealth.com`) and documents by what they are for (`address proof` → a utility bill).
 
 **[Open the deployed API](https://zanuro-search-api.vercel.app/docs)** and click **Authorize** with the privately supplied key. Try the [search examples](#examples).
-The [latest regression](docs/development-history.md#task-024) passed all 18 golden queries.
+Follow the [demo paths](docs/demo.md) for happy paths, failures and edge cases. All 18 golden queries passed on Vercel.
 Both examples from the brief ranked first.
 
 ## Deploy and reviewer access
@@ -281,6 +281,8 @@ make eval-holdout   # 96 Groq calls on fictional inputs, consumes quota
 make eval-scorers   # check six extractive summaries locally, no judge or database
 make eval-judge     # opt in to Opus judging of fictional search and summary cases
 make docker-test    # check + unit tests in a clean container
+make test-e2e-local # disposable Docker stack including successful creates and pages
+make test-e2e       # verified reviewer alias, seeded reads and expected rejections
 make test-live      # read-only checks with SEARCH_API_LIVE_URL and SEARCH_API_LIVE_KEY
 ```
 
@@ -357,6 +359,7 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 | TASK-026 | [Audited search and generation scores](docs/evals/2026-12-12-scorers.md) with real rankings and corrupted controls. | Run `make eval` and `make eval-scorers`. |
 | TASK-027 | [Held-out summary benchmark](docs/evals/2026-12-12-holdout.md) with repeated trials and fixed scorers. | Run `make eval-holdout > report.json` with a Groq key. |
 | TASK-028 | [Pagination and load test](docs/evals/2026-12-12-search-pages.md#scale-check). | Follow the [cursor example](docs/api.md#pagination). |
+| TASK-029 | [Hosted walkthrough](docs/demo.md), input limits and error recovery. | Run `make test-e2e` and `make test-e2e-local`. |
 
 ## Key design decisions
 
@@ -394,3 +397,4 @@ Full reasoning and revisit triggers in [`docs/decision-log.md`](docs/decision-lo
 | Separate no-match, fact and tag checks from model grades (D-048) | A high average can hide false positives, omitted amounts and incorrect tags. |
 | Freeze expectations before comparing variants (D-049) | Keeps the test separate from the examples that prompted the revision. |
 | Keyset pagination and fixed ranking windows (D-050) | Bound responses while keeping page boundaries stable. |
+| Separate hosted rejections from disposable writes (D-051) | The reviewer demo has no delete operation. |

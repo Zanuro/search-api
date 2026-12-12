@@ -354,3 +354,9 @@ cover 3,000 matching clients and 1,000 tied documents. API 0.2 requires inventor
 consumers to follow X-Next-Cursor. Seed and reindex handle bounded batches.
 Passed 661 unit tests locally and in Docker, 130 database tests, four keyed
 integrations, 18 golden queries and eight read-only checks on the existing deployment.
+
+TASK-029 — Hosted assignment walkthrough and error recovery (2026-12-12)
+- [Demo paths](demo.md) cover 40 cases on Vercel 0.1.0 and 42 on isolated Docker
+0.2.0. Local SQL confirmed the new record and index. Health and client search
+returned 503 during the local outage and 200 after reconnecting. Passed 686 unit
+tests locally and in Docker, 130 database tests and four keyed integrations.

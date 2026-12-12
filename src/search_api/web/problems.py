@@ -41,6 +41,14 @@ class Problem(BaseModel):
 
 
 # The fixed bodies the handlers send; /openapi.json shows these same objects (web/openapi.py).
+BAD_BODY = Problem(
+    title=HTTPStatus.BAD_REQUEST.phrase, status=400, detail="There was an error parsing the body"
+)
+BODY_TOO_LARGE = Problem(
+    title=HTTPStatus.REQUEST_ENTITY_TOO_LARGE.phrase,
+    status=413,
+    detail="The JSON body exceeds 1 MiB.",
+)
 INVALID_REQUEST = Problem(
     title="Invalid request", status=422, detail="The request has invalid or missing fields."
 )

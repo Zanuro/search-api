@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down seed reindex serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration test-live deploy eval eval-scorers eval-holdout eval-judge docker-test next-task run-tasks
+.PHONY: help setup up down seed reindex serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration test-live test-e2e test-e2e-local deploy eval eval-scorers eval-holdout eval-judge docker-test next-task run-tasks
 
 PY_PATHS := src api tests
 TEST_DB_PORT ?= 55433
@@ -98,6 +98,12 @@ eval-judge: ## Opt in to Opus judging of fictional cases (EVAL_GROQ=1 for Groq s
 
 deploy: ## Release a clean HEAD to Vercel, migrate and seed Neon, run live tests
 	@bash scripts/deploy.sh
+
+test-e2e-local: ## Walk the assignment including creates on a temporary Docker stack
+	bash scripts/demo-local.sh
+
+test-e2e: ## Verify the assignment and rejection paths on the reviewer deployment
+	env -u DEMO_LOCAL_PORT -u DEMO_LOCAL_KEY uv run --locked pytest tests/e2e -q -m live --tb=short --log-disable=httpx
 
 test-live: ## Smoke-test the configured production URL with SEARCH_API_LIVE_KEY
 	uv run --locked pytest tests/live -q -m live --tb=short --log-disable=httpx

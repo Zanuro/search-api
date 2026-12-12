@@ -8,6 +8,8 @@ from email_validator import EmailNotValidError, validate_email
 from pydantic import AfterValidator, BaseModel, Field, HttpUrl, StringConstraints, TypeAdapter
 from pydantic_core import PydanticCustomError
 
+from search_api.domain.text import storable
+
 NAME_MAX_CHARS = 100
 EMAIL_MAX_CHARS = 254
 DESCRIPTION_MAX_CHARS = 2_000
@@ -38,7 +40,9 @@ def _check_http_url(value: str) -> str:
 
 
 Name = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=NAME_MAX_CHARS)
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=NAME_MAX_CHARS),
+    AfterValidator(storable),
 ]
 Email = Annotated[
     str,
@@ -48,6 +52,7 @@ Email = Annotated[
 SocialLink = Annotated[
     str,
     StringConstraints(strip_whitespace=True, max_length=SOCIAL_LINK_MAX_CHARS),
+    AfterValidator(storable),
     AfterValidator(_check_http_url),
 ]
 
@@ -58,7 +63,9 @@ class ClientCreate(BaseModel):
     first_name: Name
     last_name: Name
     email: Email
-    description: Annotated[str | None, Field(max_length=DESCRIPTION_MAX_CHARS)] = None
+    description: (
+        Annotated[str, Field(max_length=DESCRIPTION_MAX_CHARS), AfterValidator(storable)] | None
+    ) = None
     social_links: Annotated[list[SocialLink], Field(max_length=SOCIAL_LINKS_MAX)] = Field(
         default_factory=list
     )

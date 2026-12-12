@@ -754,3 +754,17 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   Arrays remain compatible. The new list default requires a version bump.
 - Revisit window depth and CPU costs using traffic data. [Load measurements](evals/2026-12-12-search-pages.md#scale-check)
   cover local synthetic traffic only.
+
+### D-051 Separate hosted checks from disposable writes and bound input work
+
+- Accepted 2026-12-12 for TASK-029. [Walkthrough](demo.md).
+- Exercise the shared alias with seeded reads and expected rejections. Keep
+  successful inserts on an isolated loopback stack because there is no delete
+  operation. Revisit hosted writes with a disposable hosted database.
+- Check authentication before reading POST bodies. Count actual bytes, including
+  chunked uploads, up to 1 MiB. This accommodates the 100,000 character document
+  limit even with common JSON escapes. Exceptionally verbose encodings may need
+  compact UTF-8. Reject NUL before model or database calls.
+- Each process has ten database connections and at most 40 waiting borrowers.
+  A full queue or timeout returns 503. Unlimited waiting can exhaust memory.
+  Tune per-instance limits against observed concurrency and database capacity.

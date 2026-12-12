@@ -7,6 +7,7 @@ from uuid import UUID
 from pydantic import AfterValidator, BaseModel, StringConstraints
 from pydantic_core import PydanticCustomError
 
+from search_api.domain.text import storable
 from search_api.summaries import SummarySource, SummaryText, Tags
 
 TITLE_MAX_CHARS = 300
@@ -21,10 +22,15 @@ def _check_not_blank(value: str) -> str:
 
 
 Title = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=TITLE_MAX_CHARS)
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=TITLE_MAX_CHARS),
+    AfterValidator(storable),
 ]
 Content = Annotated[
-    str, StringConstraints(max_length=CONTENT_MAX_CHARS), AfterValidator(_check_not_blank)
+    str,
+    StringConstraints(max_length=CONTENT_MAX_CHARS),
+    AfterValidator(storable),
+    AfterValidator(_check_not_blank),
 ]
 
 

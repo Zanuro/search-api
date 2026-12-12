@@ -1,0 +1,98 @@
+# Assignment demo paths
+
+Start at [Swagger on Vercel](https://zanuro-search-api.vercel.app/docs).
+Authorize with the private reviewer key. Only enter fictional data. Anyone
+with a key can search the whole workspace. Use the local walkthrough for
+successful writes because the API has no delete operation.
+
+| Run | Command | Scope |
+|---|---|---|
+| Smoke | `make test-live` | Eight GET checks on the configured deployment |
+| Hosted walkthrough | `make test-e2e` | 40 checks on the exact reviewer alias, including rejected POSTs |
+| Full local walkthrough | `make test-e2e-local` | The same 40 plus create, read, search, pagination and recovery on disposable Docker services |
+
+Run `make setup` first. The first two commands use [private live settings](deployment.md#try-the-reviewer-api).
+The local command uses Docker Compose with support for `!override`, generates
+its own key, disables Groq, publishes a random loopback port and removes its
+own project and volume. The first build fetches the local model.
+
+## 1. Find a client
+
+In **GET /search** enter the query and leave other parameters empty unless
+specified. Read the first hit, its type and matched fields.
+
+| Query | What to look for |
+|---|---|
+| `NevisWealth` | John Doe first, matched by email domain |
+| `maria garcia` | María García, including the accented surname |
+| `vineyard` with `type=client` | Sofia Rossi from her description |
+| `Jon Doe` | John Doe among the first three despite the typo |
+| `Rossi` | Both client and document hits. Add `limit=1` to see just the first. |
+
+## 2. Find evidence and verify a summary
+
+1. Search for `address proof`. Open the March 2024 electricity bill in
+   the top three. Its content preview says “utility bill”.
+2. Copy the document ID into **GET /documents/{document_id}**. Compare the
+   summary, client ID and original content. The creation timestamp has a timezone.
+3. Read the owner with **GET /clients/{client_id}** and the inventory with
+   **GET /clients/{client_id}/documents**. The bill belongs to John Doe.
+4. Search `employee shares vesting`. Find the RSU grant with empty
+   `matched_terms`. The semantic hit's summary matches the stored document.
+5. Search `quantum chromodynamics` or `@@@`. Expect a 200 empty array on
+   the seeded workspace. Newly added records could change the first result.
+
+The automated suite also runs every [golden query](../evals/datasets/search_golden.json)
+including KYC evidence, paraphrases and combined terms. It identifies seed clients
+by email and documents by fixture title. Additional results still occupy ranks.
+The bill path separately verifies IDs, content, summary and ownership.
+
+## 3. Recover from errors
+
+Use **GET /health** after a rejection. Expect a 200 response with both
+`status` and `database` set to `ok`. Run the original client search again.
+Swagger can prevent submission of invalid inputs. Use the automated walkthrough
+for malformed requests.
+
+| Action | Expected outcome |
+|---|---|
+| Remove authorization or use an incorrect key | 401 and an API key challenge |
+| Supply an unknown client UUID or a malformed document ID | 404 |
+| POST to the search route | 405 |
+| Verify the seeded John Doe record, then submit that same email again | 409 |
+| Omit q, use whitespace or 201 characters, a bad type, limit 0 or 101 | 422 with field errors |
+| Submit malformed JSON, missing names, an invalid email or blank content | 422 |
+| Use a 200-character query and limit 100 | Valid request |
+
+The hosted suite sends a duplicate only after reading the exact seeded owner.
+It never requests a successful create. Every error is checked as a structured
+problem. Only the local stack exercises outages and oversized bodies.
+
+## 4. Create and page on API 0.2
+
+For manual testing start a local stack with `make up && make seed`. Open
+[local Swagger](http://127.0.0.1:8000/docs). The automated local command uses a
+fresh database each time. Manual examples leave records in your local database.
+
+1. POST `{"first_name":"Ash","last_name":"Demo","email":"ash@example.org"}`
+   to `/clients`. Expect 201 and a Location header. GET that path. An omitted
+   description currently returns null. A non-HTTP(S) social link fails validation.
+2. POST `{"title":"Orchid receipt","content":"Orchid paid EUR 89 on 4 May 2027."}`
+   under the new client. Expect 201. Follow Location and search `Orchid`.
+   Confirm the same document ID and summary. A case-only duplicate email returns 409.
+3. List John Doe's documents with `limit=1`. Copy the response header
+   `X-Next-Cursor` into `cursor` on the next request. Repeat with `q=Rossi`
+   on search. A malformed cursor returns 422. [Limits](api.md#pagination)
+4. A NUL character in text returns 422. A body over 1 MiB returns 413.
+   The automated test confirms the rejected uploads left no documents.
+5. To see the database outage locally, stop the database in a disposable
+   stack, check for 503 on health and search, restart it and verify both return
+   200. Keep recovery drills away from the hosted workspace.
+
+## Verification on 12 December 2026
+
+The 40 hosted checks passed three times on version 0.1.0. The Docker walkthrough
+passed all 42 on 0.2.0 and SQL verified the created receipt, owner, summary
+and embedding row. Separately, stopping the isolated database returned two
+503 problems. Restarting only the database restored health and client search.
+These runs did not promote a release or add records to the hosted workspace.

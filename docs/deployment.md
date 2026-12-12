@@ -2,6 +2,10 @@
 
 ## Try the reviewer API
 
+See [demo paths](demo.md) for the full assignment walkthrough. The optional
+`make test-e2e` command sends rejected POST requests as well as GETs. The
+release smoke command remains read-only.
+
 Open [Swagger UI](https://zanuro-search-api.vercel.app/docs), click **Authorize**
 and paste the key supplied privately. Open **GET /search**, choose **Try it out**,
 set `q` to `NevisWealth` or `address proof` and click **Execute**. Each key allows
