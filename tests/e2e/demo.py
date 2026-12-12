@@ -147,7 +147,7 @@ def create_journey(api: httpx.Client, key: SecretStr):
     if (
         r.headers.get("location") != path
         or client.email != "ash@example.org"
-        or client.description is not None
+        or client.description != ""
     ):
         pytest.fail("created client mismatch", pytrace=False)
     if (

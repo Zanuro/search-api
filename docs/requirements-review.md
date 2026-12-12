@@ -55,6 +55,7 @@ POST returned `"description": null` locally. The deployed schema allows this and
 need an adapter. Social links also have tighter validation than the sketch's string array.
 The [implemented contract](api.md) requires HTTP(S) URLs. Keep both differences visible
 when reviewing compatibility. Changing the published response requires a versioning decision.
+Both differences were resolved in API 0.4 ([D-068](decision-log.md)).
 
 Path parameters are named after the resource they identify (`/clients/{client_id}/documents`)
 where the sketch uses `{id}`. URLs and payloads are unchanged; only the OpenAPI parameter name

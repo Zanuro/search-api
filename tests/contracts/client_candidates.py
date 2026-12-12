@@ -106,7 +106,7 @@ class ClientCandidateRepositoryContract:
     async def test_a_client_without_description_still_matches_by_name(
         self, clients: ClientRepository, candidates: ClientCandidateRepository
     ):
-        await clients.add(make_client(first_name="Jane", description=None))
+        await clients.add(make_client(first_name="Jane", description=""))
 
         assert await self.find(candidates, "jane") == {"john.doe@neviswealth.com": {"first_name"}}
 

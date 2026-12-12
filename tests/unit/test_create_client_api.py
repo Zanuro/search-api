@@ -31,9 +31,16 @@ async def test_create_client_returns_201_with_location_and_the_stored_client(api
     assert body["first_name"] == "John"
     assert body["last_name"] == "Doe"
     assert body["email"] == "john.doe@neviswealth.com"
-    assert body["description"] is None
+    assert body["description"] == ""
     assert body["social_links"] == []
     assert body["created_at"].endswith(("Z", "+00:00"))
+
+
+async def test_null_description_is_an_empty_string(api):
+    # The brief types Client.description as a string: "no description" is "", never null.
+    body = (await api.post("/clients", json={**JOHN, "description": None})).json()
+
+    assert body["description"] == ""
 
 
 async def test_optional_description_and_social_links_are_returned(api):

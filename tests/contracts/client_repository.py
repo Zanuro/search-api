@@ -36,7 +36,7 @@ class ClientRepositoryContract:
         assert await repository.get(client.id) == client
 
     async def test_optional_fields_round_trip_empty(self, repository: ClientRepository):
-        client = make_client(description=None, social_links=[])
+        client = make_client(description="", social_links=[])
 
         await repository.add(client)
 

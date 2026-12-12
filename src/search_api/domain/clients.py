@@ -5,7 +5,7 @@ from typing import Annotated
 from uuid import UUID
 
 from email_validator import EmailNotValidError, validate_email
-from pydantic import AfterValidator, BaseModel, Field, HttpUrl, StringConstraints, TypeAdapter
+from pydantic import AfterValidator, BaseModel, BeforeValidator, Field, StringConstraints
 from pydantic_core import PydanticCustomError
 
 from search_api.domain.text import storable
@@ -15,8 +15,6 @@ EMAIL_MAX_CHARS = 254
 DESCRIPTION_MAX_CHARS = 2_000
 SOCIAL_LINKS_MAX = 10
 SOCIAL_LINK_MAX_CHARS = 2_048
-
-_HTTP_URL = TypeAdapter(HttpUrl)
 
 
 def _check_email(value: str) -> str:
@@ -30,13 +28,12 @@ def _check_email(value: str) -> str:
     return value
 
 
-def _check_http_url(value: str) -> str:
-    """An http(s) URL; returned as submitted (HttpUrl would rewrite it, e.g. add a `/`)."""
-    try:
-        _HTTP_URL.validate_python(value)
-    except ValueError as exc:
-        raise PydanticCustomError("http_url", "Must be an http(s) URL") from exc
-    return value
+def _none_as_empty_text(value: object) -> object:
+    return "" if value is None else value
+
+
+def _none_as_empty_list(value: object) -> object:
+    return [] if value is None else value
 
 
 Name = Annotated[
@@ -48,12 +45,26 @@ Email = Annotated[
     str,
     StringConstraints(strip_whitespace=True, max_length=EMAIL_MAX_CHARS),
     AfterValidator(_check_email),
+    Field(json_schema_extra={"format": "email"}),
 ]
+_DescriptionText = Annotated[str, Field(max_length=DESCRIPTION_MAX_CHARS), AfterValidator(storable)]
+# D-068: the brief types `description` as a string. Omitted, `null` (and NULL rows stored before
+# D-068) all read as "".
+Description = Annotated[
+    _DescriptionText,
+    BeforeValidator(_none_as_empty_text, json_schema_input_type=_DescriptionText | None),
+]
+# Any non-blank text: the brief types links as plain strings (`@jd`, `linkedin.com/in/jd`).
 SocialLink = Annotated[
     str,
-    StringConstraints(strip_whitespace=True, max_length=SOCIAL_LINK_MAX_CHARS),
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=SOCIAL_LINK_MAX_CHARS),
     AfterValidator(storable),
-    AfterValidator(_check_http_url),
+]
+_SocialLinkList = Annotated[list[SocialLink], Field(max_length=SOCIAL_LINKS_MAX)]
+# `null` is accepted as "no links" and stored and returned as `[]`.
+SocialLinks = Annotated[
+    _SocialLinkList,
+    BeforeValidator(_none_as_empty_list, json_schema_input_type=_SocialLinkList | None),
 ]
 
 
@@ -63,12 +74,8 @@ class ClientCreate(BaseModel):
     first_name: Name
     last_name: Name
     email: Email
-    description: (
-        Annotated[str, Field(max_length=DESCRIPTION_MAX_CHARS), AfterValidator(storable)] | None
-    ) = None
-    social_links: Annotated[list[SocialLink], Field(max_length=SOCIAL_LINKS_MAX)] = Field(
-        default_factory=list
-    )
+    description: Description = ""
+    social_links: SocialLinks = Field(default_factory=list)
 
 
 class Client(ClientCreate):

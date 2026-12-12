@@ -1044,3 +1044,36 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   identifies nobody; narrow it), or writes are frequent enough that window cursors keep
   expiring between pages. Then add alternative (1) back for `type=client` only, or store
   search sessions (ADR 0009 revisit).
+
+### D-068 Client fields take the brief's shapes: any non-blank social link, `description` defaults to `""`
+
+- Date: 2026-12-12 · Status: accepted · Source: audit N3/N4 (TASK-043, PRD 006;
+  [requirements review](requirements-review.md#compatibility)) · Refines: the client field rules
+  of PRD 001 (TASK-002 note in [design-notes](design-notes.md))
+- Decision: (1) a social link is any non-blank string, trimmed, ≤ 2,048 chars, ≤ 10 per client,
+  without NUL. `linkedin.com/in/jd`, `@jd` and `https://x.com/jd` are all stored and returned as
+  sent after trimming. `null` or an omitted list becomes `[]`. (2) `email` carries
+  `format: email` in the OpenAPI schema; the check itself is still D-027. (3) `description`
+  defaults to `""`, not `null`. Omitted and `null` input are stored as `""`, and every response
+  (create, read, search) returns a string. Rows stored before this change with a NULL description
+  read as `""` too, because the same domain type normalises database rows. No migration. The
+  request schema still documents `null` as accepted for both fields. The response schema types
+  `description` as `string` and `social_links` as `array`. API version 0.3.0 → 0.4.0, since a
+  0.3 consumer could test for `null`.
+- Why: the brief types `social_links` as an optional array of strings and `Client.description` as
+  `string` ([sketch](assignment/openapi-original.yaml)). The http(s) rule rejected handles and
+  bare hosts that advisors paste, and a client generated from the sketch can fail on `null`
+  (Kotlin and TypeScript non-null strings). We never treated `null` and `""` differently: both
+  meant "no description", and the API already accepted `""`. One spelling removes that ambiguity.
+  Nothing in the code reads links as URLs. The playground does not render them, and search does
+  not index them. So no consumer depends on the http(s) rule.
+- Alternatives: (1) keep `description: null` and document the difference. No contract change,
+  but the reviewed incompatibility stays, and `null` and `""` remain two ways to say the same
+  thing. (2) Backfill NULL to `''` with a migration and add `NOT NULL DEFAULT ''`. Cleaner
+  storage, but it needs a migration on the hosted database for a value the model already
+  normalises. (3) Keep URLs but accept scheme-less ones (`linkedin.com/...`). That still rejects
+  `@jd` and needs a URL guesser. (4) Normalise links (add `https://`, lower-case hosts). That
+  rewrites user input, and D-027 already chose to keep what was submitted.
+- Revisit if: something starts rendering links as anchors (then validate or sanitise the scheme
+  on output, e.g. allow only `http(s)` hrefs), an update endpoint needs to tell "clear" from
+  "unchanged" (`null` vs omitted), or the hosted data should be backfilled (alternative 2).

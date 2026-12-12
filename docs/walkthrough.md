@@ -125,8 +125,8 @@ From `docs/SCOPE.md`:
 Say these before someone finds them (`docs/requirements-review.md`):
 
 - Path parameter is named `client_id`, not `id`. URLs and payloads are identical (D-057).
-- `description` is returned as `null` when omitted. A strict generated client may expect a string.
-- `social_links` must be http(s) URLs, stricter than the sketch's plain string array.
+- `description` and `social_links` follow the sketch since API 0.4: an omitted description is
+  `""`, and a social link is any non-blank string (D-068).
 - Search hits extend the response model (`type`, `score`, `matched_fields`, `matched_terms`,
   `highlight`). The brief explicitly allows extending models.
 
@@ -1024,7 +1024,7 @@ and safer than a soft delete that every search channel must filter (D-052).
 | LLM tags | can change rankings (pension statement entered `address proof` with tags) | `docs/evals/2026-12-12-search-tags.md` |
 | Ingest | synchronous; upload latency includes up to 5 s of Groq plus embedding; no bulk endpoint | D-008, D-053 |
 | Short client queries | inference from how `pg_trgm` works, not measured here: one- or two-character terms cannot use trigram indexes | `search/postgres.py` |
-| Contract | `description: null`, stricter `social_links`, `client_id` path name vs sketch | `docs/requirements-review.md`, D-057 |
+| Contract | `client_id` path name vs sketch (client field shapes match since D-068) | `docs/requirements-review.md`, D-057, D-068 |
 | Scope | no update endpoints, no file upload or OCR, English only | `docs/SCOPE.md` |
 | Docs nit | `docs/demo.md` error table says "432 with field errors"; it should be 422 | `docs/demo.md` |
 
