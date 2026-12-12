@@ -6,7 +6,7 @@ reject a missing description returned as `null`. The partial seed issue found he
 
 Reviewed [the brief](assignment/README.md), its [original API sketch](assignment/openapi-original.yaml)
 and [R1–R13](SCOPE.md) against commit `03cfcbd`.
-The repo contains the paraphrased assignment and verbatim API sketch. TASK-028 subsequently checked the original PDF directly, including the final deliverables and evaluation criteria. The initial review used hosted reads. The [TASK-029 walkthrough](demo.md) added hosted rejection tests, including malformed and duplicate POSTs. Successful creates and outages ran on disposable local databases.
+The repo contains the paraphrased assignment and verbatim API sketch. TASK-028 subsequently checked the original PDF directly, including the final deliverables and evaluation criteria. The initial review used hosted reads. The [TASK-029 walkthrough](demo.md) added hosted rejection tests, including malformed and duplicate POSTs. The initial create and outage exercises ran on disposable local databases. A [separate hosted verification](demo.md#verification-on-12-december-2026) later checked creation, retrieval and deletion on API 0.3 and confirmed the shared data was restored.
 
 ## PDF recheck in TASK-028
 
@@ -37,7 +37,7 @@ repository access to a reviewer remains an owner action.
 | R7 | Met | Swagger and the keyed search scheme loaded. The two POST operations and search matched the [API reference](api.md). |
 | R8 | Met | A clean keyless clone ran Compose and seeded 8 clients and 18 documents. A repeat added zero. [Interrupted imports now recover](development-history.md#task-024). [Offline build evidence](development-history.md#task-020) |
 | R9 | Met | Formatting, lint and types passed. The original 483 unit tests grew to 545 locally and in Docker. The [regression](development-history.md#task-024) also passed 127 database and four integration tests. |
-| R10 | Met | All nine [README excerpts](../README.md#examples) matched local and hosted responses, including result order, empty results and validation errors. |
+| R10 | Met | All nine [search excerpts](examples.md) matched local and hosted responses, including result order, empty results and validation errors. |
 | R11 | Optional, met | Stored and returned summaries agreed for a semantic hit. The demo uses extractive summaries. Both Groq checks skipped in the keyless run and passed in a [separate keyed run](development-history.md#task-024). |
 | R12 | Bonus, met | Vercel reported the [reviewer API](https://nevis-search-api.vercel.app/docs) ready. The original five checks passed, as did all eight [current live checks](../tests/live/test_smoke.py) in TASK-024. |
 | R13 | Met | The [decision log](decision-log.md) and [ADRs](adr/README.md) cover search, storage, hosting, authentication and alternatives. |

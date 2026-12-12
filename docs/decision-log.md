@@ -803,3 +803,16 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   the exact-origin check instead of an account-specific address. Keep the
   existing deployment project and database. Verify the alias before sending
   credentials and update both the docs and the allowlist if it moves.
+
+### D-055 Record the playground on a disposable stack
+
+- Accepted 2026-12-12 for TASK-033. The README keeps setup, two runnable
+  searches with response excerpts and links to the recordings. Longer examples,
+  operational settings and test instructions live in the linked guides.
+- Record Chromium with real API calls, a temporary key, PostgreSQL and the
+  local embedding model. This covers writes and cleanup without exposing
+  hosted credentials or changing shared data. Mock responses would miss
+  indexing and persistence failures. Check the hosted release separately.
+- Store four captioned H.264 MP4 files alongside the code so reviewers can
+  watch without running the stack or signing in to another service. Revisit
+  release attachments if frequent recordings make clones expensive.

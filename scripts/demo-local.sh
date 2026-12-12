@@ -25,9 +25,11 @@ demo_stack --profile seed run --rm -T seed </dev/null | tail -1
 binding=$(demo_stack port api 8000)
 [[ "$binding" == 127.0.0.1:* ]]
 export DEMO_LOCAL_PORT="${binding##*:}" DEMO_LOCAL_KEY="$SEARCH_API_API_KEYS"
-if [[ ${1:-} == browser ]]; then
+if [[ ${1:-} == browser || ${1:-} == record ]]; then
     uv run --no-project --with playwright==1.66.0 python -m playwright install chromium --only-shell </dev/null
-    uv run --no-project --with playwright==1.66.0 python scripts/playground.py </dev/null
+    entry=scripts/playground.py
+    if [[ $1 == record ]]; then entry=scripts/record_demos.py; fi
+    uv run --no-project --with playwright==1.66.0 python "$entry" </dev/null
     exit 0
 fi
 uv run --locked pytest tests/e2e -q -m live --tb=short --log-disable=httpx

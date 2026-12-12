@@ -1,0 +1,310 @@
+"""Record and verify the actual UI on the disposable stack used by demo-local.sh."""
+
+import os
+import subprocess
+from collections.abc import Callable
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.parse import urlsplit
+
+from playwright.sync_api import Browser, Locator, Page, ViewportSize, expect, sync_playwright
+
+OUTPUT = Path("docs/demos")
+SIZE: ViewportSize = {"width": 1280, "height": 960}
+
+# A recording overlay adds captions and a pointer. No app state or responses are mocked.
+OVERLAY = """
+() => {
+  const bar = document.createElement('aside');
+  const label = document.createElement('span');
+  const action = document.createElement('span');
+  const cursor = document.createElement('div');
+  Object.assign(bar.style, {position:'fixed',bottom:'0',left:'0',right:'0',height:'76px',
+    background:'#142343',color:'#f9fbff',display:'flex',alignItems:'center',gap:'22px',
+    font:'500 20px -apple-system, sans-serif',padding:'0 52px',zIndex:'9999',pointerEvents:'none'});
+  Object.assign(label.style,{font:'bold 16px monospace', color:'#b6c6ff',letterSpacing:'1px'});
+  Object.assign(cursor.style,{position:'fixed',left:'-40px',width:'26px',height:'26px',
+    border:'2px solid #4054e9',background:'#677aff44',borderRadius:'50%',
+    transform:'translate(-50%, -50%)',pointerEvents:'none',zIndex:'10000'});
+  bar.append(label,action);
+  const position = () =>
+    (document.querySelector('dialog[open]') || document.body).append(bar,cursor);
+  position();
+  new MutationObserver(position).observe(document.querySelector('dialog'), {
+    attributes:true,attributeFilter:['open']
+  });
+  document.addEventListener('pointermove', e => {
+    cursor.style.left=e.clientX+'px';cursor.style.top=e.clientY+'px';
+  });
+  document.addEventListener('pointerdown', () => cursor.animate(
+    [{transform:'translate(-50%, -50%) scale(1.7)'},{transform:'translate(-50%, -50%)'}],350));
+  window.caption = ([title, description]) => {
+    label.textContent=title;action.textContent=description;
+  };
+}
+"""
+
+
+def note(page: Page, label: str, action: str, delay: int = 1300) -> None:
+    page.evaluate("pair => window.caption(pair)", [label, action])
+    page.wait_for_timeout(delay)  # Reading time. State transitions use Playwright assertions.
+
+
+def click(node: Locator) -> None:
+    expect(node).to_be_visible()
+    node.hover()
+    node.page.wait_for_timeout(330)
+    node.click()
+
+
+def enter(page: Page, label: str, text: str) -> None:
+    field = page.get_by_label(label, exact=True)
+    field.fill("")
+    field.press_sequentially(text, delay=50)
+
+
+def search(page: Page, q: str) -> None:
+    enter(page, "Search query", q)
+    click(page.locator("#search button"))
+
+
+def login(page: Page, *, invalid: bool = False) -> None:
+    note(page, "NEVIS SEARCH API", "Connect with a temporary reviewer key.")
+    click(page.locator("#access"))
+    field = page.get_by_label("API key", exact=True)
+    assert field.get_attribute("type") == "password"
+    if invalid:
+        field.fill("wrong-demo-key")
+        click(page.locator("#save"))
+        expect(page.get_by_role("alert")).to_contain_text("401")
+        note(
+            page,
+            "401 · UNAUTHORIZED",
+            "An invalid key is rejected. Enter the correct key to continue.",
+            2100,
+        )
+    field.fill(os.environ["DEMO_LOCAL_KEY"])
+    click(page.locator("#save"))
+    expect(page.locator("#access")).to_have_text("Disconnect")
+
+
+def find_evidence(page: Page) -> None:
+    login(page)
+    note(page, "GET /search", "Search for a client by company email domain.")
+    click(page.get_by_text("NevisWealth", exact=True))
+    hit = page.get_by_text("John Doe", exact=True)
+    expect(hit).to_be_visible()
+    note(page, "200 · CLIENT MATCH", "John Doe matches the domain in his email address.", 1800)
+    click(hit)
+    bill = page.get_by_text("Electricity bill March 2024", exact=True)
+    expect(bill).to_be_visible()
+    note(
+        page,
+        "GET /clients/{id}/documents",
+        "Open the client's inventory and select the electricity bill.",
+        1800,
+    )
+    click(bill)
+    expect(page.locator(".content")).to_contain_text("utility bill")
+    note(page, "GET /documents/{id}", "Compare the summary with the original document.", 2400)
+    click(page.locator("#inspect"))
+    expect(page.locator("pre")).to_contain_text("summary_source")
+    note(page, "200 · JSON", "Inspect the response, document ID and owner ID.", 2200)
+    page.keyboard.press("Escape")
+    search(page, "address proof")
+    expect(page.locator("#results")).to_contain_text("Electricity bill March 2024")
+    note(page, "GET /search", "Searching for address proof finds the same utility bill.", 2600)
+
+
+def generate(page: Page) -> None:
+    login(page)
+    note(page, "PREVIEW", "Shuffle creates new fictional details locally.")
+    identity = page.locator(".identity small")
+    first = identity.inner_text()
+    click(page.get_by_role("button", name="Shuffle"))
+    email = identity.inner_text()
+    assert email != first
+    note(page, "POST /clients", "Save one client and two documents to the test database.", 1700)
+    click(page.get_by_role("button", name="Create sample"))
+    expect(page.locator("#detail .row")).to_have_count(2)
+    expect(identity).to_have_text(email)
+    note(page, "201 · CREATED", "Both documents are indexed. Search for the new client.", 2100)
+    click(page.locator("#search button"))
+    expect(page.locator("#results")).to_contain_text(email)
+    note(page, "GET /search", "The new client appears immediately.", 1600)
+    click(page.locator("#detail .row").first)
+    expect(page.locator(".content")).to_be_visible()
+    note(
+        page, "GET /documents/{id}", "Read the generated document, then return to the client.", 1900
+    )
+    click(page.get_by_text("View client", exact=True))
+    click(page.locator("#detail .remove"))
+    note(
+        page, "DELETE /clients/{id}", "Confirm removal of this sample and its two documents.", 2000
+    )
+    click(page.locator("#save"))
+    expect(page.locator("#activity")).to_contain_text("204")
+    note(page, "204 · DELETED", "The client and their documents were removed.", 1600)
+    search(page, email)
+    expect(page.locator("#results")).to_contain_text("No matches")
+    note(page, "200 · EMPTY", "The deleted client no longer appears in search.", 2100)
+
+
+def boundaries(page: Page) -> None:
+    login(page)
+    note(page, "ACCENTS", "Try a name without the accents.")
+    click(page.get_by_text("maria garcia", exact=True))
+    expect(page.locator("#results")).to_contain_text("María García")
+    note(page, "200 · MATCH", "The result keeps the original spelling, María García.", 1800)
+    page.locator("#type").select_option("client")
+    search(page, "a")
+    next_page = page.get_by_text("Next", exact=True)
+    expect(next_page).to_be_visible()
+    note(page, "PAGINATION", "Filter to clients and follow the next cursor.", 2000)
+    click(next_page)
+    expect(page.locator("#results")).to_contain_text("Page 2")
+    note(page, "GET /search", "The next page continues the ranked list.", 1700)
+    click(page.get_by_text("Previous", exact=True))
+    expect(page.locator("#results")).to_contain_text("Page 1")
+    page.locator("#type").select_option("")
+    search(page, "quantum chromodynamics")
+    expect(page.locator("#results")).to_contain_text("No matches")
+    note(page, "200 · NO MATCHES", "An unrelated query returns an empty list.", 2000)
+    search(page, "employee shares vesting")
+    expect(page.locator("#results")).to_contain_text("RSU grant letter")
+    note(page, "SEMANTIC SEARCH", "A paraphrase finds the restricted stock unit grant.", 2500)
+
+
+def recovery(page: Page) -> None:
+    login(page, invalid=True)
+    search(page, "   ")
+    expect(page.locator("#notice")).to_contain_text("422")
+    note(
+        page,
+        "422 · INVALID QUERY",
+        "Whitespace alone is rejected. The API remains available.",
+        2200,
+    )
+    click(page.locator("#new"))
+    note(page, "POST /clients", "Try creating a client with an existing email address.")
+    enter(page, "First name", "Nora")
+    enter(page, "Last name", "Reed")
+    enter(page, "Email", "john.doe@neviswealth.com")
+    click(page.locator("#save"))
+    expect(page.get_by_role("alert")).to_contain_text("409")
+    note(page, "409 · DUPLICATE", "The email is already in use. Correct the field and retry.", 2400)
+    enter(page, "Email", "nora.reed@example.org")
+    click(page.locator("#save"))
+    add = page.get_by_text("Add document", exact=True)
+    expect(add).to_be_visible()
+    note(page, "201 · CREATED", "Nora's new client record is ready for a document.", 1700)
+    click(add)
+    enter(page, "Title", "Annual fee receipt")
+    enter(page, "Content", "Nora Reed paid EUR 90 on 4 May 2026.")
+    note(page, "POST /clients/{id}/documents", "Attach a receipt to this client.")
+    click(page.locator("#save"))
+    expect(page.locator(".content")).to_contain_text("EUR 90")
+    note(page, "201 · CREATED", "The receipt is stored and searchable.", 1800)
+    click(page.locator("#detail .remove"))
+    note(page, "DELETE /documents/{id}", "Delete the receipt without deleting its owner.", 1500)
+    click(page.locator("#save"))
+    expect(page.locator("#detail")).to_contain_text("No documents yet")
+    note(page, "204 · DELETED", "The client remains, with an empty inventory.", 2000)
+    click(page.locator("#detail .remove"))
+    click(page.locator("#save"))
+    expect(page.locator("#activity")).to_contain_text("204")
+    note(page, "CLEANUP", "The temporary client is removed too.", 1400)
+
+
+SCENES = {
+    "search": find_evidence,
+    "sample-data": generate,
+    "edge-cases": boundaries,
+    "error-recovery": recovery,
+}
+
+
+def record(browser: Browser, name: str, journey: Callable[[Page], None], folder: Path) -> None:
+    context = browser.new_context(viewport=SIZE, record_video_dir=folder, record_video_size=SIZE)
+    page = context.new_page()
+    errors = []
+    responses = []
+    page.on("pageerror", lambda e: errors.append(e.name))
+    page.on(
+        "response", lambda r: responses.append((r.request.method, urlsplit(r.url).path, r.status))
+    )
+    try:
+        page.goto(
+            f"http://127.0.0.1:{int(os.environ['DEMO_LOCAL_PORT'])}/", wait_until="networkidle"
+        )
+        expect(page.locator("#health")).to_have_text("API online")
+        page.evaluate(OVERLAY)
+        journey(page)
+        assert not errors and all(code < 500 for _, _, code in responses), errors
+        assert os.environ["DEMO_LOCAL_KEY"] not in page.content()
+        assert ("GET", "/search", 200) in responses
+        if name == "search":
+            assert any(
+                m == "GET" and p.endswith("/documents") and s == 200 for m, p, s in responses
+            )
+            assert any(
+                m == "GET" and p.startswith("/documents/") and s == 200 for m, p, s in responses
+            )
+        if name in {"sample-data", "error-recovery"}:
+            assert ("POST", "/clients", 201) in responses
+            uploads = [
+                p for m, p, s in responses if m == "POST" and p.endswith("/documents") and s == 201
+            ]
+            assert len(uploads) == (2 if name == "sample-data" else 1)
+            assert ("DELETE", uploads[0].removesuffix("/documents"), 204) in responses
+        if name == "error-recovery":
+            assert ("GET", "/search", 401) in responses
+            assert ("GET", "/search", 422) in responses
+            assert ("POST", "/clients", 409) in responses
+            assert any(
+                m == "DELETE" and p.startswith("/documents/") and s == 204 for m, p, s in responses
+            )
+    finally:
+        context.close()
+    video = page.video
+    assert video is not None
+    out = folder / f"{name}.mp4"
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-y",
+            "-i",
+            str(video.path()),
+            "-an",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "fast",
+            "-crf",
+            "17",
+            "-pix_fmt",
+            "yuv420p",
+            "-movflags",
+            "+faststart",
+            "-map_metadata",
+            "-1",
+            str(out),
+        ],
+        check=True,
+    )
+    print(
+        f"{name} passed. {len(responses)} responses, {out.stat().st_size // 1024} KiB.", flush=True
+    )
+
+
+if __name__ == "__main__":
+    OUTPUT.mkdir(exist_ok=True, parents=True)
+    with TemporaryDirectory(dir=OUTPUT) as temp, sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        for name, journey in SCENES.items():
+            record(browser, name, journey, Path(temp))
+        browser.close()
+        for name in SCENES:
+            (Path(temp) / f"{name}.mp4").replace(OUTPUT / f"{name}.mp4")

@@ -1,5 +1,18 @@
 # Assignment demo paths
 
+[Watch the four Playwright recordings](../README.md#demos) or follow the steps below.
+
+## Reproduce the videos
+
+Run `make record-demos` from the repository root with Docker Compose supporting
+`!override`, Make, uv and FFmpeg with libx264. The command installs Chromium,
+seeds a disposable local database and records the real UI and API using a
+temporary key. The recording script adds a pointer and captions. It checks the
+results before replacing the four MP4 files in [demos/](demos/). The temporary
+database is removed on exit. Generated names and IDs vary between runs.
+
+## Try the playground
+
 Open the [playground](https://nevis-search-api.vercel.app/). Click **Connect**
 and enter the private reviewer key. Choose an example or type a query and
 filter by result type. Select a match to read the full record. **View JSON**
@@ -126,3 +139,9 @@ These runs did not promote a release or add records to the hosted workspace.
 
 The API 0.3 rerun passed all 43 local cases including authenticated deletion
 and cascade cleanup. The Vercel deployment was unchanged during this rerun.
+
+After deployment, all eight smoke tests and 40 hosted checks passed on the
+[Nevis domain](https://nevis-search-api.vercel.app/). A separate API 0.3
+verification created one fictional client and two documents, deleted one
+document and then the client. The database checksums matched the original
+snapshot after cleanup.

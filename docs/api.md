@@ -50,7 +50,7 @@ validation. A full database wait queue returns the same 503 as a timeout.
 
 Local and Compose servers run without authentication when `SEARCH_API_API_KEYS` is empty or unset.
 The production entry point requires a key configuration.
-For protected data requests supply one `X-API-Key` header as in the [curl example](../README.md#examples),
+For protected data requests supply one `X-API-Key` header as in the [curl example](examples.md),
 or use **Authorize** at `/docs`. A missing, incorrect or repeated header adds
 a possible `401` response to every operation below except `GET /health`. The docs at
 `/docs`, `/redoc` and `/openapi.json` remain public.
@@ -135,7 +135,7 @@ curl -i localhost:8000/clients/abc          # 404 Client not found (malformed id
 A successful response includes `id`, `client_id`, `title`, `content`, `created_at`, `summary`,
 `summary_source` and `tags`. The offline extractor returns up to three leading sentences
 within 300 characters. It collapses whitespace and clips an overlong first sentence.
-Its source is `extractive`. With [Groq enabled](../README.md#optional-groq-summaries), the API
+Its source is `extractive`. With [Groq enabled](development.md#optional-groq-summaries), the API
 first sends a bounded prefix of `content` to Groq. It returns a validated summary of up to
 600 characters with source `llm` and 1–8 lowercase tags of 1–40 characters each. These
 describe the document type and possible purposes, for example `["utility bill", "proof of address"]`.
