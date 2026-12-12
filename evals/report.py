@@ -10,8 +10,8 @@ from typing import Literal
 
 from pydantic import BaseModel, computed_field
 
-from search_api.evals.golden import EvalError
-from search_api.evals.metrics import EvalSummary, QueryResult, summarize
+from evals.golden import EvalError
+from evals.metrics import EvalSummary, QueryResult, summarize
 
 Metric = Literal["document_recall_at_5", "mrr", "client_top_1"]
 

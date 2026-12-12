@@ -7,9 +7,9 @@ from collections.abc import AsyncIterator
 import httpx
 import pytest
 
+from evals.golden import EvalError, load_eval_dataset
+from evals.runner import run_eval
 from search_api.config import Settings
-from search_api.evals.golden import EvalError, load_eval_dataset
-from search_api.evals.runner import run_eval
 from search_api.factory import build_app
 from search_api.seed import DEFAULT_DATASET
 from search_api.summaries import SummaryResult

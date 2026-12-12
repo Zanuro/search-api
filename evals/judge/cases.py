@@ -7,10 +7,10 @@ from hashlib import sha256
 import httpx
 from pydantic import BaseModel, ValidationError
 
+from evals.generation import review
+from evals.golden import EvalDataset, EvalError
+from evals.metrics import QueryResult
 from search_api.config import Settings
-from search_api.evals.generation import review
-from search_api.evals.golden import EvalDataset, EvalError
-from search_api.evals.metrics import QueryResult
 from search_api.seed import DEFAULT_DATASET
 from search_api.summaries import Summarizer, SummaryUnavailable
 from search_api.summaries.extractive import MAX_CHARS, MAX_SENTENCES, ExtractiveSummarizer

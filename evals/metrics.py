@@ -8,7 +8,7 @@ from collections.abc import Callable, Sequence
 
 from pydantic import BaseModel, computed_field
 
-from search_api.evals.golden import KEYED_EXPECTATIONS, ExpectationName, GoldenQuery, QueryKind
+from evals.golden import KEYED_EXPECTATIONS, ExpectationName, GoldenQuery, QueryKind
 
 RECALL_K = 5
 # Results kept per query in the report.

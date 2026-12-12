@@ -6,8 +6,8 @@ from tempfile import TemporaryDirectory
 
 from pydantic import BaseModel, Field, ValidationError
 
-from search_api.evals.golden import EvalError
-from search_api.evals.judge.scoring import FakeJudge, Judge
+from evals.golden import EvalError
+from evals.judge.scoring import FakeJudge, Judge
 
 MODEL = "claude-opus-5-5"
 

@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from search_api.evals.golden import EvalError, GoldenQuery
-from search_api.evals.metrics import evaluate_query
-from search_api.evals.report import EvalReport, build_report, render_markdown, write_report
+from evals.golden import EvalError, GoldenQuery
+from evals.metrics import evaluate_query
+from evals.report import EvalReport, build_report, render_markdown, write_report
 
 DAY = date(2026, 12, 12)
 

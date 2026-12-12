@@ -6,8 +6,8 @@ from datetime import date
 
 from psycopg import AsyncConnection
 
-from search_api.evals.__main__ import main
-from search_api.evals.report import EvalReport
+from evals.__main__ import main
+from evals.report import EvalReport
 
 DAY = date(2026, 12, 12)
 

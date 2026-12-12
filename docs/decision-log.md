@@ -877,3 +877,26 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   and an integrity error's `DETAIL` names the rejected values. Take alternative (2) then. Also
   revisit if a non-transient `OperationalError` such as `ProgramLimitExceeded` shows up as a
   `503`.
+
+### D-059 Eval tooling is a top-level `evals` package run from the repository root
+
+- Date: 2026-12-12 · Status: accepted · Source: rec (TASK-036, PRD 006) · Supersedes: the
+  TASK-009 design note "Harness in `src/`, data in `evals/`" · Refines: D-034
+- Decision: the golden runner, metrics, report, scorers, Groq holdout and Opus judge moved from
+  `src/search_api/evals/` to the top-level [`evals/`](../evals/) package, beside
+  `evals/datasets/`. It is not installed. `python -m evals…` resolves it from the working
+  directory, so every `make eval*` target runs from the repository root as before. Pytest finds it
+  through the same root as `tests`, `ty` through the project root and ruff treats it as
+  first-party (`src = [".", "src", "tests"]`). `evals` imports `search_api`, never the reverse.
+  [`test_package_boundary.py`](../tests/unit/test_package_boundary.py) pins both directions.
+- Why: the runtime image (`COPY src`), the wheel (`packages = ["src/search_api"]`) and the Vercel
+  stage (`git archive … src/search_api`) all take the runtime package whole. Moving the code out
+  removes 1.6k lines of evaluation code from every runtime artifact without exclusion rules.
+- Alternatives: (1) keep it under `src/search_api/` and strip it at build time (a Dockerfile
+  `rm`, the old `.vercelignore` line). Three exclusion rules to keep in sync, and the wheel still
+  ships it. (2) A second distribution, e.g. a uv workspace member `search-api-evals`. Clean
+  packaging, but a second `pyproject.toml` and lock entries for a tool that only runs from a
+  checkout. (3) Name the package `search_api_evals` to avoid the generic `evals` name. The folder
+  already exists and holds the data, and nothing installed is called `evals`.
+- Revisit if: the eval tooling must run outside a checkout (e.g. against an installed wheel), or a
+  dependency starts installing a top-level `evals` module. Take alternative (2) then.

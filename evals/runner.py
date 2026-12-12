@@ -7,9 +7,9 @@ from uuid import UUID
 import httpx
 from pydantic import TypeAdapter, ValidationError
 
+from evals.golden import EvalDataset, EvalError, GoldenQuery
+from evals.metrics import QueryResult, evaluate_query
 from search_api.domain.search import LIMIT_MAX, ClientHit, SearchHit
-from search_api.evals.golden import EvalDataset, EvalError, GoldenQuery
-from search_api.evals.metrics import QueryResult, evaluate_query
 from search_api.seed import SeedError, seed
 
 _HITS: Final = TypeAdapter(list[SearchHit])

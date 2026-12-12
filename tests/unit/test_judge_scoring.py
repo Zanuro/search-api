@@ -2,9 +2,9 @@ import json
 
 import pytest
 
-from search_api.evals.golden import EvalError
-from search_api.evals.judge.cases import Batch
-from search_api.evals.judge.scoring import FakeJudge, assess
+from evals.golden import EvalError
+from evals.judge.cases import Batch
+from evals.judge.scoring import FakeJudge, assess
 
 SEARCH = Batch(
     corpus={"jd_passport": "Passport scan", "jd_utility": "Utility bill"},

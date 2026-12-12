@@ -88,7 +88,7 @@ tests/unit/         hermetic tests — Fakes / in-memory repos, no keys, no netw
 tests/db/           repository + search SQL against throwaway Postgres (make test-db)
 tests/integration/  real model / vendor tests — marker `integration`
 tests/live/         deployed API smoke tests — marker `live`
-evals/              golden dataset + eval harness (make eval)
+evals/              eval tooling (`python -m evals…`, make eval*) + datasets/ golden data; not shipped
 docs/               assignment/, SCOPE.md, decision-log.md, architecture.md, spikes/, evals/, adr/
 .prds/  .tasks/     plans and task slices (committed in this repo)
 .agents/            skills, docs, scripts (canonical); .claude/skills symlinks here

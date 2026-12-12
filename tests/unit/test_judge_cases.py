@@ -1,8 +1,8 @@
 import pytest
 
-from search_api.evals.golden import EvalError, load_eval_dataset
-from search_api.evals.judge.cases import Batch, generate, review_flags, search_cases
-from search_api.evals.metrics import evaluate_query
+from evals.golden import EvalError, load_eval_dataset
+from evals.judge.cases import Batch, generate, review_flags, search_cases
+from evals.metrics import evaluate_query
 from search_api.seed import DEFAULT_DATASET
 from search_api.summaries import SummaryResult, SummaryUnavailable
 from search_api.summaries.extractive import ExtractiveSummarizer

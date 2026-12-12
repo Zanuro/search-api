@@ -134,6 +134,7 @@ architectural weight also get an ADR in [`adr/`](adr/).
 
 - **Harness in `src/`, data in `evals/`.** `search_api/evals/` is typed and linted like the API
   (pure `metrics`, I/O in `runner`/`report`/`__main__`); `evals/datasets/` keeps only the JSON.
+  (Superseded by TASK-036, D-059: the harness moved to the top-level `evals/` package.)
 - **`limit=100` per query**, so a relevant item at rank 25 still shows its rank instead of `—`;
   the JSON keeps the top 10 keys, the markdown table the top 5.
 - **Unknown hits** (an id the seed did not create) appear as `unknown:<id>` rather than being
@@ -318,7 +319,7 @@ seeding. The drill never calls the deployment script or a hosting API.
 
 ## TASK-025 — Advisory evaluations (D-047)
 
-[The CLI](../src/search_api/evals/judge/__main__.py) checks a SHA-256 digest before parsing
+[The CLI](../evals/judge/__main__.py) checks a SHA-256 digest before parsing
 the same bytes. Review changes to the fictional corpus and queries before updating
 `FICTIONAL_SHA256`. Only fixture keys from the fresh search run can enter a batch. Case
 numbers replace query IDs that could reveal the intended answer. The judge sees each full

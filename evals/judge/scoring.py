@@ -6,8 +6,8 @@ from typing import Annotated, Protocol
 
 from pydantic import BaseModel, Field, StringConstraints, TypeAdapter, ValidationError
 
-from search_api.evals.golden import EvalError
-from search_api.evals.judge.cases import Batch
+from evals.golden import EvalError
+from evals.judge.cases import Batch
 
 
 class Judge(Protocol):

@@ -1,9 +1,9 @@
-"""`python -m search_api.evals`: failures that stop the eval before it touches a database get a
+"""`python -m evals`: failures that stop the eval before it touches a database get a
 labelled message and exit code 1 (the database paths run in tests/db/test_eval_cli.py)."""
 
 import pytest
 
-from search_api.evals.__main__ import main
+from evals.__main__ import main
 
 
 def test_an_unusable_dataset_fails_with_a_labelled_message(tmp_path, capsys):

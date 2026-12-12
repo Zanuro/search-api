@@ -5,11 +5,11 @@ import httpx
 import pytest
 from pydantic import SecretStr
 
+from evals.golden import EvalError
+from evals.judge.__main__ import main, save
+from evals.judge.cases import Batch, candidate, configuration
+from evals.judge.scoring import Assessment
 from search_api.config import Settings
-from search_api.evals.golden import EvalError
-from search_api.evals.judge.__main__ import main, save
-from search_api.evals.judge.cases import Batch, candidate, configuration
-from search_api.evals.judge.scoring import Assessment
 from search_api.seed import DEFAULT_DATASET
 
 

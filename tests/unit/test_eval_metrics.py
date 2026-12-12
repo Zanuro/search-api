@@ -5,8 +5,8 @@ Ranks are 1-based positions in the one mixed result list an advisor sees (D-034)
 
 import pytest
 
-from search_api.evals.golden import GoldenQuery
-from search_api.evals.metrics import (
+from evals.golden import GoldenQuery
+from evals.metrics import (
     evaluate_query,
     recall_at_k,
     reciprocal_rank,
@@ -139,7 +139,7 @@ class TestSummary:
 
 
 def test_mixed_example_requires_the_client_first_and_an_owned_matching_document():
-    from search_api.evals.golden import load_eval_dataset
+    from evals.golden import load_eval_dataset
     from search_api.seed import DEFAULT_DATASET
 
     query = next(

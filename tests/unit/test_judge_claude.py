@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from search_api.evals.golden import EvalError
-from search_api.evals.judge.claude import MODEL, ClaudeJudge
+from evals.golden import EvalError
+from evals.judge.claude import MODEL, ClaudeJudge
 
 
 def test_claude_reads_untrusted_stdin_without_tools_secrets_or_worktree(monkeypatch):
@@ -61,7 +61,7 @@ def test_unavailable_or_wrong_model_cannot_produce_a_score(monkeypatch, reply):
 
 
 def test_only_explicit_test_settings_select_fake():
-    from search_api.evals.judge.claude import make_judge
+    from evals.judge.claude import make_judge
 
     assert make_judge(fake_reply="[]").score("", "") == "[]"
     assert isinstance(make_judge(), ClaudeJudge)
