@@ -109,7 +109,7 @@ class DocumentCandidate(BaseModel):
         description="The query when it matched, then the concept-map phrases that matched."
     )
     rank: Annotated[float, Field(ge=0)] = Field(
-        description="Channel relevance (`ts_rank`); comparable only within one candidate pool."
+        description="Channel relevance (lexical rank or nonnegative cosine similarity)."
     )
     highlight: str = Field(description="Snippet with the matched words in `<mark>` tags.")
 
@@ -125,13 +125,13 @@ class DocumentHit(BaseModel):
     matched_terms: list[str] = Field(
         description=(
             "The query when the document holds its words, then the concept-map expansions that "
-            "matched (`address proof` → `utility bill`)."
+            "matched. Empty for semantic-only hits."
         )
     )
     highlight: str = Field(
         description=(
             "Plain-text snippet of the matching field; matched words are wrapped in `<mark>` and "
-            "`</mark>`. The rest is the document text as stored, not HTML-escaped."
+            "`</mark>`. Semantic-only snippets have no marks. Escape before rendering as HTML."
         )
     )
     document: DocumentSummary

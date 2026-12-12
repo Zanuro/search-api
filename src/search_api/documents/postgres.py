@@ -7,8 +7,9 @@ from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
 from search_api.db.pool import pooled_connection
+from search_api.documents.repository import Chunks
 from search_api.domain.documents import Document
-from search_api.domain.errors import ClientNotFound
+from search_api.domain.errors import ClientNotFound, DatabaseUnavailable
 
 CLIENT_FOREIGN_KEY = "documents_client_id_fkey"  # migrations/0003_documents.sql
 
@@ -31,14 +32,27 @@ ORDER BY created_at DESC, id DESC
 """
 
 
+async def _insert_chunks(conn: psycopg.AsyncConnection, document_id: UUID, chunks: Chunks) -> None:
+    try:
+        async with conn.cursor() as cursor:
+            await cursor.executemany(
+                "INSERT INTO document_chunks (document_id, ordinal, text, embedding) "
+                "VALUES (%s, %s, %s, %s::vector)",
+                [(document_id, i, text, str(vector)) for i, (text, vector) in enumerate(chunks)],
+            )
+    except psycopg.Error as exc:
+        raise DatabaseUnavailable from exc
+
+
 class PostgresDocumentRepository:
     def __init__(self, pool: AsyncConnectionPool) -> None:
         self._pool = pool
 
-    async def add(self, document: Document) -> None:
+    async def add(self, document: Document, chunks: Chunks = ()) -> None:
         try:
             async with pooled_connection(self._pool) as conn:
                 await conn.execute(_INSERT, document.model_dump())
+                await _insert_chunks(conn, document.id, chunks)
         except psycopg.errors.ForeignKeyViolation as exc:
             if exc.diag.constraint_name != CLIENT_FOREIGN_KEY:
                 raise
@@ -55,3 +69,13 @@ class PostgresDocumentRepository:
             cursor = conn.cursor(row_factory=dict_row)
             rows = await (await cursor.execute(_SELECT_FOR_CLIENT, (client_id,))).fetchall()
         return [Document.model_validate(row) for row in rows]
+
+    async def ids(self) -> list[UUID]:
+        async with pooled_connection(self._pool) as conn:
+            rows = await (await conn.execute("SELECT id FROM documents ORDER BY id")).fetchall()
+        return [row[0] for row in rows]
+
+    async def replace_chunks(self, document_id: UUID, chunks: Chunks) -> None:
+        async with pooled_connection(self._pool) as conn:
+            await conn.execute("DELETE FROM document_chunks WHERE document_id = %s", (document_id,))
+            await _insert_chunks(conn, document_id, chunks)

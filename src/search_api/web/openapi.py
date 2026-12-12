@@ -89,7 +89,7 @@ SEARCH_HITS_EXAMPLE: Final[list[JsonValue]] = [
     },
     {
         "type": "document",
-        "score": 1.0,
+        "score": 0.4,
         "matched_fields": ["content"],
         "matched_terms": ["john"],
         "highlight": "Amount due $84.20 by 20 April 2024. Account holder: <mark>John</mark> Doe.",

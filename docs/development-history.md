@@ -2,6 +2,15 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## 2026-12-12 — TASK-011 Hybrid search with local embeddings
+
+New documents and their vectors commit together. For an existing Compose volume, run
+`make up && make reindex`. For a new one, run `make seed`. Search for
+`employee shares vesting` to see the RSU grant letter, or `quantum chromodynamics` to get
+an empty list. `make test-integration` exercises the real model over throwaway Postgres.
+The [golden evaluation](evals/2026-12-12-search-hybrid.md) passed 18/18 with recall@5 1.00,
+MRR 0.97 and client top-1 1.00. D-036 records the relevance floor and ranking trade-offs.
+
 ## 2026-12-12 — TASK-010 Concept-map query expansion: `address proof` finds the utility bill
 
 Documents can now be found by what they are *for* (D-035). `search/concept_map.py` (pure,

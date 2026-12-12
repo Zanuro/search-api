@@ -152,16 +152,24 @@ Letter case and accents never matter (`maria garcia` finds María García).
 matched too). The query is matched literally: `%`, `_` and quotes are just characters, and a query
 with no letter or digit returns `[]`.
 
-**Documents** match when every (non-stop) word of `q` is in the title or the content, English
+**Keyword matches** require that every (non-stop) word of `q` is in the title or the content, English
 stemming included (`tables` finds `table`); search operators (`&`, `|`, `!`, quotes) are plain
-text. Title words weigh more than content words; the best document scores `1.0`, the others their
-share of its relevance (D-033). `matched_fields` holds `title` and/or `content` (each field with
+text. Title words weigh more than content words (D-033). `matched_fields` holds `title` and/or `content` (each field with
 at least one query word). A document hit carries `document` = `{id, client_id, title,
 content_preview, created_at}` — `content_preview` is the first 300 characters, never the whole
 content — and `highlight`: up to two passages of the title and content with the matched words in
 `<mark>…</mark>`. The highlight is plain text, not HTML: escape it before rendering as HTML.
 
-Equal scores list clients first, then the newest. A new document is searchable as soon as its
+**Semantic matches** can find a passage even without matching keywords. For example,
+`employee shares vesting` finds the RSU grant letter. A semantic-only hit has empty
+`matched_terms`, `matched_fields` of `["content"]` and an unmarked excerpt of the closest
+passage, including its title. The excerpt is limited to 35 words and 300 characters.
+A purpose narrowed by extra words still requires lexical evidence for that context.
+
+**Ranking** uses reciprocal rank fusion (k=60) over the keyword and semantic lists.
+Cosine similarities below 0.67 drop out before fusion. The strongest document scores 1.0
+when a document appears in both lists and 0.4 otherwise. Other documents score in proportion
+to their fused rank (D-036). Equal scores list clients first, then the newest. A new document is searchable as soon as its
 `POST` returns.
 
 ```bash
@@ -184,7 +192,7 @@ curl -G --data-urlencode "q=cap table" localhost:8000/search
 ```
 
 `q=Rossi` → Sofia Rossi (`client`, `1.0`, `matched_fields: ["last_name", "email"]`), then her
-"Certificate of inheritance" (`document`, `1.0`, `content`); `&type=document` keeps only the
+"Certificate of inheritance" (`document`, `0.4`, `content`); `&type=document` keeps only the
 certificate, `&limit=1` only the client.
 
 **Documents by purpose** (concept map, D-035): a purpose phrase in `q` — `address proof`,
@@ -204,7 +212,7 @@ curl -G --data-urlencode "q=address proof" localhost:8000/search
 [
   {
     "type": "document",
-    "score": 1.0,
+    "score": 0.4,
     "matched_fields": ["title", "content"],
     "matched_terms": ["utility bill", "electricity bill"],
     "highlight": "<mark>Electricity</mark> <mark>bill</mark> March 2024 — Con Edison <mark>electricity</mark> <mark>utility</mark> <mark>bill</mark> for the service <mark>address</mark> …",
@@ -236,7 +244,7 @@ Every error is an RFC 9457 problem with `Content-Type: application/problem+json`
 | `409` | `Duplicate email` | `POST /clients` with an email that exists, ignoring case |
 | `422` | `Invalid request` | Missing/invalid fields, unparseable JSON, or a non-JSON content type |
 | `500` | `Internal server error` | Anything unexpected (logged server-side; generic body) |
-| `503` | `Service unavailable` | The database cannot be reached |
+| `503` | `Service unavailable` | Database unavailable, or the embedding model failed during document creation or search. Client-only search skips embeddings. |
 
 `422` lists every bad field at once. `field` is a dotted path into the body (`social_links.0`), or
 `body` when the body as a whole is unusable:

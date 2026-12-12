@@ -3,6 +3,8 @@
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
+import pytest
+
 from search_api.domain.search import (
     LIMIT_DEFAULT,
     ClientCandidate,
@@ -162,14 +164,14 @@ def test_a_document_hit_reports_the_concept_map_expansions_that_matched():
     assert hit.matched_terms == ["utility bill", "electricity bill"]
 
 
-def test_document_scores_are_normalised_so_the_best_document_scores_one():
+def test_single_channel_scores_are_normalised_to_the_description_tier():
     best = document_candidate(rank=0.6)
     half = document_candidate(rank=0.3, minutes=1)
 
     hits = rank_documents([half, best])
 
     assert [hit.document for hit in hits] == [best.document, half.document]
-    assert [hit.score for hit in hits] == [1.0, 0.5]
+    assert [hit.score for hit in hits] == pytest.approx([0.4, 0.4 * 61 / 62])
 
 
 def test_documents_with_equal_rank_put_the_newest_first():
@@ -178,28 +180,29 @@ def test_documents_with_equal_rank_put_the_newest_first():
     hits = rank_documents([older, newer])
 
     assert [hit.document for hit in hits] == [newer.document, older.document]
-    assert hits[0].score == hits[1].score == 1.0
+    assert hits[0].score == hits[1].score == 0.4
 
 
 def test_documents_ranked_zero_by_the_channel_still_score_as_matches():
     [hit] = rank_documents([document_candidate(rank=0.0)])
 
-    assert hit.score == 1.0
+    assert hit.score == 0.4
 
 
-def test_merge_orders_clients_and_documents_by_score():
+def test_one_channel_alone_does_not_bury_a_description_hit():
     description_only = rank_clients("vineyard", [candidate("description", tier="description")])
     [document] = rank_documents([document_candidate(rank=0.2)])
 
     hits = merge(description_only, [document], limit=LIMIT_DEFAULT)
 
-    assert [hit.type for hit in hits] == ["document", "client"]
+    assert [hit.type for hit in hits] == ["client", "document"]
 
 
 def test_merge_puts_clients_before_documents_on_equal_scores():
     # The document is newer, so recency alone would put it first.
     exact_name = rank_clients("rossi", [candidate("last_name", tier="exact", minutes=0)])
-    [document] = rank_documents([document_candidate(minutes=5)])
+    match = document_candidate(rank=0.8, minutes=5)
+    [document] = rank_documents([match], [match])
 
     hits = merge(exact_name, [document], limit=LIMIT_DEFAULT)
 
@@ -229,3 +232,23 @@ def test_merge_caps_the_combined_list_at_the_limit():
 
 def test_merge_of_nothing_is_empty():
     assert merge([], [], limit=LIMIT_DEFAULT) == []
+
+
+def test_rrf_rewards_agreement_and_preserves_lexical_evidence():
+    first = document_candidate(rank=0.8)
+    both = document_candidate(rank=0.4)
+    paraphrase = both.model_copy(update={"rank": 0.9, "matched_terms": []})
+    semantic_only = document_candidate(rank=0.8, terms=())
+    hits = rank_documents([first, both], [paraphrase, semantic_only])
+    assert [h.document for h in hits] == [both.document, first.document, semantic_only.document]
+    assert hits[0].matched_terms == ["cap table"]
+    best = 1 / 62 + 1 / 61
+    assert [h.score for h in hits] == pytest.approx([1.0, (1 / 61) / best, (1 / 62) / best])
+
+
+def test_semantic_floor_excludes_weak_matches_without_removing_lexical_hits():
+    weak = document_candidate(rank=0.669)
+    strong = document_candidate(rank=0.67)
+    assert rank_documents([], [weak]) == []
+    assert [h.document for h in rank_documents([], [weak, strong])] == [strong.document]
+    assert [h.document for h in rank_documents([weak])] == [weak.document]

@@ -10,21 +10,26 @@ one query (`tsquery_or_agg`, `migrations/0006_tsquery_or_agg.sql`) so the GIN in
 
 from collections.abc import Mapping, Sequence
 
+import psycopg
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
 from search_api.db.pool import pooled_connection
+from search_api.domain.errors import DatabaseUnavailable
 from search_api.domain.search import (
     CONTENT_PREVIEW_CHARS,
     DocumentCandidate,
     DocumentField,
+    DocumentSummary,
     QueryExpansion,
 )
+from search_api.embeddings import Vector
 from search_api.search.candidates import (
     EXPANSION_WEIGHT,
     HIGHLIGHT_MAX_FRAGMENTS,
     HIGHLIGHT_MAX_WORDS,
     HIGHLIGHT_SEPARATOR,
+    semantic_candidate,
 )
 
 # ts_headline options: a constant of this module, never built from input.
@@ -101,9 +106,39 @@ ORDER BY fields.rank DESC, fields.created_at DESC, fields.id DESC
 """
 
 
+# ORDER BY the bare cosine distance operator before deduplication so HNSW can serve it.
+_NEAREST = """
+WITH nearest AS (
+    SELECT document_id, ordinal, text, embedding <=> %(vector)s::vector AS distance
+    FROM document_chunks
+    ORDER BY distance LIMIT %(limit)s
+), best AS (
+    SELECT DISTINCT ON (document_id) document_id, text, distance
+    FROM nearest ORDER BY document_id, distance, ordinal
+)
+SELECT d.id, d.client_id, d.title, d.created_at, left(d.content, %(preview)s) AS content_preview,
+       best.text, 1 - best.distance AS similarity
+FROM best JOIN documents d ON d.id = best.document_id
+ORDER BY best.distance, d.created_at DESC, d.id DESC
+"""
+
+
 class PostgresDocumentCandidates:
     def __init__(self, pool: AsyncConnectionPool) -> None:
         self._pool = pool
+
+    async def nearest(self, vector: Vector, limit: int) -> list[DocumentCandidate]:
+        params = {"vector": str(vector), "preview": CONTENT_PREVIEW_CHARS, "limit": limit}
+        async with pooled_connection(self._pool) as conn:
+            cursor = conn.cursor(row_factory=dict_row)
+            try:
+                rows = await (await cursor.execute(_NEAREST, params)).fetchall()
+            except psycopg.Error as exc:
+                raise DatabaseUnavailable from exc
+        return [
+            semantic_candidate(DocumentSummary.model_validate(row), row["text"], row["similarity"])
+            for row in rows
+        ]
 
     async def find(
         self, query: str, limit: int, expansions: Sequence[QueryExpansion] = ()

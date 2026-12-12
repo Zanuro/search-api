@@ -1,4 +1,4 @@
-"""Database lane: real pgvector Postgres from `make test-db` (throwaway container, port 55433).
+"""Database and integration lanes: real pgvector Postgres in a throwaway container.
 
 Every test starts from an empty `public` schema, so tests never see each other's rows.
 """

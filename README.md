@@ -4,9 +4,8 @@ Search API across **clients** and **clients' documents** for wealth advisors (Ne
 assignment). Find a client by a fragment of name, email or company (`NevisWealth` →
 `john.doe@neviswealth.com`) and documents by what they are for (`address proof` → a utility bill).
 
-**Status: clients, documents, API docs and demo seed work; client search ranks exact, partial,
-typo and description matches; document search is next.** Progress is
-tracked below.
+**Client and document search is live locally.** Try a typo, a purpose or a paraphrase.
+Hybrid search passes [all 18 golden queries](docs/evals/2026-12-12-search-hybrid.md).
 
 | Read this | For |
 |---|---|
@@ -35,6 +34,15 @@ make up      # build + start Postgres and the API on localhost:8000 (migrates on
 make seed    # load 8 demo clients + 18 documents through the API; prints fixture key → id
 ```
 
+The runtime image downloads bge-small once at build time. After the build the model works
+offline. **Upgrading an existing database?** Run `make reindex` after `make up` to embed
+previously stored documents. Repeat after changing models or chunking. New documents are
+indexed on creation.
+
+```bash
+curl -G --data-urlencode "q=employee shares vesting" localhost:8000/search  # RSU grant letter
+```
+
 Then open **http://localhost:8000/docs** (Swagger UI: every endpoint, example and error) or read
 [`docs/api.md`](docs/api.md) (Markdown reference with curl examples). Re-running `make seed` is
 safe: existing clients are skipped. `make down` stops the stack (data kept).
@@ -61,8 +69,14 @@ make setup          # uv sync
 make check          # format + lint + typecheck
 make test           # hermetic unit tests (no Docker, no network)
 make test-db        # repository + SQL tests on a throwaway Postgres (port 55433)
+make test-integration  # real local model and throwaway Postgres (port 55433)
+make eval           # golden metrics and dated reports under docs/evals
 make docker-test    # check + unit tests in a clean container
 ```
+
+Outside Docker, fastembed downloads its weights on first use. To reuse an existing cache offline,
+set `FASTEMBED_CACHE_PATH` to its root and `HF_HUB_OFFLINE=1`. Repeated same-day evals get
+numbered filenames. Set `EVAL_OUT_DIR` to direct reports elsewhere.
 
 Other targets: `make serve` (local uvicorn with reload; `make db-up && make migrate` first),
 `make migrate`, `make db-up`. Seed a locally served API with
@@ -97,7 +111,7 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 | TASK-008 | Documents in `GET /search`: English full-text search on title (weighted) + content, accents ignored, stemming; one list of client and document hits by score (ties → clients first); document hits carry `client_id`, `content_preview` (≤ 300 chars) and a `<mark>`ed `highlight`; `type=client\|document`, `limit` 1–100 (`422` otherwise); new documents searchable at once (migration `0005`) | `make up && make seed`, then `curl -G --data-urlencode "q=cap table" localhost:8000/search` → the cap-table document with `<mark>cap</mark> <mark>table</mark>`; `q=Rossi` → Sofia Rossi, then her certificate; add `&type=document` or `&limit=1` |
 | TASK-009 | `make eval`: the 18 golden queries through the real search on a fresh throwaway Postgres → [`docs/evals/2026-12-12-search.md`](docs/evals/2026-12-12-search.md) (+ `.json`): `docs/SCOPE.md` targets, document recall@5, MRR, client top-1, rank of every expected item, failing expectations. Baseline (lexical only): recall@5 0.17, MRR 0.56, client top-1 0.86, 11/18 pass — the concept and paraphrase queries fail, as planned | `make eval` (Docker + uv; `EVAL_LABEL="…"` names the run) |
 | TASK-010 | Documents by purpose: a curated wealth/KYC concept map expands `address proof`, `proof of income`, `identity document`, `source of wealth`, `risk appetite`, `estate planning` to the evidence documents (`utility bill`, `payslip`, `passport`, …); directional (`utility bill` is not widened), other query words still required; `matched_terms` shows the expansion that hit (migration `0006`). Eval [`docs/evals/2026-12-12-search-concept-map.md`](docs/evals/2026-12-12-search-concept-map.md): recall@5 0.17 → 0.89, MRR 0.56 → 0.91, 17/18 | `make up && make seed`, then `curl -G --data-urlencode "q=address proof" localhost:8000/search` → the electricity bill first with `matched_terms: ["utility bill", "electricity bill"]`; try `proof of income 2023` |
-| TASK-011 | _Search: semantic channel, RRF_ | |
+| TASK-011 | Hybrid document search uses local bge-small embeddings and pgvector (migration `0007`). [Golden evaluation](docs/evals/2026-12-12-search-hybrid.md) reached recall@5 1.00, MRR 0.97 and client top-1 1.00. | After `make seed`, try `curl -G --data-urlencode "q=employee shares vesting" localhost:8000/search`. Run `make reindex` to rebuild stored vectors. |
 | TASK-013–015 | _Summaries (extractive, Groq), enrichment tags_ | |
 | TASK-017–020 | _Vercel spike, API key, deploy, submission_ | |
 
@@ -126,3 +140,4 @@ Full reasoning and revisit triggers in [`docs/decision-log.md`](docs/decision-lo
 | Documents by English FTS (title weighted over content, accents folded), scores normalised to the best document, merged with clients by score, ties → clients (D-033) | Stemmed, indexed keyword search that is searchable on insert; a name still lists the client before her documents |
 | `make eval` scores the golden queries on the mixed result list, through the in-process API over a fresh throwaway Postgres (D-034) | Measures what the advisor sees, including cross-type burial; every run starts from the same rows and never touches dev data |
 | Concept map: purpose → evidence phrases, directional, other query words kept, evidence at half weight and reported in `matched_terms` (D-035) | `address proof` finds the utility bill (#1); `utility bill` stays precise; recall@5 0.17 → 0.89 |
+| Reciprocal rank fusion with k=60 and a cosine floor of 0.67 (D-036) | The RSU grant matches a paraphrase. Weak similarities drop out. When no document matches both channels, the best document ties a description hit, keeping the client first. |

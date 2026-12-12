@@ -214,3 +214,11 @@
 - For TASK-011: RRF replaces max-normalised scores → re-check EXPANSION_WEIGHT on the eval;
   filler words beside a purpose (`address proof documents`) are required context and miss.
 - Counts: unit 368, db 118.
+
+TASK-011 — semantic channel and hybrid ranking (2026-12-12)
+- D-036, migration 0007, fastembed bge-small, pgvector HNSW, RRF k=60, cosine floor 0.67.
+  Contextual purposes still require lexical evidence. Reindex existing volumes after make up.
+- docs/evals/2026-12-12-search-hybrid.*: recall@5 1.00, MRR 0.97, client top-1 1.00, 18/18.
+  Repeat eval runs now get numbered filenames. EVAL_OUT_DIR can override docs/evals.
+- Offline Compose, warm p95 7.7 ms, 389 unit, 123 database, 2 real integration, Docker green.
+  make test-db and make test-integration share the same throwaway service, run sequentially.

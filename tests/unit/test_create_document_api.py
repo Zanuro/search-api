@@ -102,7 +102,7 @@ async def test_limits_are_inclusive_and_content_is_kept_as_submitted(api, john_i
 class UnavailableDocumentRepository:
     """Fake for a database that cannot be reached."""
 
-    async def add(self, document):
+    async def add(self, document, chunks=()):
         raise DatabaseUnavailable
 
     async def get(self, document_id):

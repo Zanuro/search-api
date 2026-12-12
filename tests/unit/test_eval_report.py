@@ -79,3 +79,14 @@ def test_an_unwritable_output_directory_is_an_eval_error(tmp_path):
 
     with pytest.raises(EvalError, match="cannot write the report"):
         write_report(_report(), blocker / "evals")
+
+
+def test_same_day_reports_preserve_the_baseline(tmp_path):
+    baseline, data = write_report(_report(), tmp_path)
+    second = _report().model_copy(update={"label": "hybrid"})
+    markdown, hybrid_data = write_report(second, tmp_path)
+
+    assert markdown.name == "2026-12-12-search-2.md"
+    assert hybrid_data.name == "2026-12-12-search-2.json"
+    assert baseline.read_text() == render_markdown(_report())
+    assert EvalReport.model_validate_json(data.read_text()) == _report()

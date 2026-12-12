@@ -29,7 +29,7 @@ PRD 004 slice 1, risk first: deploy a throwaway Vercel preview of a minimal ASGI
 - Shape modules first with `/python-design-patterns`; follow `.agents/docs/task-verification-playbook.md` for the `Verified:` block.
 
 ## Blocked by
-- [ ] TASK-011
+- [x] TASK-011
 - [ ] TASK-018
 
 ## User stories addressed
