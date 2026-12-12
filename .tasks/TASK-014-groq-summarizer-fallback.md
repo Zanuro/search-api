@@ -31,7 +31,7 @@ PRD 003 slice 2: `GroqSummarizer` calling Groq's OpenAI-compatible chat completi
 - Shape modules first with `/python-design-patterns`; follow `.agents/docs/task-verification-playbook.md` for the `Verified:` block.
 
 ## Blocked by
-- [ ] TASK-013
+- [x] TASK-013
 
 ## User stories addressed
 - User stories #3, #4, #5, #8, #9, #10, #11

@@ -15,6 +15,8 @@ from search_api.search.candidates import ClientCandidateRepository, DocumentCand
 from search_api.search.in_memory import InMemoryClientCandidates
 from search_api.search.in_memory_documents import InMemoryDocumentCandidates
 from search_api.search.service import SearchService
+from search_api.summaries import Summarizer
+from search_api.summaries.extractive import ExtractiveSummarizer
 from search_api.web.app import create_app
 
 
@@ -25,6 +27,7 @@ def make_app(
     client_candidates: ClientCandidateRepository | None = None,
     embedder: Embedder | None = None,
     document_candidates: DocumentCandidateRepository | None = None,
+    summarizer: Summarizer | None = None,
 ) -> FastAPI:
     in_memory_clients = InMemoryClientRepository()
     clients = client_repository or in_memory_clients
@@ -34,7 +37,7 @@ def make_app(
     embedder = embedder or FakeEmbedder()
     return create_app(
         client_service,
-        DocumentService(documents, client_service, embedder),
+        DocumentService(documents, client_service, embedder, summarizer or ExtractiveSummarizer()),
         SearchService(
             client_candidates or InMemoryClientCandidates(in_memory_clients),
             document_candidates or InMemoryDocumentCandidates(in_memory_documents),

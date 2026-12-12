@@ -47,13 +47,13 @@ CLIENT_CREATE_EXAMPLE: Final[dict[str, JsonValue]] = {
     ),
     "social_links": ["https://www.linkedin.com/in/john-doe-example"],
 }
+_BILL_SUMMARY: Final = (
+    "Con Edison electricity utility bill for the service address 12 Main Street, New York, NY. "
+    "Billing period 1 March 2024 to 31 March 2024. Amount due $84.20 by 20 April 2024."
+)
 DOCUMENT_CREATE_EXAMPLE: Final[dict[str, JsonValue]] = {
     "title": "Electricity bill March 2024",
-    "content": (
-        "Con Edison electricity utility bill for the service address 12 Main Street, New York, NY. "
-        "Billing period 1 March 2024 to 31 March 2024. Amount due $84.20 by 20 April 2024. "
-        "Account holder: John Doe."
-    ),
+    "content": f"{_BILL_SUMMARY} Account holder: John Doe.",
 }
 CLIENT_EXAMPLE: Final[dict[str, JsonValue]] = {
     "id": "3f6c2a8e-6d1b-4f0a-9c4e-2b7d5e8a1c90",
@@ -64,6 +64,9 @@ DOCUMENT_EXAMPLE: Final[dict[str, JsonValue]] = {
     "id": "8b1e4d2c-0f3a-4c6e-9a7b-5d2f1e0c3b48",
     "client_id": CLIENT_EXAMPLE["id"],
     **DOCUMENT_CREATE_EXAMPLE,
+    "summary": _BILL_SUMMARY,
+    "summary_source": "extractive",
+    "tags": [],
     "created_at": "2026-12-11T09:31:00.654321Z",
 }
 INVALID_REQUEST_EXAMPLE: Final = INVALID_REQUEST.model_copy(
@@ -98,6 +101,7 @@ SEARCH_HITS_EXAMPLE: Final[list[JsonValue]] = [
             "client_id": DOCUMENT_EXAMPLE["client_id"],
             "title": DOCUMENT_EXAMPLE["title"],
             "content_preview": DOCUMENT_CREATE_EXAMPLE["content"],
+            "summary": _BILL_SUMMARY,
             "created_at": DOCUMENT_EXAMPLE["created_at"],
         },
     },

@@ -14,18 +14,19 @@ from search_api.domain.errors import ClientNotFound, DatabaseUnavailable
 CLIENT_FOREIGN_KEY = "documents_client_id_fkey"  # migrations/0003_documents.sql
 
 _INSERT = """
-INSERT INTO documents (id, client_id, title, content, created_at)
-VALUES (%(id)s, %(client_id)s, %(title)s, %(content)s, %(created_at)s)
+INSERT INTO documents (id, client_id, title, content, created_at, summary, summary_source, tags)
+VALUES (%(id)s, %(client_id)s, %(title)s, %(content)s, %(created_at)s,
+        %(summary)s, %(summary_source)s, %(tags)s)
 """
 
 _SELECT_BY_ID = """
-SELECT id, client_id, title, content, created_at
+SELECT id, client_id, title, content, created_at, summary, summary_source, tags
 FROM documents
 WHERE id = %s
 """
 
 _SELECT_FOR_CLIENT = """
-SELECT id, client_id, title, content, created_at
+SELECT id, client_id, title, content, created_at, summary, summary_source, tags
 FROM documents
 WHERE client_id = %s
 ORDER BY created_at DESC, id DESC

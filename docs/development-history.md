@@ -2,6 +2,16 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## 2026-12-12 — TASK-013 Offline document summaries
+
+Run `make up` on an existing volume or `make seed` on a fresh one. Compare the summary in
+`GET /documents/{id}` with the electricity bill for `address proof` and the RSU grant for
+`employee shares vesting`. Upgrading from migration 0007 preserved all 18 seeded documents.
+Every summary matched the local extractor, with lengths from 88 to 204 characters. A scripted
+timeout still returned a 201 with an extractive summary. See [ADR 0002](adr/0002-summaries-at-ingest.md).
+
+Repeat with `make check && make test && make test-db && make test-integration && make docker-test`.
+
 ## 2026-12-12 — TASK-012 Hybrid search regression
 
 Run `make seed` on a fresh Compose stack and replay the nine [README examples](../README.md#examples).

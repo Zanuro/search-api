@@ -17,6 +17,7 @@ from search_api.db.migrations import (
     discover_migrations,
     main,
 )
+from search_api.summaries.extractive import ExtractiveSummarizer
 
 
 async def _scalar_list(url: str, sql: LiteralString) -> list[str]:
@@ -130,3 +131,36 @@ def test_cli_failure_log_names_the_error_but_not_the_rows_it_hit(empty_database,
     assert exit_code == 1
     assert 'could not create unique index "people_email_key"' in caplog.text
     assert "ada@example.com" not in caplog.text.lower()
+
+
+async def test_existing_documents_get_the_same_lead_sentences_as_new_uploads(empty_database):
+    migrations = discover_migrations(MIGRATIONS_DIR)
+    contents = [
+        "\nDue €1.25.   Paid? Yes! Four.",
+        "Paid. " + "x" * 295,
+        "漢" * 301,
+        "\xa0" * 301 + "A",
+    ]
+    async with await AsyncConnection.connect(empty_database) as conn:
+        await apply_migrations(conn, [m for m in migrations if m.version < "0008"])
+        await conn.execute(
+            "INSERT INTO clients (id, first_name, last_name, email, created_at)"
+            " VALUES (gen_random_uuid(), 'John', 'Doe', 'john@x.com', now())"
+        )
+        for content in contents:
+            await conn.execute(
+                "INSERT INTO documents (id, client_id, title, content, created_at)"
+                " SELECT gen_random_uuid(), id, 'Bill', %s, now() FROM clients",
+                (content,),
+            )
+        await conn.commit()
+
+        await apply_migrations(conn, migrations)
+        rows = await (
+            await conn.execute("SELECT content, summary, summary_source, tags FROM documents")
+        ).fetchall()
+
+    assert len(rows) == len(contents)
+    for content, summary, source, tags in rows:
+        expected = await ExtractiveSummarizer().summarize(content)
+        assert (summary, source, tags) == (expected.summary, "extractive", [])

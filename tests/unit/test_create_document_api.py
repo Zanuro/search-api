@@ -10,6 +10,10 @@ import httpx
 import pytest
 
 from search_api.domain.errors import DatabaseUnavailable
+from search_api.summaries import SummaryResult
+from search_api.summaries.extractive import ExtractiveSummarizer
+from search_api.summaries.fake import FakeSummarizer
+from search_api.summaries.fallback import FallbackSummarizer
 from tests.unit.wiring import make_app
 
 JOHN = {"first_name": "John", "last_name": "Doe", "email": "john.doe@neviswealth.com"}
@@ -42,6 +46,9 @@ async def test_document_for_an_existing_client_is_created_with_every_field(api, 
     assert body["client_id"] == john_id
     assert body["title"] == UTILITY_BILL["title"]
     assert body["content"] == UTILITY_BILL["content"]
+    assert body["summary"] == UTILITY_BILL["content"]
+    assert body["summary_source"] == "extractive"
+    assert body["tags"] == []
     created_at = datetime.fromisoformat(body["created_at"])
     assert created_at.utcoffset() == timedelta(0)
 
@@ -133,3 +140,35 @@ async def test_unreachable_database_is_a_503_problem_for_document_endpoints(meth
     assert response.status_code == 503
     assert response.headers["content-type"] == "application/problem+json"
     assert response.json()["detail"] == "The database is unavailable. Try again shortly."
+
+
+async def test_stores_scripted_summary_once_at_create_and_reuses_it_on_reads():
+    scripted = SummaryResult(summary="March invoice.", source="llm", tags=["electricity"])
+    summarizer = FakeSummarizer(scripted)
+    transport = httpx.ASGITransport(app=make_app(summarizer=summarizer))
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as api:
+        owner = (await api.post("/clients", json=JOHN)).json()["id"]
+        created = await api.post(f"/clients/{owner}/documents", json=UTILITY_BILL)
+        stored = (await api.get(created.headers["location"])).json()
+        [hit] = (await api.get("/search", params={"q": "electricity"})).json()
+
+    assert stored == created.json()
+    assert stored["summary"] == hit["document"]["summary"] == scripted.summary
+    assert stored["summary_source"] == scripted.source
+    assert stored["tags"] == scripted.tags
+    assert summarizer.calls == [UTILITY_BILL["content"]]
+
+
+async def test_slow_primary_times_out_and_upload_still_succeeds(caplog):
+    slow = FakeSummarizer(SummaryResult(summary="Late.", source="llm", tags=[]), delay_s=0.1)
+    summarizer = FallbackSummarizer(slow, ExtractiveSummarizer(), timeout_s=0.001)
+    transport = httpx.ASGITransport(app=make_app(summarizer=summarizer))
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as api:
+        owner = (await api.post("/clients", json=JOHN)).json()["id"]
+        created = await api.post(f"/clients/{owner}/documents", json=UTILITY_BILL)
+
+    assert created.status_code == 201
+    assert created.json()["summary"] == UTILITY_BILL["content"]
+    assert created.json()["summary_source"] == "extractive"
+    assert "timeout" in caplog.text
+    assert UTILITY_BILL["content"] not in caplog.text

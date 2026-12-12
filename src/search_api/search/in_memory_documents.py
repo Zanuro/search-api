@@ -117,6 +117,7 @@ def _summary(document: Document) -> DocumentSummary:
         client_id=document.client_id,
         title=document.title,
         content_preview=document.content[:CONTENT_PREVIEW_CHARS],
+        summary=document.summary,
         created_at=document.created_at,
     )
 

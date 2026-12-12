@@ -26,6 +26,7 @@ from search_api.search.in_memory_documents import InMemoryDocumentCandidates
 from search_api.search.postgres import PostgresClientCandidates
 from search_api.search.postgres_documents import PostgresDocumentCandidates
 from search_api.search.service import SearchService
+from search_api.summaries.extractive import ExtractiveSummarizer
 from search_api.web.app import Lifespan, create_app
 
 
@@ -37,13 +38,14 @@ def make_embedder(settings: Settings) -> Embedder:
 
 def build_app(settings: Settings) -> FastAPI:
     embedder = make_embedder(settings)
+    summarizer = ExtractiveSummarizer()
     if settings.use_fakes:
         client_repository = InMemoryClientRepository()
         document_repository = InMemoryDocumentRepository(client_repository)
         client_service = ClientService(client_repository)
         return create_app(
             client_service,
-            DocumentService(document_repository, client_service, embedder),
+            DocumentService(document_repository, client_service, embedder, summarizer),
             SearchService(
                 InMemoryClientCandidates(client_repository),
                 InMemoryDocumentCandidates(document_repository),
@@ -55,7 +57,7 @@ def build_app(settings: Settings) -> FastAPI:
     client_service = ClientService(PostgresClientRepository(pool))
     return create_app(
         client_service,
-        DocumentService(PostgresDocumentRepository(pool), client_service, embedder),
+        DocumentService(PostgresDocumentRepository(pool), client_service, embedder, summarizer),
         SearchService(PostgresClientCandidates(pool), PostgresDocumentCandidates(pool), embedder),
         PostgresDatabaseProbe(pool),
         lifespan=_pool_lifespan(pool),

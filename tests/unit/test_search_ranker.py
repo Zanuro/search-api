@@ -132,6 +132,7 @@ def document_candidate(
         client_id=uuid4(),
         title=title,
         content_preview="Capitalization table of a seed-stage startup.",
+        summary="Capitalization table.",
         created_at=T0 + timedelta(minutes=minutes),
     )
     return DocumentCandidate(
