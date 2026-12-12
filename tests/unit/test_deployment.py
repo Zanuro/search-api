@@ -81,3 +81,15 @@ def test_malformed_live_key_is_rejected_without_printing_header():
     with pytest.raises(ValueError) as exc:
         LiveSettings(url="https://demo.vercel.app", key="secret-example\n")
     assert "secret-example" not in str(exc.value)
+
+
+def test_local_servers_disable_access_logs_that_would_include_client_searches() -> None:
+    # Uvicorn's default access log includes the whole URL, including ?q=<email>.
+    serve = subprocess.check_output(["make", "-n", "serve"], text=True)
+    runtime = next(
+        line
+        for line in Path("Dockerfile").read_text().splitlines()
+        if line.startswith("CMD") and "uvicorn " in line
+    )
+    for command in (serve, runtime):
+        assert "--no-access-log" in command

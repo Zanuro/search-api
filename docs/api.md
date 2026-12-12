@@ -6,7 +6,10 @@ once the stack runs. The brief's original sketch is in
 [`assignment/openapi-original.yaml`](assignment/openapi-original.yaml); field names and required
 fields match it.
 
-Search (`GET /search`) covers clients and documents in one ranked list.
+Checked against the [live OpenAPI 3.1.0 schema](https://zanuro-search-api.vercel.app/openapi.json)
+on 2026-12-12 (API version 0.1.0). [Try it in Swagger](https://zanuro-search-api.vercel.app/docs)
+using the key supplied privately. The deployed workspace uses extractive summaries.
+Use fictional records and search terms only.
 
 ## Conventions
 
@@ -20,9 +23,10 @@ Search (`GET /search`) covers clients and documents in one ranked list.
 
 ## Authentication
 
-When `SEARCH_API_API_KEYS` is empty or unset, all examples below work as written.
-When configured, add `-H "X-API-Key: $KEY"` to each data request with one reviewer key
-in `KEY`, or use **Authorize** at `/docs`. A missing, incorrect or repeated header adds
+Local and Compose servers run without authentication when `SEARCH_API_API_KEYS` is empty or unset.
+The production entry point requires a key configuration.
+For protected data requests supply one `X-API-Key` header as in the [curl example](../README.md#examples),
+or use **Authorize** at `/docs`. A missing, incorrect or repeated header adds
 a possible `401` response to every operation below except `GET /health`. The docs at
 `/docs`, `/redoc` and `/openapi.json` remain public.
 
@@ -36,15 +40,18 @@ Content-Type: application/problem+json
 
 ## Endpoints
 
+The table includes the live `401` responses for the six operations using the
+`ApiKey` security scheme. Local servers with authentication disabled omit them.
+
 | Method | Path | Success | Errors |
 |---|---|---|---|
-| `POST` | `/clients` | `201` Client, `Location: /clients/{id}` | `409`, `422`, `503`, `500` |
-| `GET` | `/clients/{client_id}` | `200` Client | `404`, `503`, `500` |
-| `POST` | `/clients/{client_id}/documents` | `201` Document, `Location: /documents/{id}` | `404`, `422`, `503`, `500` |
-| `GET` | `/clients/{client_id}/documents` | `200` Document[] (newest first) | `404`, `503`, `500` |
-| `GET` | `/documents/{document_id}` | `200` Document | `404`, `503`, `500` |
+| `POST` | `/clients` | `201` Client, `Location: /clients/{id}` | `401`, `409`, `422`, `503`, `500` |
+| `GET` | `/clients/{client_id}` | `200` Client | `401`, `404`, `503`, `500` |
+| `POST` | `/clients/{client_id}/documents` | `201` Document, `Location: /documents/{id}` | `401`, `404`, `422`, `503`, `500` |
+| `GET` | `/clients/{client_id}/documents` | `200` Document[] (newest first) | `401`, `404`, `503`, `500` |
+| `GET` | `/documents/{document_id}` | `200` Document | `401`, `404`, `503`, `500` |
 | `GET` | `/health` | `200` `{"status":"ok","database":"ok"}` | `503`, `500` |
-| `GET` | `/search?q=&type=&limit=` | `200` Hit[] (best first, `[]` when none) | `422`, `503`, `500` |
+| `GET` | `/search?q=&type=&limit=` | `200` Hit[] (best first, `[]` when none) | `401`, `422`, `503`, `500` |
 
 An unknown path is a `404` problem; a wrong method a `405` problem with an `Allow` header.
 
@@ -54,9 +61,9 @@ An unknown path is a `404` problem; a wrong method a `405` problem with an `Allo
 |---|---|---|
 | `first_name` | string, **required** | trimmed; 1–100 chars |
 | `last_name` | string, **required** | trimmed; 1–100 chars |
-| `email` | string, **required** | valid address (syntax only, no DNS), ≤ 254 chars; unique **ignoring case**; stored and returned as submitted |
+| `email` | string, **required** | trimmed, valid address (syntax only, no DNS), ≤ 254 chars; unique **ignoring case**; stored and returned as submitted |
 | `description` | string or `null` | ≤ 2,000 chars; default `null` |
-| `social_links` | string[] | ≤ 10 http(s) URLs (each ≤ 2,048 chars), kept verbatim; default `[]` |
+| `social_links` | string[] | ≤ 10 http(s) URLs (each trimmed, ≤ 2,048 chars); default `[]` |
 
 Response: the Client — the fields above plus `id` (UUID) and `created_at`.
 
@@ -161,9 +168,13 @@ curl -i localhost:8000/health
 | `type` | optional: `client` or `document` — only that kind of hit (else `422`, `field: "type"`) |
 | `limit` | optional: 1–100, default 20 — most hits returned (else `422`, `field: "limit"`) |
 
-The response is one array, best first. Every hit has `type` (`client` or `document`), `score`
+The response is one array of `ClientHit` or `DocumentHit` objects, best first.
+Use the `type` field to distinguish the two schemas. Every hit has `type` (`client` or `document`), `score`
 (0–1), `matched_fields` and `matched_terms`, plus `client`, or `document` and `highlight`.
 Letter case and accents never matter (`maria garcia` finds María García).
+
+The server considers at most 50 candidates per search channel before ranking.
+A high `limit` may return fewer hits even when additional records match.
 
 **Clients** get the score of their strongest match (D-032):
 
@@ -175,7 +186,7 @@ Letter case and accents never matter (`maria garcia` finds María García).
 | `0.4` | every (non-stop) word of `q` is a word of the description, plurals included | `vineyard`, `vineyards` |
 
 `matched_fields` lists the fields that matched (`description` is added whenever the description
-matched too). The query is matched literally: `%`, `_` and quotes are just characters, and a query
+matched too). In substring matching, `%`, `_` and quotes are just characters. A query
 with no letter or digit returns `[]`.
 
 **Keyword matches** require every non-stop word of `q` in the title, content or stored tags.

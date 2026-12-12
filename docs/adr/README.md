@@ -32,3 +32,9 @@ What gets easier, what gets harder, what we must watch.
 [0003. Use a Groq-hosted open model with extractive fallback](0003-groq-summaries.md) · accepted
 
 [0004. Index document type and purpose tags in keyword search](0004-search-tags.md) · accepted
+
+[0005. Deploy on Vercel with Neon Postgres](0005-vercel-neon.md) · accepted
+
+[0006. Require a reviewer key on deployed data operations](0006-reviewer-keys.md) · accepted
+
+[0007. Keep records and search indexes in Postgres](0007-postgres-storage.md) · accepted

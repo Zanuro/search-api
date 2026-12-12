@@ -652,3 +652,15 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   Vercel uses the pooled URL to limit pressure on Neon as workers scale.
 - Revisit for per-user permissions, concurrent releases or data imports needing
   resumable writes. See [production verification](deployment.md#first-production-run).
+
+### D-043 Keep client searches out of local access logs
+
+- Accepted 2026-12-12 for TASK-020.
+- A search can carry a name or email in `q`. In a clean Compose run, Uvicorn
+  printed the entire request URL at INFO. Disable its access log in the runtime
+  image and `make serve`. Preserve application errors and startup diagnostics.
+- A custom formatter could retain request counts and timings but would also need
+  to remove identifying paths and query strings. The demo has no need for this
+  additional logging. Revisit when operational monitoring needs per-route metrics.
+- Browser history and hosting infrastructure have separate logging policies.
+  Keep the shared reviewer demo limited to fictional data.

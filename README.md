@@ -5,7 +5,17 @@ assignment). Find a client by a fragment of name, email or company (`NevisWealth
 `john.doe@neviswealth.com`) and documents by what they are for (`address proof` → a utility bill).
 
 **[Open the deployed API](https://zanuro-search-api.vercel.app/docs)** and click **Authorize** with the privately supplied key. Try the [search examples](#examples).
-Hybrid search passes [all 18 golden queries](docs/evals/2026-12-12-search-prd-002.md).
+The [final regression](docs/development-history.md#task-020) passed all 18 golden queries.
+Both examples from the brief ranked first.
+
+## Deploy and reviewer access
+
+Request a key privately from the project owner. The [live demo](https://zanuro-search-api.vercel.app/docs)
+uses extractive summaries and one shared workspace. **Use fictional data only.** Every key
+can read and add records. Hosting providers and browsers may retain search URLs.
+[Health](https://zanuro-search-api.vercel.app/health) and documentation are public.
+For your own deployment, follow the [Vercel and Neon setup](docs/deployment.md)
+before running `make deploy` from a clean checkout.
 
 | Read this | For |
 |---|---|
@@ -17,16 +27,16 @@ Hybrid search passes [all 18 golden queries](docs/evals/2026-12-12-search-prd-00
 | [`docs/spikes/`](docs/spikes/) | Evidence: embedding-model test, Postgres vs Elasticsearch/OpenSearch |
 | `.prds/`, `.tasks/` | Plans (4 PRDs) and 20 task slices |
 
-## Planned stack
+## Stack
 
-FastAPI (Python 3.12) · Postgres 17 with `pg_trgm`, full-text search and `pgvector` · local
+FastAPI (Python 3.12) · Postgres (17 locally, 18 on Neon) with `pg_trgm`, full-text search and `pgvector` · local
 embeddings (fastembed `BAAI/bge-small-en-v1.5`) · hybrid ranking (lexical + wealth/KYC concept map +
 semantic, fused with RRF) · optional summaries via an open model on Groq (`openai/gpt-oss-20b`) with
-an offline fallback · docker-compose · deploy on Vercel + Neon with an API key.
+an offline fallback · Docker Compose · Vercel + Neon with a reviewer API key.
 
 ## Quick start
 
-Needs Docker (with Compose) and `make`; no `.env`, keys or local Python.
+Needs Docker with Compose and `make`. No `.env`, keys or local Python required.
 
 ```bash
 git clone https://github.com/Zanuro/search-api.git && cd search-api
@@ -46,31 +56,46 @@ curl -G --data-urlencode "q=employee shares vesting" localhost:8000/search  # RS
 
 Then open **http://localhost:8000/docs** (Swagger UI: every endpoint, example and error) or read
 [`docs/api.md`](docs/api.md) (Markdown reference with curl examples). Re-running `make seed` is
-safe: existing clients are skipped. `make down` stops the stack (data kept).
+safe because existing clients are skipped. `make down` stops the stack and keeps the data.
+
+Run the [search examples](#examples) before adding your own data. These optional
+write examples change the results of subsequent searches.
 
 ```bash
-curl localhost:8000/health          # → {"status":"ok","database":"ok"} (503 when the db is down)
+curl localhost:8000/health
 curl -i --json '{"first_name":"Ada","last_name":"Lovelace","email":"ada@example.org"}' \
-  localhost:8000/clients            # → 201, Location: /clients/{id}
-curl -i localhost:8000/clients/<id> # → 200 (404 problem+json for an unknown or malformed id)
+  localhost:8000/clients  # 201 with Location and the client id
+# Copy the id from the response into CLIENT_ID before continuing.
+CLIENT_ID='replace-with-the-client-id'
+curl -i "localhost:8000/clients/$CLIENT_ID"
 curl -i --json '{"title":"Utility bill","content":"Electricity bill for 12 Harbour Road."}' \
-  localhost:8000/clients/<id>/documents  # → 201, Location: /documents/{id}
-curl localhost:8000/clients/<id>/documents  # → that client's documents, newest first
+  "localhost:8000/clients/$CLIENT_ID/documents"
+curl "localhost:8000/clients/$CLIENT_ID/documents"  # newest first
 make db-psql        # select * from clients; select * from documents;
 ```
 
 Bodies must be JSON with `Content-Type: application/json` (`curl --json`, or `-H` with `-d`; D-026).
 
-## Optional API keys
+## API
 
-By default the API accepts requests without credentials. To try reviewer access locally,
+| Request | Result |
+|---|---|
+| `POST /clients` | `201` with the client and a `Location` header. Duplicate email returns `409`. |
+| `POST /clients/{client_id}/documents` | `201` with the indexed document and its summary. Unknown client returns `404`. |
+| `GET /search?q=…` | `200` with ranked clients and documents. Filter by `type` or cap results with `limit`. Blank queries return `422`. |
+
+See [all operations and error bodies](docs/api.md) or the [live schema](https://zanuro-search-api.vercel.app/openapi.json).
+
+### Optional API keys
+
+By default the local API accepts requests without credentials. To try reviewer access locally,
 generate a disposable key and keep it in your shell for the demo.
 
 ```bash
 export SEARCH_API_API_KEYS="$(openssl rand -hex 32)"
 make seed
 curl -i 'localhost:8000/search?q=NevisWealth'  # 401
-curl -H "X-API-Key: $SEARCH_API_API_KEYS" 'localhost:8000/search?q=NevisWealth'
+printf 'X-API-Key: %s\n' "$SEARCH_API_API_KEYS" | curl -H @- 'localhost:8000/search?q=NevisWealth'
 ```
 
 Open [Swagger UI](http://localhost:8000/docs), choose **Authorize**, enter the key and
@@ -102,9 +127,19 @@ in [`.env.example`](.env.example) use `SEARCH_API_SUMMARY_MODEL=openai/gpt-oss-2
 
 ## Examples
 
-Run `make seed` on a fresh stack without a Groq key to reproduce these searches. Each example shows the
-response from the local API with some fields omitted. The order and values are unchanged.
-All return `200 OK` except the last. See the [API reference](docs/api.md) for all fields.
+These nine response excerpts come from the [deployed API](https://zanuro-search-api.vercel.app/docs)
+on 2026-12-12. They preserve result order and all values shown. Only the last request
+returns an error. For the complete field list see the [API reference](docs/api.md).
+
+Run the commands as written after `make seed` on a fresh local stack with no keys.
+To replay them online, enter the same query parameters in Swagger after **Authorize**.
+For curl, supply the reviewer key in `SEARCH_API_LIVE_KEY` through your environment
+and pass the header via standard input. For example, to find John Doe, run
+
+```bash
+printf 'X-API-Key: %s\n' "$SEARCH_API_LIVE_KEY" | \
+  curl -H @- 'https://zanuro-search-api.vercel.app/search?q=NevisWealth'
+```
 
 ### Find a client by company
 
@@ -212,7 +247,17 @@ curl -i 'http://localhost:8000/search?q='
 }
 ```
 
-## Development
+## Design decisions and trade-offs
+
+Postgres handles text, typo and vector matching in one transactionally consistent
+store. Ranking combines keywords and embeddings because the model alone missed
+some KYC terms. [A directional concept map](docs/evals/2026-12-12-search-concept-map.md)
+raised recall@5 from 0.17 to 0.89 but needs manual upkeep. [Adding embeddings](docs/evals/2026-12-12-search-hybrid.md)
+found paraphrases and raised recall@5 to 1.00 on this small English dataset.
+The model adds startup time and upload latency. See the [decision log](docs/decision-log.md)
+for alternatives and [key design decisions](#key-design-decisions) for a summary.
+
+## Testing
 
 Needs [uv](https://docs.astral.sh/uv/) (Python 3.12 is fetched by uv).
 
@@ -225,6 +270,7 @@ make test-integration  # real embeddings + Postgres, also two fictional Groq upl
 make eval           # golden metrics without Groq, even if a key is configured
 make eval EVAL_WITH_TAGS=1  # opt in to sending all 18 fictional documents to Groq
 make docker-test    # check + unit tests in a clean container
+make test-live      # read-only checks with SEARCH_API_LIVE_URL and SEARCH_API_LIVE_KEY
 ```
 
 Outside Docker, fastembed downloads its weights on first use. To reuse an existing cache offline,
@@ -233,6 +279,8 @@ numbered filenames under `docs/evals/`. Set `EVAL_OUT_DIR` to direct reports els
 The optional tag run needs `SEARCH_API_GROQ_API_KEY` and takes about two minutes. It spaces
 out uploads to reduce rate limiting, prints coverage and refuses to write a comparison
 if any document falls back or lacks tags.
+
+For the [live checks](docs/deployment.md#try-the-reviewer-api), use the verified production URL and a private key.
 
 Other targets: `make serve` (local uvicorn with reload; `make db-up && make migrate` first),
 `make migrate`, `make db-up`. Seed a locally served API with
@@ -276,7 +324,7 @@ Agent-first workflow; the rules live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 | TASK-017 | A protected Vercel preview embedded `address proof` in 17 ms warm (median). | [Repeat the bundled and download trials](docs/deployment.md#repeat-the-comparison). |
 | TASK-018 | [Optional API keys](#optional-api-keys) protect reads, writes and searches. | Set `SEARCH_API_API_KEYS`, run `make seed` and use **Authorize** at `/docs`. |
 | TASK-019 | Vercel serves the seeded Neon workspace. | Follow the [deployment guide](docs/deployment.md) and run `make test-live` to verify access and rankings. |
-| TASK-020 | _Submission_ | |
+| TASK-020 | [All 13 requirements](docs/SCOPE.md) verified. Local access logs omit search queries. | Run [Quick start](#quick-start) and replay the [nine examples](#examples) or run [the checks](#testing). |
 
 ## Key design decisions
 
@@ -284,7 +332,7 @@ Full reasoning and revisit triggers in [`docs/decision-log.md`](docs/decision-lo
 
 | Decision | Why (one line) |
 |---|---|
-| Postgres + pgvector + pg_trgm, not Elasticsearch/OpenSearch (D-002, D-024) | One light service covers every search primitive; ES would add dual-write, a JVM in compose and a paid deploy |
+| [One Postgres store](docs/adr/0007-postgres-storage.md) with pgvector and pg_trgm (D-002, D-024) | One light service covers every search primitive; ES would add dual-write, a JVM in compose and a paid deploy |
 | Hybrid lexical + semantic search fused with RRF (D-003) | Spike: small embedding models alone miss `address proof → utility bill`; keyword search alone misses paraphrases |
 | Curated wealth/KYC concept map for query expansion (D-005) | That link is compliance domain knowledge; deterministic and explainable |
 | Local fastembed bge-small embeddings (D-004) | Offline for reviewers, no keys; best of 8 small models in the spike |
@@ -293,6 +341,7 @@ Full reasoning and revisit triggers in [`docs/decision-log.md`](docs/decision-lo
 | `/search` returns a typed array with `matched_fields`/`matched_terms` (D-010) | Keeps the brief's array contract and explains each hit |
 | problem+json errors, 404/409/422/401/503 (D-012) | "Proper HTTP codes" is an explicit requirement |
 | Document content stored verbatim; FK to clients backs the service check (D-028) | The advisor's text is not rewritten; orphan documents are impossible |
+| Disable local Uvicorn access logs (D-043) | Search URLs can contain full names and email addresses. Startup and error logs remain available. |
 | Production credentials required (D-042) | A missing key blocks Vercel startup. In-process seeding uses the direct Neon connection and the same model as the deployed API. |
 | Vercel + Neon with [bundled bge-small](docs/deployment.md#vercel-embedding-measurements) (D-016, D-041) | The probe fit at 265.62 MB before optimization and loaded the model without a runtime download. |
 | Optional `X-API-Key` (D-017, D-040) | Reviewers can use curl or Swagger without accounts. Every key grants access to the same workspace. |
@@ -301,7 +350,6 @@ Full reasoning and revisit triggers in [`docs/decision-log.md`](docs/decision-lo
 | Email checked by `email-validator`, stored as submitted, unique on `lower(email)` (D-027) | Contract returns the email as typed; well-tested rules instead of a regex |
 | `make seed` goes through the public API; a `409` skips the client and its documents (D-029) | Exercises real validation; re-runs create nothing; only Docker needed |
 | OpenAPI shows the real problem+json errors, examples from the golden data (D-030) | `/docs` is a deliverable; FastAPI's default 422 shape is never sent |
-| Client search starts as a literal whole-query substring; symbol-only queries match nothing (D-031) | `NevisWealth` works end to end; `%`, quotes or `' OR '1'='1` can never match everything |
 | Client tiers: exact > every term > trigram typo > description FTS, accent-folded, non-overlapping score bands (D-032) | The obvious answer comes first; typos and accents still find the client; all four checks are GIN-indexed |
 | Documents by English FTS (title weighted over content, accents folded), scores normalised to the best document, merged with clients by score, ties → clients (D-033) | Stemmed, indexed keyword search that is searchable on insert; a name still lists the client before her documents |
 | `make eval` scores the golden queries on the mixed result list, through the in-process API over a fresh throwaway Postgres (D-034) | Measures what the advisor sees, including cross-type burial; every run starts from the same rows and never touches dev data |

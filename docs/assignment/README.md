@@ -31,12 +31,14 @@ Follow REST conventions and proper HTTP status codes. Document the API (Swagger 
 
 ## Deliverables
 
-- [ ] Source code in a repo
-- [ ] `docker-compose` for reproducibility
-- [ ] Tests for core logic and edge cases
-- [ ] `README.md` with setup instructions and **example search queries and responses**
-- [ ] API documentation (Swagger or Markdown)
-- [ ] Bonus: deployed somewhere, with credentials for the reviewers
+See the [requirement checklist](../SCOPE.md) for verification and links.
+
+- [x] Source code in a repo
+- [x] `docker-compose` for reproducibility
+- [x] Tests for core logic and edge cases
+- [x] `README.md` with setup instructions and **example search queries and responses**
+- [x] API documentation (Swagger or Markdown)
+- [x] Bonus: deployed somewhere, with credentials for the reviewers
 
 ## Effort and evaluation
 

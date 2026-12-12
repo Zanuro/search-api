@@ -6,4 +6,4 @@ Entry format: `- **<file or slice>** — <violation> — scope: <estimate>`
 
 ## Entries
 
-<!-- none yet -->
+- **Test helpers in tests/unit/test_openapi_docs.py, test_read_documents_api.py and test_search_api.py** — replace untyped `dict` response annotations with typed JSON structures (checklist 10, test code only) — scope: three test files.

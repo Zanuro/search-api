@@ -1,6 +1,6 @@
 # PRD 004 — Deploy (Vercel + Neon), API-key access, submission package
 
-Status: planned · Depends on: PRD 001, PRD 002 (PRD 003 optional) · Decisions: D-016, D-017,
+Status: completed 2026-12-12 · Depends on: PRD 001, PRD 002 (PRD 003 optional) · Decisions: D-016, D-017,
 D-019, D-024 · Requirements: `docs/SCOPE.md` R6, R7, R10, R12, R13
 
 ## Problem Statement

@@ -33,7 +33,7 @@ RUN uv sync --locked --no-dev \
 USER app
 
 EXPOSE 8000
-CMD ["sh", "-c", "python -m search_api.db.migrations && exec uvicorn search_api.factory:create_app_from_env --factory --host 0.0.0.0 --port 8000"]
+CMD ["sh", "-c", "python -m search_api.db.migrations && exec uvicorn search_api.factory:create_app_from_env --factory --no-access-log --host 0.0.0.0 --port 8000"]
 
 
 FROM base AS test

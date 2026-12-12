@@ -260,3 +260,11 @@ configuration. Staging moves the package to the import root beside the pinned
 model. `uv export --locked` supplies runtime requirements. The script checks the
 five snapshot hashes and the assigned production alias. Seeding uses the app's
 lifespan and ASGI transport, keeping the reviewer key out of fixture writes.
+
+## TASK-020 — Submission verification (PRD 004, D-043)
+
+The [examples](../README.md#examples) omit variable fields such as generated IDs.
+Replay checks compare every displayed value, array length, result order and HTTP
+status. The [live tests](../tests/live/test_smoke.py) separately exercise the key
+challenge. [Local launch settings](../tests/unit/test_deployment.py) suppress
+Uvicorn access logs because a search URL can contain a client's email.
