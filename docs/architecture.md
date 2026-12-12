@@ -24,6 +24,10 @@ HTTP (FastAPI, problem+json errors, optional X-API-Key)            web/
 Composition root: one factory builds services from `Settings` (`SEARCH_API_` env prefix), picking
 real or Fake adapters (`SEARCH_API_USE_FAKES`, presence of `SEARCH_API_GROQ_API_KEY`).
 
+A document upload checks the client and the document cap first, then summarises and embeds at the
+same time. If either fails the other is cancelled. The document and its chunks are written in one
+transaction (D-071).
+
 ## Package layout
 
 ```
@@ -95,7 +99,7 @@ per client repository and perform the same cascade without yielding.
 
 | Service | Port | Real adapter | Fake | Needed for |
 |---|---|---|---|---|
-| Embeddings | `Embedder` | fastembed bge-small (in-process ONNX) | scripted unit vectors | document create, search, reindex |
+| Embeddings | `Embedder` | fastembed bge-small (in-process ONNX, `SEARCH_API_EMBEDDING_THREADS` threads; D-071) | scripted unit vectors | document create, search, reindex |
 | Summaries | `Summarizer` | Groq `openai/gpt-oss-20b` (OpenAI-compatible) | scripted | document create (optional) |
 | Database | repositories | psycopg 3 async pool | in-memory (search candidates: scripted per query, plain substring match otherwise; D-063) | everything |
 | Database | `RequestCounter` | one upsert per keyed request | in-memory | per-key rate limits |

@@ -37,6 +37,26 @@ def test_deployment_requires_bundled_weights(monkeypatch, tmp_path):
         runpy.run_path(str(entry))
 
 
+@pytest.mark.parametrize(("configured", "threads"), [(None, 2), ("1", 1), ("6", 6)])
+def test_vercel_embeds_with_two_threads_unless_configured(
+    monkeypatch, tmp_path, configured, threads
+):
+    # A Vercel function has 1 vCPU (2 on Performance) whatever CPU count it reports (D-071).
+    (tmp_path / "api").mkdir()
+    (tmp_path / "model").mkdir()
+    (tmp_path / "model" / "model_optimized.onnx").write_bytes(b"")
+    entry = tmp_path / "api" / "index.py"
+    entry.write_bytes(ENTRY.read_bytes())
+    monkeypatch.chdir(tmp_path)  # Ignore any developer .env file.
+    monkeypatch.setenv("SEARCH_API_API_KEYS", "example")
+    monkeypatch.setenv("SEARCH_API_DATABASE_URL", "postgresql://test.invalid/demo")
+    monkeypatch.delenv("SEARCH_API_EMBEDDING_THREADS", raising=False)
+    if configured is not None:
+        monkeypatch.setenv("SEARCH_API_EMBEDDING_THREADS", configured)
+
+    assert runpy.run_path(str(entry))["settings"].embedding_threads == threads
+
+
 async def test_missing_local_model_cannot_fall_back_to_download(tmp_path):
     from search_api.config import Settings
     from search_api.domain.errors import EmbeddingUnavailable

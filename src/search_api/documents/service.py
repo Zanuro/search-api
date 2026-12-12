@@ -1,5 +1,6 @@
 """Document use cases. Mints ids and timestamps; storage goes through the repository port."""
 
+import asyncio
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
@@ -10,10 +11,10 @@ from search_api.domain.documents import Document, DocumentCreate
 from search_api.domain.errors import DocumentLimitReached, DocumentNotFound
 from search_api.domain.paging import DocumentPosition, Page, fit
 from search_api.embeddings import Embedder
-from search_api.summaries import Summarizer
+from search_api.summaries import Summarizer, SummaryResult
 
 
-async def embed_document(document: Document, embedder: Embedder) -> Chunks:
+async def embed_document(document: DocumentCreate, embedder: Embedder) -> Chunks:
     texts = chunk(document.title, document.content)
     vectors = await embedder.passages(texts)
     return list(zip(texts, vectors, strict=True))
@@ -41,7 +42,7 @@ class DocumentService:
         client = await self._clients.get(client_id)
         if await self._repository.count() >= self._max_documents:
             raise DocumentLimitReached
-        result = await self._summarizer.summarize(new_document.content)
+        result, chunks = await self._summarize_and_embed(new_document)
         document = Document(
             summary=result.summary,
             summary_source=result.source,
@@ -51,9 +52,20 @@ class DocumentService:
             client_id=client.id,
             created_at=datetime.now(UTC),
         )
-        chunks = await embed_document(document, self._embedder)
         await self._repository.add(document, chunks)
         return document
+
+    async def _summarize_and_embed(
+        self, new_document: DocumentCreate
+    ) -> tuple[SummaryResult, Chunks]:
+        """Both at once. A failure cancels the other and is raised as itself, not as a group."""
+        try:
+            async with asyncio.TaskGroup() as group:
+                summary = group.create_task(self._summarizer.summarize(new_document.content))
+                chunks = group.create_task(embed_document(new_document, self._embedder))
+        except ExceptionGroup as failed:
+            raise failed.exceptions[0]  # noqa: B904 - its own __cause__ stays
+        return summary.result(), chunks.result()
 
     async def delete(self, document_id: str) -> None:
         # UUID() accepts stray hyphens. Only delete by the canonical id we return.
