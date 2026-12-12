@@ -34,12 +34,20 @@ def create_app(
 ) -> FastAPI:
     app = FastAPI(
         title=API_TITLE,
+        docs_url=None,
         description=API_DESCRIPTION,
         version=__version__,
         openapi_tags=TAGS,
         lifespan=lifespan,
     )
     web = Path(__file__).parent
+    docs = (web / "docs.html").read_text(encoding="utf-8")
+
+    @app.get("/docs", include_in_schema=False)
+    async def swagger_ui() -> HTMLResponse:
+        return HTMLResponse(docs, headers={"Cache-Control": "no-store"})
+
+    app.mount("/docs/assets", StaticFiles(directory=web / "swagger"), name="swagger")
     template = (web / "playground.html").read_text(encoding="utf-8")
     page = template.replace("{{auth}}", str(bool(api_keys)).lower()).replace(
         "{{version}}", __version__

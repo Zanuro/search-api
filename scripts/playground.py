@@ -5,6 +5,28 @@ import os
 from playwright.sync_api import expect, sync_playwright
 
 
+def swagger(page):
+    origin = f"http://127.0.0.1:{int(os.environ['DEMO_LOCAL_PORT'])}"
+
+    def local_only(route):
+        if route.request.url.startswith(origin + "/"):
+            route.continue_()
+        else:
+            route.abort()
+
+    page.route("**/*", local_only)
+    page.goto(origin + "/docs")
+    expect(page.locator(".opblock")).to_have_count(9)
+    page.get_by_role("button", name="Authorize", exact=True).first.click()
+    expect(page.locator(".auth-container")).to_contain_text("X-API-Key")
+    page.get_by_role("button", name="Close", exact=True).last.click()
+    page.locator(".opblock-summary").filter(has_text="/health").click()
+    page.get_by_role("button", name="Try it out").click()
+    page.get_by_role("button", name="Execute", exact=True).click()
+    expect(page.locator(".live-responses-table")).to_contain_text('"database": "ok"')
+    page.unroute("**/*", local_only)
+
+
 def searches(page):
     page.goto(f"http://127.0.0.1:{int(os.environ['DEMO_LOCAL_PORT'])}/", wait_until="networkidle")
     page.get_by_text("NevisWealth", exact=True).click()
@@ -96,6 +118,7 @@ if __name__ == "__main__":
         page.set_default_timeout(8000)
         errors = []
         page.on("pageerror", lambda e: errors.append(e.name))
+        swagger(page)
         searches(page)
         create_sample(page)
         manual(page)

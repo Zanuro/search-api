@@ -290,11 +290,36 @@ def test_swagger_login_page_is_not_public_documentation():
         checks.swagger(api)
 
 
+def test_swagger_rejects_missing_javascript_even_when_the_docs_page_responds():
+    def respond(request: httpx.Request) -> httpx.Response:
+        assert "X-API-Key" not in request.headers
+        if request.url.path == "/docs":
+            return httpx.Response(200, text=SWAGGER_PAGE)
+        assert request.url.path == "/docs/assets/swagger-ui-bundle.js"
+        return httpx.Response(200, text="login page")
+
+    with fake_api(respond) as api, pytest.raises(pytest.fail.Exception, match="Swagger bundle"):
+        checks.swagger(api)
+
+
+SWAGGER_PAGE = (
+    "/docs/assets/swagger-ui-bundle.js /docs/assets/swagger-ui.css "
+    "/docs/assets/init.js /openapi.json"
+)
+
+
 def test_swagger_requires_the_search_key_scheme():
     def respond(request: httpx.Request) -> httpx.Response:
         assert "X-API-Key" not in request.headers
         if request.url.path == "/docs":
-            return httpx.Response(200, text="SwaggerUIBundle /openapi.json")
+            return httpx.Response(200, text=SWAGGER_PAGE)
+        if request.url.path.startswith("/docs/assets/"):
+            media = "text/css" if request.url.path.endswith(".css") else "text/javascript"
+            return httpx.Response(
+                200,
+                text="SwaggerUIBundle /openapi.json .swagger-ui",
+                headers={"content-type": media},
+            )
         assert request.url.path == "/openapi.json"
         return httpx.Response(200, json={"paths": {}})
 

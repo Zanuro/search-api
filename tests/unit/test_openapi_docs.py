@@ -149,6 +149,19 @@ async def test_swagger_ui_is_served(api):
 
     assert response.status_code == 200
     assert "swagger-ui" in response.text
+    assert 'href="/openapi.json"' in response.text
+    assert "https://" not in response.text
+    for name, mime, marker in [
+        ("swagger-ui-bundle.js", "javascript", b"SwaggerUIBundle"),
+        ("swagger-ui.css", "text/css", b".swagger-ui"),
+        ("init.js", "javascript", b"/openapi.json"),
+    ]:
+        path = f"/docs/assets/{name}"
+        assert f'"{path}"' in response.text
+        asset = await api.get(path)
+        assert asset.status_code == 200
+        assert mime in asset.headers["content-type"]
+        assert marker in asset.content
 
 
 async def test_swagger_document_and_search_examples_show_the_stored_summary(api, spec):

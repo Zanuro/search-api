@@ -26,7 +26,9 @@ client and confirm the cascade. Disconnect to clear the page and key.
 
 For an isolated browser check, run `make test-playground`. It installs
 Playwright Chromium through uv, creates a disposable Docker stack and runs
-desktop and mobile layout checks. No hosted credentials are used.
+desktop and mobile layout checks. It also blocks third-party requests while
+opening Swagger UI, checks all nine operations, opens the authorization dialog
+and executes the health request. No hosted credentials are used.
 
 For the API reference start at [Swagger on Vercel](https://nevis-search-api.vercel.app/docs).
 Authorize with the private reviewer key. Only enter fictional data. Anyone

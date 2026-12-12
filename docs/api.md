@@ -11,6 +11,11 @@ for the deployed version. [Try it in Swagger](https://nevis-search-api.vercel.ap
 using the key supplied privately. The deployed workspace uses extractive summaries.
 Use fictional records and search terms only.
 
+The API serves Swagger UI directly at [`/docs`](https://nevis-search-api.vercel.app/docs).
+It needs no external CDN. Select **Authorize** to enter a reviewer key, or try
+**GET /health** without one. The [JSON schema](https://nevis-search-api.vercel.app/openapi.json)
+and [playground](https://nevis-search-api.vercel.app/) are available independently.
+
 ## Pagination
 
 API 0.2 changes the previously unlimited document list. Both list routes return

@@ -160,8 +160,19 @@ class _SearchSecurity(BaseModel):
 
 def swagger(api: httpx.Client) -> None:
     ui = _get(api, "Swagger", "/docs")
-    if b"SwaggerUIBundle" not in ui.content or b"/openapi.json" not in ui.content:
+    if b"/openapi.json" not in ui.content:
         pytest.fail("Swagger - expected UI", pytrace=False)
+    for label, name, mime, marker in [
+        ("Swagger bundle", "swagger-ui-bundle.js", "javascript", b"SwaggerUIBundle"),
+        ("Swagger CSS", "swagger-ui.css", "text/css", b".swagger-ui"),
+        ("Swagger startup", "init.js", "javascript", b"/openapi.json"),
+    ]:
+        path = f"/docs/assets/{name}"
+        if path not in ui.text:
+            pytest.fail(f"{label} - missing local asset", pytrace=False)
+        asset = _get(api, label, path)
+        if mime not in asset.headers.get("content-type", "") or marker not in asset.content:
+            pytest.fail(f"{label} - invalid asset", pytrace=False)
     response = _get(api, "Swagger schema", "/openapi.json")
     schema = _json("Swagger key scheme", response, TypeAdapter(_SearchSecurity))
     if schema.scheme != {
