@@ -8,7 +8,12 @@ from psycopg.conninfo import conninfo_to_dict
 from search_api.config import LOCAL_DATABASE_URL, load_settings
 from search_api.factory import build_app
 
+# A function gets 1 vCPU (2 on Performance), which the CPU count does not show (D-071).
+VERCEL_EMBEDDING_THREADS = 2
+
 settings = load_settings()
+if "embedding_threads" not in settings.model_fields_set:
+    settings = settings.model_copy(update={"embedding_threads": VERCEL_EMBEDDING_THREADS})
 if not settings.api_keys:
     raise SystemExit("Deployment requires SEARCH_API_API_KEYS.")
 

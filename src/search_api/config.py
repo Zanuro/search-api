@@ -1,11 +1,19 @@
 """Settings from the environment (`SEARCH_API_` prefix, optional `.env`)."""
 
+import os
 from typing import Annotated
 
 from pydantic import Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 LOCAL_DATABASE_URL = "postgresql://search:search@localhost:55432/search"
+# 12-CPU laptop: a 5k-word upload got no faster past 6 to 8 ONNX threads and slower at 12 (D-071).
+MAX_DEFAULT_EMBEDDING_THREADS = 8
+
+
+def default_embedding_threads(cpus: int | None = None) -> int:
+    """The CPU count, capped. It cannot see a container's or a function's CPU quota (D-071)."""
+    return min(cpus or os.cpu_count() or 1, MAX_DEFAULT_EMBEDDING_THREADS)
 
 
 class Settings(BaseSettings):
@@ -26,6 +34,8 @@ class Settings(BaseSettings):
     writes_per_hour: int = Field(default=30, gt=0)
     # Uploads beyond this many stored documents get a 409 (D-070), with or without keys.
     max_documents: int = Field(default=500, gt=0)
+    # ONNX threads per embedding call. ONNX Runtime starts them all when the model loads.
+    embedding_threads: int = Field(default_factory=default_embedding_threads, gt=0, le=64)
     groq_api_key: SecretStr = SecretStr("")
     summary_model: str = Field(default="openai/gpt-oss-20b", pattern=r"^\S+$")
     summary_timeout_s: float = Field(default=5.0, gt=0, allow_inf_nan=False)

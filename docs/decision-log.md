@@ -1278,3 +1278,48 @@ get an ADR in [`adr/`](adr/) when they ship (`/archive`).
   transaction: exact, but it serialises uploads to prevent an overshoot of a few documents.
 - Revisit if: the overshoot matters (take alternative 5), clients need a per-workspace or
   per-client quota, or the cap is reached in normal demo use.
+
+### D-071 Embedding threads follow the CPU count up to 8, Vercel keeps 2; summary and embedding run together
+
+- Date: 2026-12-12 · Status: accepted · Source: search-lab finding + rec (TASK-047, PRD 006)
+- Decision: `SEARCH_API_EMBEDDING_THREADS` (an integer from 1 to 64) sets the ONNX threads of
+  the embedding model. Unset, it is `os.cpu_count()` capped at 8. The Vercel entry point
+  (`api/index.py`) uses 2 unless the variable is set. Startup stops with `Invalid configuration.
+  Check SEARCH_API_EMBEDDING_THREADS.` for any other value. `DocumentService.create` runs the
+  summary and the embedding in one `asyncio.TaskGroup`. When one fails, the other is cancelled
+  and the original exception propagates (`EmbeddingUnavailable` stays a `503`). A failing Groq
+  summary still falls back to the extractive one inside `FallbackSummarizer`. The document and
+  its chunks are still written in one transaction, after both finish.
+- Why: one bge-small chunk took about 60 ms at the hard-coded 2 threads. Timings for a 5k-word
+  upload (31 chunks) embedded in one call, median of 5:
+
+  | Machine | 1 | 2 | 4 | 6 | 8 | 12 threads |
+  |---|---:|---:|---:|---:|---:|---:|
+  | macOS arm64, 12 CPUs (6 performance) | 4189 | 2282 | 1188 | 945 | 937 | 1151 ms |
+  | Linux container, `--cpus=1`, reports 12 CPUs | 3386 | 3823 | 8326 | | 15991 | ms |
+  | Linux container, `--cpus=2`, reports 12 CPUs | 3484 | 1802 | 2192 | | 4785 | ms |
+
+  More threads help up to the cores a process really gets and then hurt sharply, and
+  `os.cpu_count()` does not see a CPU quota. A Vercel function gets 2 GB / 1 vCPU (Standard,
+  the only size on Hobby) or 4 GB / 2 vCPUs (Performance), and the size cannot be set in
+  `vercel.json` ([Vercel docs](https://vercel.com/docs/functions/configuring-functions/memory)).
+  The CPU count the function reports is not measured, so the entry point pins 2: best at 2 vCPUs,
+  13% slower than 1 thread at 1 vCPU, and the value the deployment has run with. Memory does not
+  depend on threads: peak RSS was 603–606 MB for every count above while embedding 31 chunks in
+  one batch, within the 2 GB (TASK-049 measured 363 MB for the seed corpus). Through the local
+  API (host, extractive summaries) a 1k-word upload went from 405 to 164 ms and a 5k-word upload
+  from 2207 to 901 ms. With 2 threads the new code matches the old timings, so the gain is the
+  threads. Running the summary alongside the embedding hides a Groq call (up to its 5 s timeout)
+  behind the embedding instead of adding it. The extractive summary takes under a millisecond,
+  so it changes nothing there. A `TaskGroup` rather than `asyncio.gather`: after an embedding
+  failure `gather` would leave the Groq call running and send the text of a document that is
+  never stored.
+- Alternatives: (1) Keep 2 everywhere: safe, but a local or container upload stays 2.4 times
+  slower. (2) Read the cgroup quota (`/sys/fs/cgroup/cpu.max`): fixes `docker --cpus`, but Vercel
+  runs in a microVM, and it adds parsing for a setup nobody deploys; set the variable instead.
+  (3) Cap at 4: 1188 ms against 937 ms at 8 on the laptop, with the same quota risk. (4) Set the
+  variable in the Vercel project: the owner keeps Vercel and Neon settings unchanged, and a code
+  default keeps a fresh project safe. (5) `asyncio.gather`: see above.
+- Revisit if: a probe shows what `os.cpu_count()` reports on Vercel, the project moves to
+  Performance functions, the API is deployed to a container with a CPU limit (set the variable),
+  or the model changes (D-073).

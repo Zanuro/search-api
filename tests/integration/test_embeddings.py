@@ -1,14 +1,16 @@
+from functools import partial
+
 import pytest
 
 from evals.__main__ import evaluate
 from evals.golden import load_eval_dataset
-from search_api.embeddings.fastembed import FastEmbedder
+from search_api.embeddings.fastembed import FastEmbedder, load_model
 from search_api.seed import DEFAULT_DATASET
 
 
 @pytest.mark.integration
 async def test_local_model_puts_grants_closer_to_the_query_than_unrelated_text():
-    embedder = FastEmbedder()
+    embedder = FastEmbedder(partial(load_model, threads=2))
     query = await embedder.query("employee shares vesting")
     grant, bill = await embedder.passages(["Restricted stock units grant", "Electricity bill"])
     assert len(query) == len(grant) == len(bill) == 384

@@ -105,6 +105,14 @@ PY
 | `SEARCH_API_READS_PER_MINUTE` | `60` | `GET` requests per key per clock minute, counted in Neon (D-069) |
 | `SEARCH_API_WRITES_PER_HOUR` | `30` | `POST`/`DELETE` requests per key per clock hour, counted in Neon (D-069) |
 | `SEARCH_API_MAX_DOCUMENTS` | `500` | Stored documents before uploads get `409` (D-070) |
+| `SEARCH_API_EMBEDDING_THREADS` | `2` on Vercel | ONNX threads per embedding call, 1–64 (D-071) |
+
+   Leave `SEARCH_API_EMBEDDING_THREADS` unset. A Vercel function gets 2 GB with 1 vCPU
+   (Standard, the only size on Hobby) or 4 GB with 2 vCPUs (Performance), and the size is not
+   set in `vercel.json`. The entry point therefore uses 2 threads, whatever CPU count the function
+   reports. Elsewhere the default is the CPU count capped at 8. In a Linux container limited to one
+   CPU, 8 threads made a 5k-word upload four times slower than 2. Peak memory for that upload was
+   about 605 MB at any thread count.
 
    The counts live in the `rate_limit_windows` table (migration `0010`), keyed by the
    SHA-256 fingerprint of each key, never the key. A key over its budget gets `429`

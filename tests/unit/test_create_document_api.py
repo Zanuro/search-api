@@ -3,14 +3,17 @@
 Also: every document endpoint answers 503 when the database is unreachable.
 """
 
+import asyncio
 from datetime import datetime, timedelta
 from uuid import UUID, uuid4
 
 import httpx
 import pytest
 
-from search_api.domain.errors import DatabaseUnavailable
-from search_api.summaries import SummaryResult
+from search_api.domain.errors import DatabaseUnavailable, EmbeddingUnavailable
+from search_api.embeddings import Vector
+from search_api.embeddings.fake import FakeEmbedder
+from search_api.summaries import SummaryResult, SummaryUnavailable
 from search_api.summaries.extractive import ExtractiveSummarizer
 from search_api.summaries.fake import FakeSummarizer
 from search_api.summaries.fallback import FallbackSummarizer
@@ -179,3 +182,115 @@ async def test_slow_primary_times_out_and_upload_still_succeeds(caplog):
     assert created.json()["summary_source"] == "extractive"
     assert "timeout" in caplog.text
     assert UTILITY_BILL["content"] not in caplog.text
+
+
+class Overlap:
+    """Summary and embedding each wait for the other to start, so running them one after the
+    other fails instead of passing."""
+
+    def __init__(self) -> None:
+        self.summary = asyncio.Event()
+        self.embedding = asyncio.Event()
+
+    async def meet(self, mine: asyncio.Event, other: asyncio.Event) -> None:
+        mine.set()
+        try:
+            async with asyncio.timeout(1):
+                await other.wait()
+        except TimeoutError:
+            raise AssertionError("summary and embedding ran one after the other") from None
+
+
+class OverlappingSummarizer:
+    def __init__(self, overlap: Overlap, result: SummaryResult | None) -> None:
+        self._overlap = overlap
+        self._result = result
+
+    async def summarize(self, content: str) -> SummaryResult:
+        await self._overlap.meet(self._overlap.summary, self._overlap.embedding)
+        if self._result is None:
+            raise SummaryUnavailable("HTTP 503")
+        return self._result
+
+
+class OverlappingEmbedder(FakeEmbedder):
+    def __init__(self, overlap: Overlap) -> None:
+        super().__init__()
+        self._overlap = overlap
+
+    async def passages(self, texts: list[str]) -> list[Vector]:
+        await self._overlap.meet(self._overlap.embedding, self._overlap.summary)
+        return await super().passages(texts)
+
+
+LLM_SUMMARY = SummaryResult(summary="March invoice.", source="llm", tags=["electricity"])
+
+
+@pytest.mark.parametrize(
+    ("primary", "summary", "source"),
+    [(LLM_SUMMARY, "March invoice.", "llm"), (None, UTILITY_BILL["content"], "extractive")],
+    ids=["summary", "failed-summary-falls-back"],
+)
+async def test_summary_and_embedding_run_at_the_same_time(primary, summary, source):
+    overlap = Overlap()
+    summarizer = FallbackSummarizer(
+        OverlappingSummarizer(overlap, primary), ExtractiveSummarizer(), timeout_s=5
+    )
+    app = make_app(summarizer=summarizer, embedder=OverlappingEmbedder(overlap))
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as api:
+        owner = (await api.post("/clients", json=JOHN)).json()["id"]
+        created = await api.post(f"/clients/{owner}/documents", json=UTILITY_BILL)
+        stored = await api.get(created.headers["location"])
+        [hit] = (await api.get("/search", params={"q": "electricity"})).json()
+
+    assert created.status_code == 201
+    assert (created.json()["summary"], created.json()["summary_source"]) == (summary, source)
+    assert stored.json() == created.json()
+    assert hit["document"]["id"] == created.json()["id"]
+
+
+class StalledSummarizer:
+    """A primary that only ends when cancelled, like a slow vendor call."""
+
+    def __init__(self) -> None:
+        self.started = asyncio.Event()
+        self.cancelled = False
+
+    async def summarize(self, content: str) -> SummaryResult:
+        self.started.set()
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            self.cancelled = True
+            raise
+        raise AssertionError("unreachable")
+
+
+class UnavailableEmbedder(FakeEmbedder):
+    def __init__(self, summarizer: StalledSummarizer) -> None:
+        super().__init__()
+        self._summarizer = summarizer
+
+    async def passages(self, texts: list[str]) -> list[Vector]:
+        async with asyncio.timeout(1):
+            await self._summarizer.started.wait()
+        raise EmbeddingUnavailable
+
+
+async def test_a_failed_embedding_fails_the_upload_without_waiting_for_the_summary():
+    summarizer = StalledSummarizer()
+    app = make_app(summarizer=summarizer, embedder=UnavailableEmbedder(summarizer))
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as api:
+        owner = (await api.post("/clients", json=JOHN)).json()["id"]
+        async with asyncio.timeout(2):
+            response = await api.post(f"/clients/{owner}/documents", json=UTILITY_BILL)
+        listed = await api.get(f"/clients/{owner}/documents")
+
+    assert response.status_code == 503
+    assert response.headers["content-type"] == "application/problem+json"
+    assert response.json()["detail"] == "Document embeddings are unavailable. Try again shortly."
+    assert summarizer.cancelled
+    assert listed.json() == []

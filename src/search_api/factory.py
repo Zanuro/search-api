@@ -22,7 +22,7 @@ from search_api.documents.postgres import PostgresDocumentRepository
 from search_api.documents.service import DocumentService, reindex
 from search_api.embeddings import Embedder
 from search_api.embeddings.fake import FakeEmbedder
-from search_api.embeddings.fastembed import FastEmbedder, load_model
+from search_api.embeddings.fastembed import FastEmbedder, ModelLoader, load_model
 from search_api.rate_limit import RateLimiter, RequestCounter
 from search_api.rate_limit.in_memory import InMemoryRequestCounter
 from search_api.rate_limit.postgres import PostgresRequestCounter
@@ -38,10 +38,12 @@ from search_api.summaries.groq import GroqSummarizer
 from search_api.web.app import Lifespan, create_app
 
 
-def make_embedder(settings: Settings, *, model_dir: Path | None = None) -> Embedder:
+def make_embedder(
+    settings: Settings, *, model_dir: Path | None = None, load: ModelLoader = load_model
+) -> Embedder:
     if settings.use_fakes or settings.use_fake_embeddings:
         return FakeEmbedder()
-    return FastEmbedder(partial(load_model, model_dir))
+    return FastEmbedder(partial(load, model_dir, threads=settings.embedding_threads))
 
 
 def make_rate_limiter(settings: Settings, counter: RequestCounter) -> RateLimiter:

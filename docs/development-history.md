@@ -2,6 +2,26 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-047
+
+**2026-12-12 · Faster document ingest.** `SEARCH_API_EMBEDDING_THREADS` sets the ONNX threads
+of the embedding model (1–64). Unset, it is the CPU count capped at 8, and the Vercel entry point
+keeps 2 because a function's 1 or 2 vCPUs do not show in the CPU count (D-071). Any other value
+stops startup with `Invalid configuration. Check SEARCH_API_EMBEDDING_THREADS.`
+`DocumentService.create` runs the summary and the embedding together in a `TaskGroup` after the
+client and cap checks. A failed embedding cancels the summary and stays a `503`; a failed Groq
+summary still falls back to the extractive one; the write is still one transaction. Ingest through
+the local API (macOS, 12 CPUs, extractive summaries, median of 5):
+
+| Document | Before (2 threads, one after the other) | After (8 threads, together) | After, 2 threads |
+|---|---:|---:|---:|
+| 1,000 words (6 chunks) | 405 ms | 164 ms | 417 ms |
+| 5,000 words (31 chunks) | 2207 ms | 901 ms | 2233 ms |
+
+Verify: `SEARCH_API_EMBEDDING_THREADS=0 make serve` stops with the labelled message;
+`make up`, then post a long document and time it with `SEARCH_API_EMBEDDING_THREADS` unset and
+set to 2.
+
 ## TASK-049
 
 **2026-12-12 · Embedding model benchmark: keep bge-small; int8 multilingual-e5-small if
