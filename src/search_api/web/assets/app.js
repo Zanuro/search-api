@@ -252,26 +252,95 @@ function identity(client) {
   return el("div","identity",el("span","avatar",client.first_name[0]+client.last_name[0]),
     el("div","grow",el("strong","",fullName(client)),el("small","",client.email)));
 }
-async function openClient(id, pages = []) {
+// Public, reviewed phrase lists from the same concept map as search.
+const purposes = Object.entries(JSON.parse(detail.dataset.evidence)).map(([name, phrases]) => {
+  const pattern = phrases.map(s => s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replaceAll(" ","\\s+")).join("|");
+  return {label:name[0].toUpperCase()+name.slice(1),
+    matcher:new RegExp("(?<![\\p{L}\\p{N}])(?:"+pattern+")(?![\\p{L}\\p{N}])","iu")};
+});
+function markedText(text, matcher, preview=false) {
+  const match = matcher?.exec(text);
+  if (!match) return text;
+  const start = match.index, end = start+match[0].length;
+  const before = preview && start>48 ? "…"+text.slice(start-48,start) : text.slice(0,start);
+  const after = preview && end+64<text.length ? text.slice(end,end+64)+"…" : text.slice(end);
+  return el("span","",before,el("mark","",match[0]),after);
+}
+function profileEntry(doc) {
+  // Retain short evidence excerpts across pages, never the full document bodies.
+  const evidence = new Map();
+  for (const {matcher} of purposes) {
+    const source = [doc.content,doc.title].find(text => matcher.test(text));
+    if (source) evidence.set(matcher, markedText(source,matcher,true));
+  }
+  return {id:doc.id,title:doc.title,created_at:doc.created_at,evidence};
+}
+function checklist(documents, more) {
+  const list = el("div","checklist",el("p","caption",documentsLabel(documents.length)+" checked"+
+    (more ? " · Partial results. Load more to continue." : " · All pages checked.")),
+    el("p","caption","Phrase matches are suggestions. Review the original before relying on them."));
+  for (const {label, matcher} of purposes) {
+    const matches = documents.filter(d=>d.evidence.has(matcher));
+    const status = matches.length ? matches.length+(matches.length === 1 ? " match" : " matches")
+      : more ? "Pending review" : "No matching evidence";
+    const count = el("span",matches.length ? "counted" : "",status);
+    if (!matches.length) {
+      list.append(el("div","category",label,count));
+      continue;
+    }
+    const group = el("details","",el("summary","category",label,count));
+    for (const d of matches) {
+      const link = button("",()=>authorized(()=>openDocument(d.id,matcher)),"source");
+      link.append(el("strong","",d.title),d.evidence.get(matcher));
+      group.append(link);
+    }
+    list.append(group);
+  }
+  return list;
+}
+async function openClient(id) {
   const path = "/clients/" + encodeURIComponent(id);
   const {value:c} = await request(path);
-  const {value:docs,cursor} = await request(path + "/documents?limit=4" +
-    (pages.length ? "&cursor="+encodeURIComponent(pages.at(-1)) : ""));
+  const documents = [];
+  let cursor, reviewing = false;
+  const list = el("div","inventory");
+  const files = button("Documents",()=>switchView(false));
+  const evidence = button("Evidence",()=>switchView(true));
+  const more = button("Load more",()=>authorized(load),"link");
+  function switchView(showEvidence) {
+    reviewing = showEvidence;
+    evidence.setAttribute("aria-pressed",String(reviewing));
+    files.setAttribute("aria-pressed",String(!reviewing));
+    list.replaceChildren();
+    if (reviewing) list.append(checklist(documents,Boolean(cursor)));
+    else {
+      for (const d of documents) list.append(row(d.title,date(d.created_at),"file",()=>authorized(()=>openDocument(d.id))));
+      if (!documents.length) list.append(el("p","copy","No documents yet."));
+    }
+    more.hidden = !cursor;
+  }
+  async function load() {
+    const page = await request(path + "/documents?limit=4" + (cursor ? "&cursor="+encodeURIComponent(cursor) : ""));
+    documents.push(...page.value.map(profileEntry));
+    cursor = page.cursor;
+    switchView(reviewing);
+  }
+  await load();
   panel("Client",identity(c));
   if (c.description) detail.append(el("p","copy",c.description));
-  detail.append(heading("Documents",button("Add document",()=>newDocument(c),"link","plus")));
-  for (const d of docs) detail.append(row(d.title,date(d.created_at),"file",()=>authorized(()=>openDocument(d.id))));
-  if (!docs.length) detail.append(el("p","copy","No documents yet."));
-  navigation(detail,pages,cursor,p=>openClient(id,p));
-  detail.append(button("Delete client",()=>remove(c,true),"remove","delete"));
+  detail.append(el("div","heading profile-actions",el("div","switches",files,evidence),
+    button("Add document",()=>newDocument(c),"link","plus")),list,more,
+    button("Delete client",()=>remove(c,true),"remove","delete"));
 }
-async function openDocument(id) {
+async function openDocument(id, matcher) {
   const {value:d} = await request("/documents/" + encodeURIComponent(id));
-  panel("Document", el("h3","",d.title),el("small","",date(d.created_at)),
-    el("h4","","Summary"),el("p","copy",d.summary),el("h4","","Content"),
-    el("p","copy content",d.content),
+  const content = el("p","copy content",markedText(d.content,matcher));
+  panel("Document", el("h3","",markedText(d.title,matcher)),el("small","",date(d.created_at)),
+    el("h4","","Summary"),el("p","copy",d.summary),el("h4","","Content"),content,
     button("View client",()=>authorized(()=>openClient(d.client_id)),"link","back"),
     button("Delete document",()=>remove(d,false),"remove","delete"));
+  const match = content.querySelector("mark");
+  if (match) content.scrollTop = match.getBoundingClientRect().top - content.getBoundingClientRect().top - 55;
 }
 examples();
 

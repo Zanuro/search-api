@@ -1,7 +1,9 @@
 """FastAPI app factory. Services arrive ready-made from the composition root (`factory.py`)."""
 
+import json
 from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
+from html import escape
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -14,6 +16,7 @@ from search_api.clients.service import ClientService
 from search_api.db.health import DatabaseProbe
 from search_api.documents.service import DocumentService
 from search_api.rate_limit import RateLimiter
+from search_api.search.concept_map import CONCEPTS
 from search_api.search.service import SearchService
 from search_api.web.auth import RequestGuard
 from search_api.web.clients import build_clients_router
@@ -53,6 +56,15 @@ def create_app(
 
     app.mount("/docs/assets", StaticFiles(directory=web / "swagger"), name="swagger")
     template = (web / "playground.html").read_text(encoding="utf-8")
+    purposes = {
+        "proof of address",
+        "proof of identity",
+        "proof of income",
+        "source of wealth",
+        "proof of employment",
+    }
+    evidence = {c.name: c.evidence for c in CONCEPTS if c.name in purposes}
+    template = template.replace("{{evidence}}", escape(json.dumps(evidence)))
     page = template.replace("{{auth}}", str(bool(api_keys)).lower()).replace(
         "{{version}}", __version__
     )

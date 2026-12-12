@@ -2,6 +2,12 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-060
+
+**2026-12-12 · Review client evidence by purpose.** Open a client and select **Evidence** to see potential address, identity, income, wealth and employment documents. Each match opens the original with its phrase highlighted. A partial list keeps unchecked categories pending.
+
+Checkpoint — 870 unit tests locally and in Docker. Playwright forced María’s three documents onto three pages, checked the partial state, then found both address records and opened the highlighted statement.
+
 ## TASK-059
 
 **2026-12-12 · Explain search results and show document owners.** Document results identify the owner. Open **Why this matched** for matched fields, phrases, highlighted text or the closest semantic passage. Only explicit marker pairs get styling. All other content stays text.

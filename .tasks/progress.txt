@@ -414,3 +414,6 @@ TASK-058 — Improve long document summaries
 
 TASK-059 — Explain search results and show document owners
 - Document results identify the owner. Open **Why this matched** for matched fields, phrases, highlighted text or the closest semantic passage. Only explicit marker pairs get styling. All other content stays text.
+
+TASK-060 — Review client evidence by purpose
+- Open a client and select **Evidence** to see potential address, identity, income, wealth and employment documents. Each match opens the original with its phrase highlighted. A partial list keeps unchecked categories pending.

@@ -4,11 +4,11 @@
 Reviewer experience follow-up to PRD 006.
 
 ## Status
-- [x] Todo
+- [ ] Todo
 - [ ] In Progress
-- [ ] Done
+- [x] Done
 
 ## Acceptance criteria
-- [ ] Group a client’s documents by purpose, link back to source text, and distinguish partial inventories from no matches. Keep review advisory.
-- [ ] Reproduce the gap, retest the behavior and run the local, container and Playwright checks.
-- [ ] Record the trade-off and checkpoint in the decision log and development history.
+- [x] Group a client’s documents by purpose, link back to source text, and distinguish partial inventories from no matches. Keep review advisory.
+- [x] Reproduce the gap, retest the behavior and run the local, container and Playwright checks.
+- [x] Record the trade-off and checkpoint in the decision log and development history.

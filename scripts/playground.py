@@ -275,6 +275,31 @@ def search_by_owner(page):
     expect(water.locator("mark").first).to_be_visible()
 
 
+def review_evidence(page):
+    # Force the seeded profile across pages without changing the user or documents.
+    path = "**/clients/*/documents?*"
+    def single(route):
+        route.continue_(url=route.request.url.replace("limit=4", "limit=1"))
+    page.route(path, single)
+    page.locator("#results .row").filter(has_text="maria.garcia@").click()
+    panel = page.locator("#detail")
+    panel.get_by_role("button", name="Evidence", exact=True).click()
+    expect(panel).to_contain_text("1 document checked")
+    expect(panel).not_to_contain_text("No matching evidence")
+    for n in (2, 3):
+        panel.get_by_role("button", name="Load more").click()
+        expect(panel).to_contain_text(f"{n} documents checked")
+    page.unroute(path, single)
+    address = panel.locator("details").filter(has_text="Proof of address")
+    expect(address.locator("summary")).to_contain_text("2 matches")
+    expect(panel).to_contain_text("No matching evidence")
+    address.locator("summary").click()
+    expect(address.locator("mark").first).to_be_visible()
+    address.get_by_text("Bank statement June 2024", exact=True).click()
+    expect(panel.locator("h3 mark").or_(panel.locator(".content mark")).first).to_be_visible()
+    expect(panel).to_contain_text("View client")
+
+
 def snippet_safety(page):
     # Simulate a literal tag in document content, including a semantic-only snippet.
     def document(route):
@@ -331,6 +356,7 @@ if __name__ == "__main__":
         swagger(page)
         searches(page)
         search_by_owner(page)
+        review_evidence(page)
         snippet_safety(page)
         generator_module(page)
         findable(page)
