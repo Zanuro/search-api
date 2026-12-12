@@ -22,6 +22,8 @@ async def protected(monkeypatch):
 @pytest.mark.parametrize(
     ("method", "path"),
     [
+        ("DELETE", "/clients/unknown"),
+        ("DELETE", "/documents/unknown"),
         ("POST", "/clients"),
         ("GET", "/clients/unknown"),
         ("POST", "/clients/unknown/documents"),
@@ -62,6 +64,8 @@ async def test_each_configured_key_grants_read_write_and_search(protected, key):
     hits = await protected.get("/search?q=ada")
     assert hits.status_code == 200
     assert hits.json()[0]["client"]["email"] == "ada@example.com"
+    assert (await protected.delete(bill.headers["location"])).status_code == 204
+    assert (await protected.delete(owner)).status_code == 204
 
 
 @pytest.mark.parametrize("path", ["/clients", "/clients/unknown/documents"])

@@ -17,6 +17,9 @@ class BrokenClientRepository:
     async def add(self, client):
         raise RuntimeError(INTERNAL)
 
+    async def delete(self, client_id):
+        raise RuntimeError(INTERNAL)
+
     async def get(self, client_id):
         raise RuntimeError(INTERNAL)
 

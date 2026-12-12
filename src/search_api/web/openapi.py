@@ -17,6 +17,7 @@ API_DESCRIPTION: Final = """\
 Clients and their documents for wealth advisors, with search across both.
 
 * Create a client, then attach documents to it; read them back by id.
+* DELETE permanently removes the record. Deleting a client removes all their documents too.
 * Ids are UUIDv4 strings; `created_at` is UTC ISO-8601. A malformed id is a `404`, like an unknown
   one.
 * Bodies are JSON (`Content-Type: application/json`); unknown fields are ignored.

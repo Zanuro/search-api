@@ -14,6 +14,8 @@ GOLDEN = Path(__file__).parents[2] / "evals" / "datasets" / "search_golden.json"
 
 # Every endpoint and the error statuses it can really answer (500 is possible everywhere).
 EXPECTED_ERRORS = {
+    ("delete", "/clients/{client_id}"): {"404", "500", "503"},
+    ("delete", "/documents/{document_id}"): {"404", "500", "503"},
     ("post", "/clients"): {"409", "400", "413", "422", "500", "503"},
     ("get", "/clients/{client_id}"): {"404", "500", "503"},
     ("post", "/clients/{client_id}/documents"): {"404", "400", "413", "422", "500", "503"},
@@ -78,6 +80,10 @@ async def test_each_endpoint_has_a_summary_tag_and_success_example(spec, method,
 
     assert operation["summary"]
     assert operation["tags"]
+    if method == "delete":
+        assert "content" not in operation["responses"]["204"]
+        assert "requestBody" not in operation
+        return
     assert "example" in _success(operation)["content"]["application/json"]
 
 

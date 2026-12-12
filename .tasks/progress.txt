@@ -360,3 +360,9 @@ TASK-029 — Hosted assignment walkthrough and error recovery (2026-12-12)
 0.2.0. Local SQL confirmed the new record and index. Health and client search
 returned 503 during the local outage and 200 after reconnecting. Passed 686 unit
 tests locally and in Docker, 130 database tests and four keyed integrations.
+
+TASK-030 — Permanent deletion and cleanup (2026-12-12)
+- Delete one document or a client and its documents, including indexed chunks.
+- Concurrent deletion, reindexing, malformed IDs and auth covered. Local walkthrough passed 43 cases.
+- Passed 700 unit tests locally and in Docker, 132 DB tests and two integrations.
+  Two optional Groq tests skipped without credentials.

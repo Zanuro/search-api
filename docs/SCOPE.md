@@ -50,9 +50,11 @@ also verified the hosted checks and local release recovery.
 
 [Pagination](api.md#pagination) was added in TASK-028 after the original brief. The [local scale check](evals/2026-12-12-search-pages.md#scale-check) covers 5,018 documents.
 
+[Permanent deletes](api.md#permanent-deletion-in-api-03) were added in TASK-030 as a follow-up to the demo walkthrough.
+
 ## Out of scope
 
-Update/delete endpoints (beyond what tests need), file uploads/OCR, multi-tenancy and per-advisor
+Update endpoints, file uploads/OCR, multi-tenancy and per-advisor
 permissions, multilingual search, a UI, background job queues.
 
 ## Time budget

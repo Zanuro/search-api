@@ -60,6 +60,11 @@ class PostgresDocumentRepository:
                 raise
             raise ClientNotFound from exc
 
+    async def delete(self, document_id: UUID) -> bool:
+        async with pooled_connection(self._pool) as conn:
+            result = await conn.execute("DELETE FROM documents WHERE id = %s", (document_id,))
+            return result.rowcount == 1
+
     async def get(self, document_id: UUID) -> Document | None:
         async with pooled_connection(self._pool) as conn:
             cursor = conn.cursor(row_factory=dict_row)
@@ -90,7 +95,14 @@ class PostgresDocumentRepository:
             rows = await result.fetchall()
         return [row[0] for row in rows]
 
-    async def replace_chunks(self, document_id: UUID, chunks: Chunks) -> None:
+    async def replace_chunks(self, document_id: UUID, chunks: Chunks) -> bool:
         async with pooled_connection(self._pool) as conn:
+            # Inference happened outside this transaction. Serialize with deletes only now.
+            locked = await conn.execute(
+                "SELECT id FROM documents WHERE id = %s FOR UPDATE", (document_id,)
+            )
+            if await locked.fetchone() is None:
+                return False
             await conn.execute("DELETE FROM document_chunks WHERE document_id = %s", (document_id,))
             await _insert_chunks(conn, document_id, chunks)
+            return True

@@ -18,7 +18,6 @@ from search_api.clients.service import ClientService
 from search_api.config import Settings, load_settings
 from search_api.db.health import InMemoryDatabaseProbe, PostgresDatabaseProbe
 from search_api.db.pool import make_pool
-from search_api.documents.in_memory import InMemoryDocumentRepository
 from search_api.documents.postgres import PostgresDocumentRepository
 from search_api.documents.service import DocumentService, reindex
 from search_api.embeddings import Embedder
@@ -46,7 +45,7 @@ def build_app(settings: Settings, *, model_dir: Path | None = None) -> FastAPI:
     embedder = make_embedder(settings, model_dir=model_dir)
     if settings.use_fakes:
         client_repository = InMemoryClientRepository()
-        document_repository = InMemoryDocumentRepository(client_repository)
+        document_repository = client_repository.documents
         client_service = ClientService(client_repository)
         return create_app(
             client_service,

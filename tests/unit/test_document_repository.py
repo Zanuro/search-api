@@ -12,4 +12,4 @@ class TestInMemoryDocumentRepository(DocumentRepositoryContract):
 
     @pytest.fixture
     def repository(self, clients: InMemoryClientRepository) -> InMemoryDocumentRepository:
-        return InMemoryDocumentRepository(clients)
+        return clients.documents

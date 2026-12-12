@@ -99,4 +99,19 @@ def build_documents_router(service: DocumentService, api_keys: tuple[SecretStr, 
             response.headers["X-Next-Cursor"] = page.cursor
         return page.items
 
+    @router.delete(
+        "/documents/{document_id}",
+        status_code=status.HTTP_204_NO_CONTENT,
+        response_class=Response,
+        summary="Delete one document and its search index entries.",
+        responses={
+            204: {"description": "Deleted. No response body."},
+            **problem_responses(DOCUMENT_NOT_FOUND, DATABASE_UNAVAILABLE, INTERNAL_ERROR),
+        },
+    )
+    async def delete_document(document_id: str) -> Response:
+        """Deletion is permanent. A missing, malformed or previously deleted id returns 404."""
+        await service.delete(document_id)
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+
     return router

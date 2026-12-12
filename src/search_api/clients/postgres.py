@@ -38,6 +38,11 @@ class PostgresClientRepository:
                 raise
             raise DuplicateEmail from exc
 
+    async def delete(self, client_id: UUID) -> bool:
+        async with pooled_connection(self._pool) as conn:
+            result = await conn.execute("DELETE FROM clients WHERE id = %s", (client_id,))
+            return result.rowcount == 1
+
     async def get(self, client_id: UUID) -> Client | None:
         async with pooled_connection(self._pool) as conn:
             cursor = conn.cursor(row_factory=dict_row)

@@ -2,6 +2,16 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-030
+
+**2026-12-12 · Permanent client and document deletion.** [API 0.3](api.md#permanent-deletion-in-api-03)
+returns empty 204 on deletion. Both operations use the existing shared access
+policy. Postgres cascades remove owned rows and chunks. Reindex skips records
+removed during inference. The [local walkthrough](demo.md) passed 43 checks.
+All 700 unit tests passed locally and in Docker, 132 database tests passed and
+two real embedding integrations passed. Two optional Groq tests skipped without
+a key. No deployment or changes to hosted records.
+
 ## TASK-029
 
 **2026-12-12 · Hosted assignment walkthrough and error recovery.** [Demo paths](demo.md) cover 40 cases on Vercel 0.1.0 and 42 on isolated Docker

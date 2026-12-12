@@ -3,13 +3,13 @@
 Start at [Swagger on Vercel](https://zanuro-search-api.vercel.app/docs).
 Authorize with the private reviewer key. Only enter fictional data. Anyone
 with a key can search the whole workspace. Use the local walkthrough for
-successful writes because the API has no delete operation.
+successful creates and deletes to keep the shared fixtures intact.
 
 | Run | Command | Scope |
 |---|---|---|
 | Smoke | `make test-live` | Eight GET checks on the configured deployment |
 | Hosted walkthrough | `make test-e2e` | 40 checks on the exact reviewer alias, including rejected POSTs |
-| Full local walkthrough | `make test-e2e-local` | The same 40 plus create, read, search, pagination and recovery on disposable Docker services |
+| Full local walkthrough | `make test-e2e-local` | The same 40 plus create, read, search, pagination, deletion and recovery on disposable Docker services |
 
 Run `make setup` first. The first two commands use [private live settings](deployment.md#try-the-reviewer-api).
 The local command uses Docker Compose with support for `!override`, generates
@@ -60,7 +60,7 @@ for malformed requests.
 | Supply an unknown client UUID or a malformed document ID | 404 |
 | POST to the search route | 405 |
 | Verify the seeded John Doe record, then submit that same email again | 409 |
-| Omit q, use whitespace or 201 characters, a bad type, limit 0 or 101 | 422 with field errors |
+| Omit q, use whitespace or 201 characters, a bad type, limit 0 or 101 | 432 with field errors |
 | Submit malformed JSON, missing names, an invalid email or blank content | 422 |
 | Use a 200-character query and limit 100 | Valid request |
 
@@ -68,7 +68,7 @@ The hosted suite sends a duplicate only after reading the exact seeded owner.
 It never requests a successful create. Every error is checked as a structured
 problem. Only the local stack exercises outages and oversized bodies.
 
-## 4. Create and page on API 0.2
+## 4. Create and page locally
 
 For manual testing start a local stack with `make up && make seed`. Open
 [local Swagger](http://127.0.0.1:8000/docs). The automated local command uses a
@@ -89,6 +89,18 @@ fresh database each time. Manual examples leave records in your local database.
    stack, check for 503 on health and search, restart it and verify both return
    200. Keep recovery drills away from the hosted workspace.
 
+## 5. Clean up the local records on API 0.3
+
+In local Swagger, copy the ID from the Orchid receipt you just created.
+Use **DELETE /documents/{document_id}** and expect 204. Reading it again
+returns 404. The client is still available. Now delete your temporary client
+using **DELETE /clients/{client_id}**. This permanently deletes every remaining
+document for that client. A repeat returns 404. [Curl examples](api.md#permanent-deletion-in-api-03)
+
+The local suite creates a separate client with two receipts. It deletes one,
+verifies the other still exists, then deletes the client and checks that neither
+receipt remains in search. Hosted checks never issue DELETE.
+
 ## Verification on 12 December 2026
 
 The 40 hosted checks passed three times on version 0.1.0. The Docker walkthrough
@@ -96,3 +108,6 @@ passed all 42 on 0.2.0 and SQL verified the created receipt, owner, summary
 and embedding row. Separately, stopping the isolated database returned two
 503 problems. Restarting only the database restored health and client search.
 These runs did not promote a release or add records to the hosted workspace.
+
+The API 0.3 rerun passed all 43 local cases including authenticated deletion
+and cascade cleanup. The Vercel deployment was unchanged during this rerun.

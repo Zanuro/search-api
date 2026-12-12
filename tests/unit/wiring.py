@@ -6,7 +6,6 @@ from search_api.clients.in_memory import InMemoryClientRepository
 from search_api.clients.repository import ClientRepository
 from search_api.clients.service import ClientService
 from search_api.db.health import DatabaseProbe, InMemoryDatabaseProbe
-from search_api.documents.in_memory import InMemoryDocumentRepository
 from search_api.documents.repository import DocumentRepository
 from search_api.documents.service import DocumentService
 from search_api.embeddings import Embedder
@@ -31,7 +30,7 @@ def make_app(
 ) -> FastAPI:
     in_memory_clients = InMemoryClientRepository()
     clients = client_repository or in_memory_clients
-    in_memory_documents = InMemoryDocumentRepository(clients)
+    in_memory_documents = in_memory_clients.documents
     client_service = ClientService(clients)
     documents = document_repository or in_memory_documents
     embedder = embedder or FakeEmbedder()

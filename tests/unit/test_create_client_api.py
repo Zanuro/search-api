@@ -83,6 +83,9 @@ class UnavailableClientRepository:
     async def add(self, client):
         raise DatabaseUnavailable
 
+    async def delete(self, client_id):
+        raise DatabaseUnavailable
+
     async def get(self, client_id):
         raise DatabaseUnavailable
 
@@ -92,6 +95,8 @@ async def test_unreachable_database_is_a_503_problem_without_internals():
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as api:
         response = await api.post("/clients", json=JOHN)
+        deletion = await api.delete("/clients/12345678-1234-4321-b123-123456789012")
+        assert deletion.status_code == 503 and deletion.json() == response.json()
 
     assert response.status_code == 503
     assert response.headers["content-type"] == "application/problem+json"

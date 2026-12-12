@@ -49,13 +49,15 @@ class DocumentService:
         await self._repository.add(document, chunks)
         return document
 
+    async def delete(self, document_id: str) -> None:
+        # UUID() accepts stray hyphens. Only delete by the canonical id we return.
+        key = _parse_id(document_id)
+        if str(key) != document_id.lower() or not await self._repository.delete(key):
+            raise DocumentNotFound
+
     async def get(self, document_id: str) -> Document:
         """The document with this id. A malformed id is just an id no document has."""
-        try:
-            parsed_id = UUID(document_id)
-        except ValueError as exc:
-            raise DocumentNotFound from exc
-        document = await self._repository.get(parsed_id)
+        document = await self._repository.get(_parse_id(document_id))
         if document is None:
             raise DocumentNotFound
         return document
@@ -84,7 +86,14 @@ async def reindex(repository: DocumentIndex, embedder: Embedder) -> int:
             document = await repository.get(key)
             if document is not None:
                 chunks = await embed_document(document, embedder)
-                await repository.replace_chunks(key, chunks)
-                count += 1
+                if await repository.replace_chunks(key, chunks):
+                    count += 1
         after = keys[-1]
     return count
+
+
+def _parse_id(value: str) -> UUID:
+    try:
+        return UUID(value)
+    except ValueError as exc:
+        raise DocumentNotFound from exc

@@ -22,6 +22,21 @@ class InMemoryDocumentRepository:
         self._documents[document.id] = document
         self._chunks[document.id] = chunks
 
+    async def delete(self, document_id: UUID) -> bool:
+        return self._remove(document_id)
+
+    def delete_for_client(self, client_id: UUID) -> None:
+        """Mirror the FK cascade without yielding partway through a deletion."""
+        for doc in self.list_all():
+            if doc.client_id == client_id:
+                self._remove(doc.id)
+
+    def _remove(self, document_id: UUID) -> bool:
+        if self._documents.pop(document_id, None) is None:
+            return False
+        del self._chunks[document_id]
+        return True
+
     def chunks(self, document_id: UUID) -> Chunks:
         return self._chunks[document_id]
 
@@ -43,5 +58,8 @@ class InMemoryDocumentRepository:
     async def ids(self, after: UUID | None, limit: int) -> list[UUID]:
         return sorted(key for key in self._documents if after is None or key > after)[:limit]
 
-    async def replace_chunks(self, document_id: UUID, chunks: Chunks) -> None:
+    async def replace_chunks(self, document_id: UUID, chunks: Chunks) -> bool:
+        if document_id not in self._documents:
+            return False
         self._chunks[document_id] = chunks
+        return True
