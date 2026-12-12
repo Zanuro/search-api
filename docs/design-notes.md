@@ -301,3 +301,17 @@ Custom dataset keys use letters, digits, underscores, dots or hyphens and must b
 unique across clients and documents. The loader rejects repeated client emails
 and repeated titles or bodies within one owner. Diagnostics identify fixtures
 without printing request URLs, response text or transport exception details.
+
+## TASK-023 — Local release recovery (PRD 005, D-046)
+
+[The drill](../tests/recovery.py) represents deployments as three instances of
+the same runtime image with different disposable credentials. The alias selects
+the HTTP client destination. Its recovery check compares the candidate's declared
+migration list with the database ledger and probes each key generation. Production
+would also need an independent review of read and write compatibility.
+
+A changed copy of the input causes a real conflict after the first owner's writes
+commit. Restoring the original fixture file leaves the database untouched until
+the retry. Full-row digests include IDs, timestamps, summaries and chunk vectors.
+The isolated network shares the image's read-only model cache for in-process
+seeding. The drill never calls the deployment script or a hosting API.
