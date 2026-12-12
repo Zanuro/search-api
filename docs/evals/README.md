@@ -8,18 +8,28 @@ in [SCOPE.md](../SCOPE.md#quality-targets).
 |---|---|---|---|
 | Search ranking, golden set (18 queries) | `make eval` | [search-document-ceiling](2026-12-12-search-document-ceiling.md) (TASK-041) | 18/18 pass; document recall@5 1.00, MRR 0.97, client top-1 1.00 |
 | Search ranking, held-out set (17 queries, never tuned on) | `make eval EVAL_DATASET=evals/datasets/search_heldout.json` | [search-heldout-document-ceiling](2026-12-12-search-heldout-document-ceiling.md) (TASK-041) | 15/17 pass; document recall@5 0.88, MRR 0.84 |
+| Search ranking, extended set (40 queries, written before measuring v0.4.0, never tuned on) | `make eval EVAL_DATASET=evals/datasets/search_extended.json` | [search-v040-extended](2026-12-12-search-v040-extended.md) (TASK-050) | 33/40 pass; document recall@5 0.66, MRR 0.79, client top-1 0.87, negatives 5/5 |
 | Embedding models (21 configurations; golden, held-out and multilingual sets) | `make eval-embeddings` | [embeddings](2026-12-12-embeddings.md) (TASK-049) | keep bge-small; int8 `multilingual-e5-small` if multilingual is required ([D-073](../decision-log.md#d-073-keep-baaibge-small-en-v15-with-a-multilingual-requirement-switch-to-int8-multilingual-e5-small)) |
 | Metric scorers on deliberately broken inputs | `make eval-scorers` | [scorers](2026-12-12-scorers.md) (TASK-026) | the fixed scorers catch all 8 planted faults (3/3 client, 5/5 amount) |
 | Summary prompts and models on 12 unseen documents | `make eval-holdout` | [holdout](2026-12-12-holdout.md) (TASK-027) | all variants kept the required facts; the 20B model stays |
 | Advisory LLM judge (never a gate) | `make eval-judge` | [judge](2026-12-12-judge.md) (TASK-025) | found a superseded payment amount in a summary |
+| Opus 5.5 judge on all three query sets (never a gate) | `make eval-judge EVAL_DATASET=…` | [judge-opus](2026-12-12-judge-opus.md) (TASK-050) | relevance / ranking: golden 1.94 / 1.72, held-out 1.71 / 1.65, extended 1.70 / 1.50; agreed with all 9 failures, found 16 lenient passes |
 
 TASK-048 reran both search evaluations on `main` at `def2aa7`, after every PRD 006 change. Apart
 from the label, the reports matched the two current reports line for line, so no new file was
 committed.
 
+TASK-050 reran golden and held-out on v0.4.0 (`78de604`). They again matched the TASK-041 reports
+line for line. At the owner's request they are committed this time, as
+[search-v040-golden](2026-12-12-search-v040-golden.md) and
+[search-v040-heldout](2026-12-12-search-v040-heldout.md), so the v0.4.0 snapshot that the Opus
+report reads has all three sets in one place; the TASK-041 reports stay the current entries above.
+
 **Caveat.** The golden set guided the tuning of the concept map, the floor and the ceilings, so
-it guards against regressions rather than proving the design generalises. The held-out set is
-the fairer estimate. It still fails two queries: `identity documents` (the concept map matches
+it guards against regressions rather than proving the design generalises. The held-out and
+extended sets are the fairer estimates; the extended set's seven failures are listed with
+follow-ups in [its report](2026-12-12-search-v040-extended.md#failures-and-candidate-follow-ups).
+The held-out set still fails two queries: `identity documents` (the concept map matches
 whole words, so the plural misses) and `employee stock options` (the extra word `employee` becomes
 required context, and the RSU grant letter does not contain it). See [D-072](../decision-log.md#d-072-concept-map-2026-12-122-short-purposes-guarded-by-evidence-filler-words-not-required-checked-on-held-out-queries).
 

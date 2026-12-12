@@ -99,3 +99,12 @@ def test_every_relative_link_in_readme_and_docs_resolves():
     broken = [entry for path in reviewer_docs() for entry in broken_links(path)]
 
     assert broken == []
+
+
+def test_the_models_page_is_checked_and_linked_from_the_readme_and_walkthrough():
+    # TASK-050: every model tried is listed in one findable page, not only in eval reports.
+    models = ROOT / "docs" / "models.md"
+
+    assert models in reviewer_docs()
+    assert "](docs/models.md" in (ROOT / "README.md").read_text()
+    assert "](models.md" in (ROOT / "docs" / "walkthrough.md").read_text()

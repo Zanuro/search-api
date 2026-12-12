@@ -8,7 +8,7 @@ The partial seed issue found here was [fixed in TASK-022](development-history.md
 ## Current numbers · TASK-048 on `main` at `def2aa7`
 
 PRD 006 changed ranking, paging, auth and the client contract after this review, so every number
-was rerun on the final code. Production still serves 0.3.0 until the next release
+was rerun on the final code. Production has served this code (0.4.0) since 2026-12-12
 ([deploying this version](deployment.md#deploying-this-version)).
 
 | Check | Result |

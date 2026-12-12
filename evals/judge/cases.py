@@ -3,6 +3,7 @@
 import asyncio
 import re
 from hashlib import sha256
+from pathlib import Path
 
 import httpx
 from pydantic import BaseModel, ValidationError
@@ -16,18 +17,25 @@ from search_api.summaries import Summarizer, SummaryUnavailable
 from search_api.summaries.extractive import MAX_CHARS, MAX_SENTENCES, ExtractiveSummarizer
 from search_api.summaries.groq import _SYSTEM_PROMPT, GroqSummarizer
 
-# Outbound allowlist. Recheck the fictional data before updating this digest.
-FICTIONAL_SHA256 = "cd90b6e80a75678d1222c3091cc43c251ce952550765a6d604cb3eb538a095fb"
+# Outbound allowlist: only these reviewed, fictional files may reach Claude. Recheck the data
+# before adding or updating a digest.
+FICTIONAL_SHA256 = frozenset(
+    {
+        "cd90b6e80a75678d1222c3091cc43c251ce952550765a6d604cb3eb538a095fb",  # search_golden
+        "c7c0378a4a0fdb13103ab1b5966c61b5f65f8a484891a573765d1cd6c87e8d02",  # search_heldout
+        "17b75009a4754b230920715684ddb33d8ecb34cf8afd8219e71256fd1ff9edad",  # search_extended
+    }
+)
 
 
-def fictional_dataset() -> EvalDataset:
+def fictional_dataset(path: Path = DEFAULT_DATASET) -> EvalDataset:
     try:
-        data = DEFAULT_DATASET.read_bytes()
-        if sha256(data).hexdigest() != FICTIONAL_SHA256:
-            raise EvalError("unapproved golden dataset")
+        data = path.read_bytes()
+        if sha256(data).hexdigest() not in FICTIONAL_SHA256:
+            raise EvalError(f"unapproved dataset {path.name}")
         return EvalDataset.model_validate_json(data)
     except (OSError, ValidationError):
-        raise EvalError("cannot load golden dataset") from None
+        raise EvalError(f"cannot load dataset {path.name}") from None
 
 
 class Batch(BaseModel):

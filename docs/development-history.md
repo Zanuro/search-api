@@ -2,6 +2,28 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-050
+
+**2026-12-12 · Extended evals, an Opus 5.5 judgement and English-only language guidance.** A new
+fictional query set, `evals/datasets/search_extended.json` (40 queries: client names, typos,
+email fragments, domains and description topics; KYC purposes, paraphrases and exact titles;
+a client plus a purpose; five negatives), was committed before any measurement (`3536f79`) and a
+unit test keeps it on the golden seed. On v0.4.0, `make eval` gives golden 18/18 and held-out
+15/17 (both identical to the TASK-041 reports) and extended 33/40 (recall@5 0.66, MRR 0.79, client
+top-1 0.87, negatives 5/5) ([report](evals/2026-12-12-search-v040-extended.md)). No ranking or
+matching code changed; the failures (description words, missing purposes, a client name plus a
+purpose) are follow-ups in the report and `.agents/refactor-backlog.md`. `make eval-judge` now
+takes `EVAL_DATASET`; the judge sends only files whose SHA-256 is allowlisted (D-080). Opus 5.5
+judged all three sets in six calls with extractive summaries and no Groq call: relevance 1.94 /
+1.71 / 1.70, ranking 1.72 / 1.65 / 1.50; it agreed with all nine failures and found 16 passing
+queries with a label gap ([report](evals/2026-12-12-judge-opus.md)). D-079 keeps search
+English-only and gives per-language switch criteria for int8 `multilingual-e5-small`. A new
+[Models tested](models.md) page lists every model and every scorer, linked from the README and
+the walkthrough (questions 34 and 35); the link check covers it. `docs/deployment.md` records that
+production has served 0.4.0 since 2026-12-12 (migration `0010`, live smoke 8/8).
+Verify: `make eval EVAL_DATASET=evals/datasets/search_extended.json EVAL_OUT_DIR=/tmp/x`, then
+`make eval-judge EVAL_DATASET=evals/datasets/search_extended.json` (two Claude calls).
+
 ## TASK-048
 
 **2026-12-12 · Submission docs; PRD 006 complete.** The README's first screen now says what the
