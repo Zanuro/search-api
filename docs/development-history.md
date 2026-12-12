@@ -2,6 +2,14 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-033
+
+**2026-12-12 · Playwright demos and README.** [Four captioned videos](../README.md#demos) show search, sample data,
+edge cases and recovery. Recreate them with `make record-demos` on a disposable
+stack. All four passed browser assertions and full video decoding. The two
+README excerpts and [nine search examples](examples.md) matched the live API.
+Passed 704 tests locally and in Docker.
+
 ## TASK-032
 
 **2026-12-12 · Nevis Search API identity.** The page and documentation use the Nevis name and
@@ -231,7 +239,7 @@ matches the seven operations and response codes in the live schema.
 | `make test-integration` | 4 passed, including two fictional uploads with real Groq summaries and tags. |
 | `make eval` | 18/18 passed. All ranks and metrics matched the [extractive run](evals/2026-12-12-search-no-tags.md). Recall@5 1.00, MRR 0.97, client top-1 1.00. |
 | `make test-live` | 5 passed. After rotation the previous key returned 401 and the replacement returned 200. Reviewer materials stayed outside git. |
-| [Nine README searches](../README.md#examples) | The live and keyless local APIs matched all shown fields and result order, including eight 200 responses and one 422. |
+| [Nine example searches](examples.md) | The live and keyless local APIs matched all shown fields and result order, including eight 200 responses and one 422. |
 
 A fresh local clone of main at `19d44d4` ran `docker compose up -d --build --wait`
 and `make seed` with isolated ports, an empty volume, no `.env` and no API keys.
@@ -272,7 +280,7 @@ probe. All temporary deployments and the automation credential were removed.
 
 ## 2026-12-12 — TASK-018 Optional reviewer API keys
 
-Follow the [local demo](../README.md#optional-api-keys) to enable authentication and
+Follow the [local demo](development.md#optional-api-keys) to enable authentication and
 run `make seed`. All six data operations returned 401 with the same problem body and
 `WWW-Authenticate: ApiKey` for missing and incorrect credentials. The two POSTs rejected
 malformed JSON before validation. A valid key restored the normal 422 for the same body.
@@ -335,7 +343,7 @@ Repeat with `make check && make test && make test-db && make test-integration &&
 
 ## 2026-12-12 — TASK-012 Hybrid search regression
 
-Run `make seed` on a fresh Compose stack and replay the nine [README examples](../README.md#examples).
+Run `make seed` on a fresh Compose stack and replay the nine [search examples](examples.md).
 Both assignment examples rank first. A blank query returns a field error with status 422.
 All 18 queries in the [final evaluation](evals/2026-12-12-search-prd-002.md) retained their
 TASK-011 ranks. Warm HTTP p95 was 18.5 ms for 180 searches. [ADR 0001](adr/0001-hybrid-document-search.md)
