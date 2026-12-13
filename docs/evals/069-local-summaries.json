@@ -1,0 +1,1617 @@
+{
+  "prompts": {
+    "current": "b15f62109c7cd7bae1dab4be15b61e75f8f0e08cc28f9d02fd9841fc8d4a7eb5",
+    "revised": "beaad02c5259fb77388f8467c5151dac7be18cc928293d83c3fc0474b8c40b0f"
+  },
+  "documents": {
+    "refund": "3d829a7ea373a251980d8d7a0452834959878d4f56157e1a1595a762cb96166b",
+    "premium": "7ca80fe3ef23255f447427a3cf0620a105ca5121209e5bba92c212f781ad1d17",
+    "invoice": "90e6f1c876de57df16d8f6c11d13e57c2da5180d6735ad9b5e1a0a5179250b37",
+    "rebate": "d94bd55181b9813abd1c01bf8057cb808cbe8a1d94b63f39a6ce43a030fe4f5d",
+    "grant": "ee0b3fc96556a90510cb8270a2ac1f9a4f13e8372b52b36a22b7cfa5f8e11be2",
+    "deposit": "015a0536809c737b08bac01cbc336b71cd39a339fb7945d1aae5f89748eb7196",
+    "dividend": "d175ed6728b6d485afc94333bb6567210b74626f8aaaf7f6c10478cad19fc4c7",
+    "tuition": "a83928478ee2659611ec15f5fabd9bb325dd1c6468487ed4a8a92e60d5c7a9bf",
+    "loan": "b49e48c7f716e1a38bc0a6c51841104b63db187a76a402f76488c9988e287d72",
+    "lease": "d72238b347c28604fab1f65a919b0d74ed09e6e21f377b6299c70b89fa915f97",
+    "donation": "e595460821dd0cd2017d40be6d33c7918b12ae4899f023e6e822c9403d0c9616",
+    "claim": "c71ee14e8c5cc81e8411879406c8a8381f4eb4dc391b020fc5cac7058d4f3512"
+  },
+  "seed": {
+    "jd_utility": "e71dd399f9d2a40685286362146ab243f3e6f5433ec5fe019c709545ee3bd40b",
+    "jd_passport": "68d0c0d989dc5e1f64b3de8902fd8882af8fa6421abc1afdee502fe2be0a29fc",
+    "jd_kyc": "c0b63b5ab9c2cb5389f72745194229e4ed57af53a2ed4fdea008298a605fcfb8",
+    "mg_bank": "e07f6201f0de97c30a7fb893670b2908e47be261b26f7d930669f0ab3bb4e76f",
+    "mg_tax": "1a84305d9b23092845c6a73b0fe92b6bb38d0afed60167794695e70338cdaae4",
+    "mg_water": "f736a2789742af25fcfd45bb63ef861c1448778311d5a6fe0f102d97ed826019",
+    "at_trust": "11d35a60873315f49d3323e65a21d778c17caaa796df9137d3a3a33899d74ac6",
+    "at_meeting": "baeb80a90a2c92d239009be1c44dd1d9b2e95fb04d14ad93a726a21c7030dc47",
+    "eb_rsu": "358a7a629d88a56f21adea482ea229c61caab03f18ac7cd467bab34151372266",
+    "eb_payslip": "c256edd8d28f255f55dd9267f7906b42938b6626be9650adc2201ac5f94498d3",
+    "lo_lease": "0eb044db6d11a48a02c7e2648aa18140113c9790e95554a85836936d86aec9bc",
+    "lo_risk": "b4275436257fa4864486075fa39ec618726b2916c6ddcb4ebe3537f66f93bbcc",
+    "sr_inheritance": "8b63f5d6716a7b09d85e43af2fd9042f45e082de6bbb35bb169bbe4e988bbbae",
+    "sr_sale": "1f0e69c6bce56ade19ebe3087a271e1521fdd4213580c5ec2235679baf4170de",
+    "jn_pension": "b82494849062a98470035f22159beea7d908a4e3aefb63d077537ba96d744ab1",
+    "jn_dividends": "cc34d20f066e081ecf3ab720e781e464efb00a8780983ae66985927c8f52934e",
+    "nw_driving": "2779716930b90d2f5d6a9d264a642da17a5fd0f0561fd5949554e145f2cccfef",
+    "nw_cap_table": "99993363dc1ecf348def3d21283461c1e692e19ee3096a19156c5b0f7e42b785"
+  },
+  "rows": [
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "refund",
+      "round": 1,
+      "elapsed_ms": 4076,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "revised",
+      "key": "refund",
+      "round": 1,
+      "elapsed_ms": 1823,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "premium",
+      "round": 1,
+      "elapsed_ms": 1792,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "revised",
+      "key": "premium",
+      "round": 1,
+      "elapsed_ms": 1712,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "invoice",
+      "round": 1,
+      "elapsed_ms": 1828,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "revised",
+      "key": "invoice",
+      "round": 1,
+      "elapsed_ms": 1669,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "rebate",
+      "round": 1,
+      "elapsed_ms": 1868,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "revised",
+      "key": "rebate",
+      "round": 1,
+      "elapsed_ms": 1621,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "grant",
+      "round": 1,
+      "elapsed_ms": 1694,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "revised",
+      "key": "grant",
+      "round": 1,
+      "elapsed_ms": 1511,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "deposit",
+      "round": 1,
+      "elapsed_ms": 1834,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout",
+      "review": "unsupported income tag"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "revised",
+      "key": "deposit",
+      "round": 1,
+      "elapsed_ms": 1644,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout",
+      "review": "unsupported income tag"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "dividend",
+      "round": 1,
+      "elapsed_ms": 1466,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "revised",
+      "key": "dividend",
+      "round": 1,
+      "elapsed_ms": 1208,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "tuition",
+      "round": 1,
+      "elapsed_ms": 1570,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "revised",
+      "key": "tuition",
+      "round": 1,
+      "elapsed_ms": 1211,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "loan",
+      "round": 1,
+      "elapsed_ms": 1428,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "revised",
+      "key": "loan",
+      "round": 1,
+      "elapsed_ms": 1400,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "lease",
+      "round": 1,
+      "elapsed_ms": 1374,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "revised",
+      "key": "lease",
+      "round": 1,
+      "elapsed_ms": 1368,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "donation",
+      "round": 1,
+      "elapsed_ms": 1316,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "revised",
+      "key": "donation",
+      "round": 1,
+      "elapsed_ms": 1346,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "claim",
+      "round": 1,
+      "elapsed_ms": 1522,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "revised",
+      "key": "claim",
+      "round": 1,
+      "elapsed_ms": 1382,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "revised",
+      "key": "refund",
+      "round": 2,
+      "elapsed_ms": 1545,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "refund",
+      "round": 2,
+      "elapsed_ms": 1529,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "revised",
+      "key": "premium",
+      "round": 2,
+      "elapsed_ms": 1624,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "premium",
+      "round": 2,
+      "elapsed_ms": 1761,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "revised",
+      "key": "invoice",
+      "round": 2,
+      "elapsed_ms": 1615,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "invoice",
+      "round": 2,
+      "elapsed_ms": 1806,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "revised",
+      "key": "rebate",
+      "round": 2,
+      "elapsed_ms": 1577,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "rebate",
+      "round": 2,
+      "elapsed_ms": 1751,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "revised",
+      "key": "grant",
+      "round": 2,
+      "elapsed_ms": 1520,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "grant",
+      "round": 2,
+      "elapsed_ms": 1682,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "revised",
+      "key": "deposit",
+      "round": 2,
+      "elapsed_ms": 1688,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout",
+      "review": "unsupported income tag"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "deposit",
+      "round": 2,
+      "elapsed_ms": 1909,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout",
+      "review": "unsupported income tag"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "revised",
+      "key": "dividend",
+      "round": 2,
+      "elapsed_ms": 1281,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "dividend",
+      "round": 2,
+      "elapsed_ms": 1470,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "revised",
+      "key": "tuition",
+      "round": 2,
+      "elapsed_ms": 1142,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "tuition",
+      "round": 2,
+      "elapsed_ms": 1539,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "revised",
+      "key": "loan",
+      "round": 2,
+      "elapsed_ms": 1371,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "loan",
+      "round": 2,
+      "elapsed_ms": 1362,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "revised",
+      "key": "lease",
+      "round": 2,
+      "elapsed_ms": 1381,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "lease",
+      "round": 2,
+      "elapsed_ms": 1361,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "revised",
+      "key": "donation",
+      "round": 2,
+      "elapsed_ms": 1447,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "donation",
+      "round": 2,
+      "elapsed_ms": 1429,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "revised",
+      "key": "claim",
+      "round": 2,
+      "elapsed_ms": 1459,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "claim",
+      "round": 2,
+      "elapsed_ms": 1562,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "jd_utility",
+      "round": 1,
+      "elapsed_ms": 2104,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "jd_passport",
+      "round": 1,
+      "elapsed_ms": 1375,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "jd_kyc",
+      "round": 1,
+      "elapsed_ms": 1574,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "mg_bank",
+      "round": 1,
+      "elapsed_ms": 1605,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "mg_tax",
+      "round": 1,
+      "elapsed_ms": 1351,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "mg_water",
+      "round": 1,
+      "elapsed_ms": 1601,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "at_trust",
+      "round": 1,
+      "elapsed_ms": 1681,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "at_meeting",
+      "round": 1,
+      "elapsed_ms": 1474,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "eb_rsu",
+      "round": 1,
+      "elapsed_ms": 1338,
+      "grade": {
+        "facts": true,
+        "tags": false,
+        "distractor": false
+      },
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "eb_payslip",
+      "round": 1,
+      "elapsed_ms": 1365,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "lo_lease",
+      "round": 1,
+      "elapsed_ms": 1480,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "lo_risk",
+      "round": 1,
+      "elapsed_ms": 1871,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "sr_inheritance",
+      "round": 1,
+      "elapsed_ms": 1587,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "sr_sale",
+      "round": 1,
+      "elapsed_ms": 1266,
+      "dataset": "seed",
+      "review": "check sale price"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "jn_pension",
+      "round": 1,
+      "elapsed_ms": 1268,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "jn_dividends",
+      "round": 1,
+      "elapsed_ms": 1802,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "nw_driving",
+      "round": 1,
+      "elapsed_ms": 1286,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-qwen",
+      "prompt": "current",
+      "key": "nw_cap_table",
+      "round": 1,
+      "elapsed_ms": 1232,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "refund",
+      "round": 1,
+      "elapsed_ms": 3844,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "revised",
+      "key": "refund",
+      "round": 1,
+      "elapsed_ms": 3404,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "premium",
+      "round": 1,
+      "elapsed_ms": 3363,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "revised",
+      "key": "premium",
+      "round": 1,
+      "elapsed_ms": 3675,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "invoice",
+      "round": 1,
+      "elapsed_ms": 3905,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "revised",
+      "key": "invoice",
+      "round": 1,
+      "elapsed_ms": 3027,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "rebate",
+      "round": 1,
+      "elapsed_ms": 3150,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "revised",
+      "key": "rebate",
+      "round": 1,
+      "elapsed_ms": 3108,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "grant",
+      "round": 1,
+      "elapsed_ms": 4203,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "revised",
+      "key": "grant",
+      "round": 1,
+      "elapsed_ms": 3259,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "deposit",
+      "round": 1,
+      "elapsed_ms": 3893,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout",
+      "review": "unsupported income tag"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "revised",
+      "key": "deposit",
+      "round": 1,
+      "elapsed_ms": 3145,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout",
+      "review": "unsupported income tag"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "dividend",
+      "round": 1,
+      "elapsed_ms": 3139,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "revised",
+      "key": "dividend",
+      "round": 1,
+      "elapsed_ms": 2376,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "tuition",
+      "round": 1,
+      "elapsed_ms": 3138,
+      "grade": {
+        "facts": true,
+        "tags": false,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "revised",
+      "key": "tuition",
+      "round": 1,
+      "elapsed_ms": 2959,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "loan",
+      "round": 1,
+      "elapsed_ms": 3402,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "revised",
+      "key": "loan",
+      "round": 1,
+      "elapsed_ms": 2677,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "lease",
+      "round": 1,
+      "elapsed_ms": 3377,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "revised",
+      "key": "lease",
+      "round": 1,
+      "elapsed_ms": 3258,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "donation",
+      "round": 1,
+      "elapsed_ms": 3115,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "revised",
+      "key": "donation",
+      "round": 1,
+      "elapsed_ms": 2850,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "claim",
+      "round": 1,
+      "elapsed_ms": 2572,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "revised",
+      "key": "claim",
+      "round": 1,
+      "elapsed_ms": 2773,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "revised",
+      "key": "refund",
+      "round": 2,
+      "elapsed_ms": 3079,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "refund",
+      "round": 2,
+      "elapsed_ms": 3101,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "revised",
+      "key": "premium",
+      "round": 2,
+      "elapsed_ms": 3726,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "premium",
+      "round": 2,
+      "elapsed_ms": 3370,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "revised",
+      "key": "invoice",
+      "round": 2,
+      "elapsed_ms": 3022,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "invoice",
+      "round": 2,
+      "elapsed_ms": 3718,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "revised",
+      "key": "rebate",
+      "round": 2,
+      "elapsed_ms": 2959,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "rebate",
+      "round": 2,
+      "elapsed_ms": 2969,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "revised",
+      "key": "grant",
+      "round": 2,
+      "elapsed_ms": 3142,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "grant",
+      "round": 2,
+      "elapsed_ms": 4116,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "revised",
+      "key": "deposit",
+      "round": 2,
+      "elapsed_ms": 3317,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout",
+      "review": "unsupported income tag"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "deposit",
+      "round": 2,
+      "elapsed_ms": 3899,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": true
+      },
+      "dataset": "holdout",
+      "review": "unsupported income tag"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "revised",
+      "key": "dividend",
+      "round": 2,
+      "elapsed_ms": 2454,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "dividend",
+      "round": 2,
+      "elapsed_ms": 3056,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "revised",
+      "key": "tuition",
+      "round": 2,
+      "elapsed_ms": 2962,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "tuition",
+      "round": 2,
+      "elapsed_ms": 3002,
+      "grade": {
+        "facts": true,
+        "tags": false,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "revised",
+      "key": "loan",
+      "round": 2,
+      "elapsed_ms": 2486,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "loan",
+      "round": 2,
+      "elapsed_ms": 3227,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "revised",
+      "key": "lease",
+      "round": 2,
+      "elapsed_ms": 3281,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "lease",
+      "round": 2,
+      "elapsed_ms": 3568,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "revised",
+      "key": "donation",
+      "round": 2,
+      "elapsed_ms": 3181,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "donation",
+      "round": 2,
+      "elapsed_ms": 3442,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "revised",
+      "key": "claim",
+      "round": 2,
+      "elapsed_ms": 2831,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "claim",
+      "round": 2,
+      "elapsed_ms": 2932,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "holdout"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "jd_utility",
+      "round": 1,
+      "elapsed_ms": 4524,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "jd_passport",
+      "round": 1,
+      "elapsed_ms": 3275,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "jd_kyc",
+      "round": 1,
+      "elapsed_ms": 3804,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "mg_bank",
+      "round": 1,
+      "elapsed_ms": 3912,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "mg_tax",
+      "round": 1,
+      "elapsed_ms": 3195,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "mg_water",
+      "round": 1,
+      "elapsed_ms": 2778,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "at_trust",
+      "round": 1,
+      "elapsed_ms": 4484,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "at_meeting",
+      "round": 1,
+      "elapsed_ms": 3304,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "eb_rsu",
+      "round": 1,
+      "elapsed_ms": 3390,
+      "grade": {
+        "facts": true,
+        "tags": true,
+        "distractor": false
+      },
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "eb_payslip",
+      "round": 1,
+      "elapsed_ms": 3522,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "lo_lease",
+      "round": 1,
+      "elapsed_ms": 3901,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "lo_risk",
+      "round": 1,
+      "elapsed_ms": 3698,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "sr_inheritance",
+      "round": 1,
+      "elapsed_ms": 3332,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "sr_sale",
+      "round": 1,
+      "elapsed_ms": 3203,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "jn_pension",
+      "round": 1,
+      "elapsed_ms": 3743,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "jn_dividends",
+      "round": 1,
+      "elapsed_ms": 4584,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "nw_driving",
+      "round": 1,
+      "elapsed_ms": 2761,
+      "dataset": "seed"
+    },
+    {
+      "model": "nevis-granite",
+      "prompt": "current",
+      "key": "nw_cap_table",
+      "round": 1,
+      "elapsed_ms": 2798,
+      "dataset": "seed"
+    }
+  ]
+}

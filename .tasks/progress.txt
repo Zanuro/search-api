@@ -441,3 +441,6 @@ TASK-067 — Make the local review easy to run and replay
 
 TASK-068 — Use minute limits and illustrate upload and search
 - Reset the separate per-key counters every minute. Linked the upload and search diagrams from the README.
+
+TASK-069 — Compare local Qwen and Granite summaries
+- Replayed the financial benchmark and seed documents. Traced query embedding calls and kept the application defaults.

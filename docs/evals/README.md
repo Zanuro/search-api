@@ -16,6 +16,7 @@ in [SCOPE.md](../SCOPE.md#quality-targets).
 | Embedding models (21 configurations; golden, held-out and multilingual sets) | `make eval-embeddings` | [embeddings](2026-12-12-embeddings.md) (TASK-049) | keep bge-small; int8 `multilingual-e5-small` if multilingual is required ([D-073](../decision-log.md#d-073-keep-baaibge-small-en-v15-with-a-multilingual-requirement-switch-to-int8-multilingual-e5-small)) |
 | Metric scorers on deliberately broken inputs | `make eval-scorers` | [scorers](2026-12-12-scorers.md) (TASK-026) | the fixed scorers catch all 8 planted faults (3/3 client, 5/5 amount) |
 | Offline summary facts | `make eval-scorers` | [Current extractor](058-summaries.md) | 6/6, zero diagnostic flags |
+| Local Qwen and Granite summaries | [Run with Ollama](069-local-summaries.md#how-to-reproduce) | [Local comparison](069-local-summaries.md) | 12 benchmark cases plus all 18 seed documents, with separate review flags |
 | Summary prompts and models on 12 unseen documents | `make eval-holdout` | [holdout](2026-12-12-holdout.md) (TASK-027) | all variants kept the required facts; the 20B model stays |
 | Advisory LLM judge (never a gate) | `make eval-judge` | [judge](2026-12-12-judge.md) (TASK-025) | found a superseded payment amount in a summary |
 | Opus 5.5 judge on all three query sets (never a gate) | `make eval-judge EVAL_DATASET=…` | [judge-opus](2026-12-12-judge-opus.md) (TASK-050) | relevance / ranking: golden 1.94 / 1.72, held-out 1.71 / 1.65, extended 1.70 / 1.50; agreed with all 9 failures, found 16 lenient passes |

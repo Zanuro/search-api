@@ -2,6 +2,16 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-069
+
+**2026-12-13 · Compare local document summarizers.** The
+[Ollama replay](evals/069-local-summaries.md) tests Qwen3 4B and Granite 3.3 8B
+on the same fictional inputs and prompts as the GPT-OSS benchmark, plus the 18
+seed documents. Results include timings and separate checks for unsupported
+income tags and an omitted sale price. The API still selects sentences locally
+by default. The [search diagram](architecture.md#what-runs-on-each-search)
+explains when a query incurs another embedding call.
+
 ## TASK-068
 
 **2026-12-13 · Use minute limits and illustrate upload and search.**
