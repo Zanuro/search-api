@@ -1,6 +1,6 @@
 # Assignment demo paths
 
-[Run locally](../README.md#quick-start) · [Watch the eight videos](../README.md#demos) · [API reference](api.md) · [Troubleshooting](development.md#local-troubleshooting)
+[Run locally](../README.md#quick-start) · [Watch the nine videos](../README.md#demos) · [API reference](api.md) · [Troubleshooting](development.md#local-troubleshooting)
 
 ## Replay the local paths
 
@@ -10,6 +10,7 @@ Use fictional data and skip the sign-in step on the default local setup.
 | Clip | Steps and expected result |
 |---|---|
 | [Create and find a document](demos/local-start.mp4) | Choose **New client** and save Mina Holt with `mina.holt@example.org`. Add **March account notice** with the text `Utility bill for 12 Cedar Way. Balance due EUR 48 on 6 April 2026.` Select **Documents** and search `Mina Holt address proof`. Expand **Why this matched**. The body supplies the evidence. Use **View client** to remove your temporary client, then search her email under **Clients**. |
+| [Upload a 21-page PDF](demos/file-upload.mp4) | Create a fictional client, choose **Add document**, drop the [sample PDF](samples/harbour-statements.pdf) into the form and save. Look for the indexing status, then the summary. Search for `HARBOUR2021` under **Documents** and open **Why this matched**. Remove the temporary client and repeat the search. |
 | [Exact names and years](demos/precise-search.mp4) | Select **Clients** and try `Doe`, then `John Doe`. Expect two clients, then one. Switch to **Documents**. Try `Maria Garcia 2024 tax filing` and change 2024 to 2023. Only the second search returns a filing. |
 | [Swagger retry](demos/swagger.mp4) | Open [Swagger](http://localhost:8000/docs) → **GET /search** → **Try it out**. Keep `NevisWealth` and set `cursor` to `old-page`. **Execute** returns 422 with a field error. Clear the cursor and retry to get John Doe and a 200 response. |
 
@@ -20,10 +21,13 @@ use a temporary key to demonstrate the protected workspace, including 401 recove
 
 Run `make record-demos` from the repository root with Docker Compose supporting
 `!override`, Make, uv and FFmpeg with libx264. The command installs Chromium,
-then records the three keyless paths and five protected paths on separate disposable
+then records the four keyless paths and five protected paths on separate disposable
 stacks. The [Playwright script](../scripts/record_demos.py) adds a pointer and captions.
 It checks the UI and HTTP responses before replacing each group of MP4 files in
 [demos/](demos/). Both stacks are removed on exit. Generated names and IDs vary.
+To reproduce just the PDF clip, run `bash scripts/demo-local.sh record-local file-upload`.
+The recording verifies a real HTTP 202, a successful status check, the last-page
+highlight and a successful deletion.
 
 ## Try the playground
 

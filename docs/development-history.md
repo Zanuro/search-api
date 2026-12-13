@@ -2,6 +2,15 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-073
+
+**2026-12-13 · Check financial search and demonstrate file imports.**
+[All six regression sets](requirements-review.md#file-upload-and-search-follow-up--task-073)
+passed after expanding the salary, inheritance and pension vocabulary.
+The [ninth walkthrough](demos/file-upload.mp4) verifies drag-and-drop through
+last-page retrieval and deletion. The tracker now recognizes the five completed
+follow-ups and `make next-task` accepts the end of the task list.
+
 ## TASK-072
 
 **2026-12-13 · Benchmark upload latency and indexing.** The

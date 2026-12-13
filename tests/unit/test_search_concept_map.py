@@ -260,3 +260,30 @@ def test_stock_sale_phrases_keep_proceeds_as_required_evidence():
     assert ("share sale", "proceeds from") in [(e.phrase, e.context) for e in found]
     assert "restricted stock" not in phrases("selling shares")
     assert not expand("selling a house")
+
+
+def test_remuneration_slips_find_wage_records_for_the_requested_period():
+    found = expand("remuneration slips for July 2025")
+    assert {"payslip", "pay slip", "salary slip"} <= {e.phrase for e in found}
+    assert {e.context for e in found} == {"July 2025"}
+    assert "remuneration slip" in phrases("pay stubs")
+    assert expand("remuneration policy") == []
+
+
+@pytest.mark.parametrize(
+    "purpose", ["proving inheritance", "proof of inheritance", "inheritance evidence"]
+)
+def test_proof_of_inheritance_uses_probate_and_preserves_the_owner(purpose):
+    found = expand(f"Ada Brooks documents {purpose}")
+    assert ("grant of probate", "Ada Brooks") in [(e.phrase, e.context) for e in found]
+    assert expand("inheritance tax") == []
+
+
+def test_dated_pension_statements_require_statement_evidence_for_that_year():
+    found = expand("pension statement for 2025")
+    assert {"pension benefit statement", "retirement benefit statement"} <= {
+        e.phrase for e in found
+    }
+    assert {e.context for e in found} == {"2025"}
+    assert "pension statement" in phrases("pension benefit statements")
+    assert not expand("retirement contribution")

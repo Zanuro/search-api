@@ -1842,3 +1842,14 @@ add a status check to a short operation. Keep D-104 and the existing BGE
 index. Revisit the routing threshold using passage counts if medium files
 frequently block users. Validate MiniLM retrieval quality on new financial
 documents before considering an index rebuild for its speed advantage.
+
+### D-106 Keep financial document synonyms specific
+
+Accepted 2026-12-13 for TASK-073. Add remuneration slips to salary records
+and treat phrases such as “proving inheritance” as a request for evidence.
+Group pension statements with pension benefit and retirement benefit statements.
+A year then requires matching statement evidence through the existing context
+rule. A payslip mentioning a retirement contribution alone no longer qualifies
+for that dated search. Avoid removing “proving” globally or tightening the vector
+threshold for unrelated searches. Revisit with new portfolios if the rule misses
+statements that use other terminology. See the [replay](evals/073-followup.md).
