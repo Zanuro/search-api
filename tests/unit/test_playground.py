@@ -79,3 +79,14 @@ async def test_profile_uses_the_reviewed_evidence_phrases(api):
         "proof of employment",
     }
     assert mapping == {c.name: list(c.evidence) for c in CONCEPTS if c.name in mapping}
+
+
+async def test_upload_surfaces_warn_about_optional_hosted_processing():
+    app = build_app(Settings(use_fakes=True))
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as api:
+        script = await api.get("/playground/app.js")
+        route = (await api.get("/openapi.json")).json()["paths"]["/clients/{client_id}/documents"]
+        assert "Groq" in script.text
+        assert "Groq" in route["post"]["description"]

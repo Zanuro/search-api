@@ -46,7 +46,7 @@ for file in "${files[@]}"; do
 done
 (cd "$stage/model" && shasum -a 256 -c -) < scripts/model.sha256
 
-export SEARCH_API_USE_FAKES=false SEARCH_API_USE_FAKE_EMBEDDINGS=false SEARCH_API_GROQ_API_KEY=
+export SEARCH_API_LOCAL_QWEN=false SEARCH_API_USE_FAKES=false SEARCH_API_USE_FAKE_EMBEDDINGS=false SEARCH_API_GROQ_API_KEY=
 make migrate
 SEED_MODEL_DIR="$stage/model" make seed
 unset SEARCH_API_DATABASE_URL

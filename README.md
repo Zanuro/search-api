@@ -32,6 +32,21 @@ When finished, `make down` stops the services and keeps your data. Use `make up`
 restart without seeding. See [local troubleshooting](docs/development.md#local-troubleshooting)
 if a port is busy or the build fails.
 
+### Local summaries with Qwen
+
+The standard setup selects sentences locally. To generate summaries and tags with
+**Qwen3 4B Instruct 2507**, start Ollama on the host and run the following with
+Docker Desktop. The first command downloads and verifies about 2.5 GB of weights.
+
+```sh
+make qwen
+SEARCH_API_LOCAL_QWEN=true make seed
+```
+
+For future restarts, set `SEARCH_API_LOCAL_QWEN=true` in your local `.env`.
+Upload a **new** document and check for `"summary_source": "llm"`. Reseeding keeps
+existing summaries. See [setup, fallback and troubleshooting](docs/development.md#local-qwen-summaries).
+
 ## Demos
 
 **Start with [Create and find a document](docs/demos/local-start.mp4)** for the local workflow.
@@ -66,7 +81,8 @@ Try `Maria Garcia proof of address` and open **María García** → **Evidence**
 On the seeded data, only hybrid search finds the RSU grant letter.
 
 These searches are read-only. The hosted workspace is shared. Use fictional data and
-delete only your own samples. Each key allows 60 reads and 30 writes per minute.
+delete only your own samples. With hosted summaries enabled, new uploads send up to
+12,000 characters of document text to **GPT-OSS 20B on Groq**. Each key allows 60 reads and 30 writes per minute.
 See [limits and recovery](docs/api.md#rate-limits-and-the-document-cap).
 
 ## Examples
@@ -118,7 +134,9 @@ for database tests, real embeddings, browser dependencies and evaluation command
 
 [Follow an upload and a search through the diagrams](docs/architecture.md#upload-and-search-diagrams).
 See where summaries come from, how the API reuses stored vectors and what
-happens if the local model fails.
+happens if the local model fails. Each running API instance keeps the last 128
+distinct query embeddings in memory. Repeated searches and subsequent pages can
+skip inference while still reading current data from PostgreSQL.
 
 PostgreSQL stores records, full-text indexes and vectors in one transaction. Hybrid search
 combines keywords, curated evidence phrases and similar passages. The [mode benchmark](docs/evals/061-modes.md)

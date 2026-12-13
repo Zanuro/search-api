@@ -22,7 +22,7 @@ from search_api.factory import build_app
 
 DEFAULT_API_URL: Final = "http://localhost:8000"
 DEFAULT_DATASET: Final = Path("evals/datasets/search_golden.json")
-TIMEOUT_S: Final = 10.0
+TIMEOUT_S: Final = 40.0  # Allow a cold local Qwen load plus embedding and storage.
 _CLIENT: Final = TypeAdapter(Client)
 _CLIENT_HITS: Final = TypeAdapter(list[ClientHit])
 _DOCUMENT: Final = TypeAdapter(Document)

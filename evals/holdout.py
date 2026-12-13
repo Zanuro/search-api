@@ -15,7 +15,8 @@ from pydantic import BaseModel, ValidationError
 from evals.generation import has_euros
 from search_api.config import Settings
 from search_api.summaries import Summarizer, SummaryResult, SummaryUnavailable
-from search_api.summaries.groq import _SYSTEM_PROMPT, GroqSummarizer
+from search_api.summaries.generation import SYSTEM_PROMPT
+from search_api.summaries.groq import GroqSummarizer
 
 
 @dataclass(frozen=True)
@@ -169,7 +170,7 @@ _REVISION = (
     "Skip routine correspondence boilerplate. Use the most specific supported document "
     "type for the first tag, avoiding generic formats like letter.\n"
 ).rstrip()
-PROMPTS = {"current": _SYSTEM_PROMPT, "revised": _SYSTEM_PROMPT + "\n" + _REVISION}
+PROMPTS = {"current": SYSTEM_PROMPT, "revised": SYSTEM_PROMPT + "\n" + _REVISION}
 
 MODELS = ("openai/gpt-oss-20b", "openai/gpt-oss-120b")
 

@@ -35,6 +35,7 @@ from search_api.summaries import Summarizer
 from search_api.summaries.extractive import ExtractiveSummarizer
 from search_api.summaries.fallback import FallbackSummarizer
 from search_api.summaries.groq import GroqSummarizer
+from search_api.summaries.ollama import OllamaSummarizer
 from search_api.web.app import Lifespan, create_app
 
 
@@ -43,7 +44,26 @@ def make_embedder(
 ) -> Embedder:
     if settings.use_fakes or settings.use_fake_embeddings:
         return FakeEmbedder()
-    return FastEmbedder(partial(load, model_dir, threads=settings.embedding_threads))
+    return FastEmbedder(
+        partial(load, model_dir, threads=settings.embedding_threads),
+        query_cache_size=settings.query_cache_size,
+    )
+
+
+def make_summarizer(settings: Settings, http: httpx.AsyncClient | None) -> Summarizer:
+    fallback = ExtractiveSummarizer()
+    if http is None:
+        return fallback
+    primary: Summarizer
+    if settings.local_qwen:
+        primary = OllamaSummarizer(
+            http, host=settings.ollama_host, max_input_chars=settings.summary_max_input_chars
+        )
+    else:
+        primary = GroqSummarizer(
+            http, settings.groq_api_key, settings.summary_model, settings.summary_max_input_chars
+        )
+    return FallbackSummarizer(primary, fallback, settings.generation_timeout_s)
 
 
 def make_rate_limiter(settings: Settings, counter: RequestCounter) -> RateLimiter:
@@ -76,13 +96,12 @@ def build_app(settings: Settings, *, model_dir: Path | None = None) -> FastAPI:
         )
     pool = make_pool(settings.database_url.get_secret_value(), settings.database_timeout_s)
     client_service = ClientService(PostgresClientRepository(pool))
-    http = httpx.AsyncClient(timeout=settings.summary_timeout_s) if settings.groq_api_key else None
-    summarizer: Summarizer = ExtractiveSummarizer()
-    if http:
-        primary = GroqSummarizer(
-            http, settings.groq_api_key, settings.summary_model, settings.summary_max_input_chars
-        )
-        summarizer = FallbackSummarizer(primary, summarizer, settings.summary_timeout_s)
+    http = (
+        httpx.AsyncClient(timeout=settings.generation_timeout_s, trust_env=not settings.local_qwen)
+        if settings.local_qwen or settings.groq_api_key
+        else None
+    )
+    summarizer = make_summarizer(settings, http)
     return create_app(
         client_service,
         DocumentService(

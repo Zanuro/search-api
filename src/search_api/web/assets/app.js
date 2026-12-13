@@ -503,6 +503,7 @@ $("new").onclick = () => authorized(() => {
 function newDocument(client) {
   authorized(() => show("Add document",[
     el("p","","For "+fullName(client)+" · Fictional data only"),
+    el("p","caption","With hosted summaries enabled, document text goes to Groq."),
     field("title","Title","text",300),field("content","Content","textarea",100000)
   ],"Save document",async data=>{
     const {value:d} = await request("/clients/"+encodeURIComponent(client.id)+"/documents","POST",data);

@@ -200,6 +200,7 @@ async def run(port: int) -> None:
         api_keys=(),
         groq_api_key=SecretStr(""),
         use_fakes=False,
+        local_qwen=False,
         use_fake_embeddings=False,
         embedding_threads=2,
         max_documents=500,

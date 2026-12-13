@@ -1,7 +1,7 @@
 """Settings from the environment (`SEARCH_API_` prefix, optional `.env`)."""
 
 import os
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -36,10 +36,19 @@ class Settings(BaseSettings):
     max_documents: int = Field(default=500, gt=0)
     # ONNX threads per embedding call. ONNX Runtime starts them all when the model loads.
     embedding_threads: int = Field(default_factory=default_embedding_threads, gt=0, le=64)
+    query_cache_size: int = Field(default=128, ge=0, le=1024)
+    local_qwen: bool = False
+    ollama_host: Literal["127.0.0.1", "host.docker.internal"] = "127.0.0.1"
     groq_api_key: SecretStr = SecretStr("")
     summary_model: str = Field(default="openai/gpt-oss-20b", pattern=r"^\S+$")
     summary_timeout_s: float = Field(default=5.0, gt=0, allow_inf_nan=False)
     summary_max_input_chars: int = Field(default=12_000, gt=0)
+
+    @property
+    def generation_timeout_s(self) -> float:
+        if self.local_qwen and "summary_timeout_s" not in self.model_fields_set:
+            return 30.0  # Allow a cold Ollama model load.
+        return self.summary_timeout_s
 
     @field_validator("api_keys", mode="before")
     @classmethod

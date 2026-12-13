@@ -27,7 +27,7 @@ also verified the hosted checks and local release recovery.
 | R8 | `docker-compose` reproduces the whole stack (API + Postgres) offline after build, no keys | brief | 001 / T001 | [x] [clean setup](development-history.md#task-020), offline model ([D-004](decision-log.md#d-004-embeddings-local-fastembed-baaibge-small-en-v15-384-d-quantized-onnx), [D-041](decision-log.md#d-041-bundle-bge-small-for-vercel)) |
 | R9 | Tests for core logic and edge cases | brief | every task (TDD) | [x] [unit](../tests/unit/), [DB](../tests/db/), [integration](../tests/integration/) |
 | R10 | README: setup + example search queries **and responses** | brief | 001 / T004, 004 / T020 | [x] [quick start](../README.md#quick-start), [live examples](../README.md#examples) |
-| R11 | Optional: quick summary of document content | brief (optional) | 003 / T013–T015 | [x] [offline](../tests/unit/test_summaries.py), [Groq](../tests/integration/test_groq.py) |
+| R11 | Optional: quick summary of document content | brief (optional) | 003 / T013–T015 | [x] [offline](../tests/unit/test_summaries.py), [Qwen and fallback](../tests/unit/test_summary_profiles.py), [Groq](../tests/integration/test_groq.py) |
 | R12 | Bonus: deployed with credentials for reviewers | brief (bonus) | 004 / T017–T020 | [x] [reviewer access](deployment.md#try-the-reviewer-api), [live tests](../tests/live/test_smoke.py) |
 | R13 | Decision trade-offs documented | brief (evaluation) | `decision-log.md`, ongoing | [x] [decision log](decision-log.md), [ADRs](adr/README.md) |
 

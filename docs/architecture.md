@@ -17,7 +17,7 @@ flowchart TD
     space -->|No| full["409 · Make room before retrying"]
     space -->|Yes| fork["Process the document in parallel"]
     fork --> body["Body only"]
-    body --> summary["Select sentences locally or use optional Groq"]
+    body --> summary["Local Qwen or hosted GPT-OSS, with sentence selection as fallback"]
     fork --> split["Title + 200-word passages with 40 words of overlap"]
     split --> bge["BGE Small makes one 384-number vector per passage"]
     bge -->|Unavailable| failed["503 · Nothing saved"]
@@ -33,7 +33,8 @@ Two simultaneous uploads can both see 499. Deleting a document frees space.
 A minute reset only restores the request budget.
 
 The default [summary](models.md) contains up to three sentences within 300
-characters. If configured, Groq receives up to 12,000 characters of body text.
+characters. [Local Qwen](development.md#local-qwen-summaries) or hosted GPT-OSS
+receives up to 12,000 characters of body text when enabled. The API tries one provider.
 A timeout or invalid reply falls back to local sentence selection.
 [Compare the 20B and 120B results](evals/2026-12-12-holdout.md).
 
@@ -44,7 +45,9 @@ flowchart TD
     q["GET /search · Default hybrid mode"] --> clients["Match name, email or description"]
     q --> scope["Identify document owner and year constraints"]
     scope --> words["Expand known purposes and search keywords"]
-    scope --> vec["Embed the query with the same BGE model"]
+    scope --> cache{"Query vector in this process?"}
+    cache -->|Hit| near
+    cache -->|Miss| vec["Run BGE and cache a successful vector"]
     vec -->|Success| near["Compare with stored passage vectors"]
     vec -->|Unavailable| fallback["Skip vector results and flag semantic degradation"]
     words --> rank["Combine available document lists by rank"]
@@ -55,9 +58,14 @@ flowchart TD
     merge --> response["200 · Ordered hits with match evidence"]
 ```
 
-Indexing at upload makes a new document immediately searchable. Each hybrid
-request that searches documents embeds the query once, including a repeat or
-a request for the next page. It reuses the saved passage vectors. For
+Each API process keeps up to 128 successful BGE query vectors in memory.
+The key is a SHA-256 digest of the exact text sent to BGE after owner resolution.
+A repeat or next page can reuse that vector. A cold process, eviction of the least
+recently used entry or a new query requires fresh inference. Concurrent misses
+can compute the same vector twice. Failed inference never enters the cache.
+
+PostgreSQL still compares that vector with current passages on every hybrid
+document search, so uploads and deletions take effect immediately. For
 `Maria Garcia 2023 tax filing`, the owner filter selects María’s records and
 the model embeds `2023 tax filing`. The cost is a slower upload.
 Changing the embedding model requires rebuilding stored vectors.
@@ -98,7 +106,7 @@ HTTP (FastAPI, problem+json errors, optional X-API-Key)            web/
    ├── POST /clients ───────────────► ClientService ──► ClientRepository ─┐
    ├── POST /clients/{id}/documents ► DocumentService                     │
    │        ├─ Chunker (pure) ─► Embedder port (fastembed | Fake)         │   Postgres
-   │        ├─ Summarizer port (Groq gpt-oss | extractive | Fake)         ├── clients
+   │        ├─ Summarizer port (Ollama | Groq | extractive | Fake)         ├── clients
    │        └─► DocumentRepository ───────────────────────────────────────┤   documents (+tsvector)
    └── GET /search ─► SearchService                                       │   document_chunks (+vector)
             ├─ QueryNormalizer + ConceptMap expansion (pure)              │   schema_migrations
@@ -126,7 +134,7 @@ src/search_api/
   documents/           service + chunker + repository
   search/              normalizer, concept_map, ranker (pure); search repositories
   embeddings/          port, fastembed adapter, fake
-  summaries/           port, groq adapter, extractive adapter, fake
+  summaries/           port, Ollama adapter, Groq adapter, extractive adapter, fake
   db/                  pool, migration runner, database probe (/health)
   rate_limit/          per-key budgets in fixed windows; counter port + postgres/in-memory (D-069)
   web/                 app factory, routers, problem+json handlers, OpenAPI docs,
@@ -196,15 +204,16 @@ per client repository and perform the same cascade without yielding.
 | Service | Port | Real adapter | Fake | Needed for |
 |---|---|---|---|---|
 | Embeddings | `Embedder` | fastembed bge-small (in-process ONNX, `SEARCH_API_EMBEDDING_THREADS` threads; D-071) | scripted unit vectors | document create, search, reindex |
-| Summaries | `Summarizer` | Groq `openai/gpt-oss-20b` (OpenAI-compatible) | scripted | document create (optional) |
+| Summaries | `Summarizer` | Ollama Qwen or Groq `openai/gpt-oss-20b` | scripted | document create (optional) |
 | Database | repositories | psycopg 3 async pool | in-memory (search candidates: scripted per query, plain substring match otherwise; D-063) | everything |
 | Database | `RequestCounter` | one upsert per keyed request | in-memory | per-key rate limits |
 
 ## Runtime topologies
 
 - **Local / reviewers:** `docker compose up` → `db` (pgvector/pgvector:pg17) + `api` (migrations on
-  start, model baked into the image). No keys needed; summaries extractive unless a Groq key is set.
+  start, model baked into the image). No keys needed. Local Qwen is opt-in.
 - **Deployed** on [Vercel with Neon Postgres 18](adr/0005-vercel-neon.md). Data operations
   require a [reviewer key](adr/0006-reviewer-keys.md), and each key has a read and a write
-  budget counted in Neon (60 reads and 30 writes per minute, D-099). The demo uses
-  extractive summaries and a soft cap of 500 documents (D-070).
+  budget counted in Neon (60 reads and 30 writes per minute, D-099). The demo has a soft
+  cap of 500 documents (D-070). A Groq key enables GPT-OSS 20B on new uploads.
+  [ADR 0010](adr/0010-summary-profiles.md) covers provider selection.

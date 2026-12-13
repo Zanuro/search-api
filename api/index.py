@@ -12,6 +12,8 @@ from search_api.factory import build_app
 VERCEL_EMBEDDING_THREADS = 2
 
 settings = load_settings()
+if settings.local_qwen:
+    raise SystemExit("Deployment requires SEARCH_API_LOCAL_QWEN=false.")
 if "embedding_threads" not in settings.model_fields_set:
     settings = settings.model_copy(update={"embedding_threads": VERCEL_EMBEDDING_THREADS})
 if not settings.api_keys:

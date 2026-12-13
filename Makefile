@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down seed reindex serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration test-live test-e2e test-e2e-local test-playground record-demos deploy benchmark eval eval-embeddings eval-scorers eval-holdout eval-judge docker-test next-task run-tasks
+.PHONY: help setup qwen up down seed reindex serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration test-live test-e2e test-e2e-local test-playground record-demos deploy benchmark eval eval-embeddings eval-scorers eval-holdout eval-judge docker-test next-task run-tasks
 
 PY_PATHS := src api tests evals
 TEST_DB_PORT ?= 55433
@@ -17,6 +17,9 @@ help: ## List targets
 
 setup: ## Install deps into .venv (uv)
 	uv sync
+
+qwen: ## Install the benchmarked Qwen 4B model into a running local Ollama
+	bash scripts/qwen.sh
 
 up: ## Build and start the stack (db + api on :8000; api migrates on start), wait until healthy
 	docker compose up -d --build --wait db api

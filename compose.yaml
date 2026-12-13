@@ -22,12 +22,17 @@ services:
       context: .
       target: runtime
     image: search-api:runtime
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
+      SEARCH_API_LOCAL_QWEN: "${SEARCH_API_LOCAL_QWEN:-false}"
+      SEARCH_API_OLLAMA_HOST: host.docker.internal
+      SEARCH_API_QUERY_CACHE_SIZE: ${SEARCH_API_QUERY_CACHE_SIZE:-128}
       SEARCH_API_DATABASE_URL: postgresql://search:search@db:5432/search
       SEARCH_API_API_KEYS: "${SEARCH_API_API_KEYS:-}"
       SEARCH_API_GROQ_API_KEY: "${SEARCH_API_GROQ_API_KEY:-}"
       SEARCH_API_SUMMARY_MODEL: ${SEARCH_API_SUMMARY_MODEL:-openai/gpt-oss-20b}
-      SEARCH_API_SUMMARY_TIMEOUT_S: ${SEARCH_API_SUMMARY_TIMEOUT_S:-5}
+      SEARCH_API_SUMMARY_TIMEOUT_S:
       SEARCH_API_SUMMARY_MAX_INPUT_CHARS: ${SEARCH_API_SUMMARY_MAX_INPUT_CHARS:-12000}
       SEARCH_API_READS_PER_MINUTE: ${SEARCH_API_READS_PER_MINUTE:-60}
       SEARCH_API_WRITES_PER_MINUTE: ${SEARCH_API_WRITES_PER_MINUTE:-30}

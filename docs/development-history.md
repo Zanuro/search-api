@@ -2,6 +2,16 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-070
+
+**2026-12-13 · Local Qwen, hosted GPT-OSS and query reuse.** The
+[local setup](development.md#local-qwen-summaries) can use Qwen3 4B through
+Ollama. Hosted generation uses GPT-OSS 20B through Groq. On a fresh local seed,
+all 18 documents stored generated summaries and all 18 search cases passed,
+matching the default setup. A [query cache](architecture.md#what-runs-on-each-search)
+let the first page, next page and repeat of `address proof` share one BGE call.
+An upload and a subsequent deletion were visible immediately on a repeated query.
+
 ## TASK-069
 
 **2026-12-13 · Compare local document summarizers.** The

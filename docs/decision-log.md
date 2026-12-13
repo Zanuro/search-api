@@ -1794,3 +1794,21 @@ archived GPT-OSS results to the original checks. Keep newly observed failures
 as separate diagnostics. This avoids adding model downloads to reviewer setup.
 Revisit a local generative option after testing on unseen documents that include
 conflicting amounts and misleading tags. See the [report](evals/069-local-summaries.md).
+
+### D-101 Offer Qwen locally and use GPT-OSS 20B for hosted uploads
+
+Accepted 2026-12-13 for TASK-070. Supersedes the evaluation-only choice in
+D-100. [ADR 0010](adr/0010-summary-profiles.md) keeps the plain Docker setup
+small and prevents a failed local generation from sending text to a vendor.
+Revisit the local option if slow machines frequently hit the deadline or
+generated tags hurt retrieval.
+
+### D-102 Reuse a bounded set of successful query vectors per process
+
+Accepted 2026-12-13 for TASK-070. Paging can repeat identical BGE inference.
+Store 128 vectors by default in least-recently-used order with a digest of
+the exact model input as the key. Retain neither query strings nor result
+lists. The database supplies fresh hits, including after writes. A shared
+cache would add a service and require model versioning. A process restart
+already clears this cache. Revisit the size or disable it if hit rates,
+memory constraints or retention requirements warrant it.
