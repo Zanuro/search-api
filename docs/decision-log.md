@@ -1782,3 +1782,15 @@ reviewer resume after a burst of sample creation within a minute. The previous
 hourly limit allowed fewer sustained writes. Retain the workspace document
 check (D-070) and revisit the limits if storage or compute use rises.
 The [deployment guide](deployment.md#set-up-a-deployment) covers the renamed setting.
+
+### D-100 Isolate the local summary benchmark from the API
+
+Accepted 2026-12-13 for TASK-069. Reuse D-049's prompt variants and financial
+documents through a loopback Ollama client. Keep one model resident at a time
+to avoid repeated loading on an 18 GiB laptop. Reverse prompt order on the
+repeat and report preloading separately. Allow slow local generations to finish
+and count responses over five seconds separately. Limit the comparison with the
+archived GPT-OSS results to the original checks. Keep newly observed failures
+as separate diagnostics. This avoids adding model downloads to reviewer setup.
+Revisit a local generative option after testing on unseen documents that include
+conflicting amounts and misleading tags. See the [report](evals/069-local-summaries.md).

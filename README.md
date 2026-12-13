@@ -96,6 +96,8 @@ curl 'http://localhost:8000/search?q=address+proof&limit=1'
 ```
 
 Each document hit includes a short `summary` generated at upload, even without an LLM key.
+See the [summary benchmark](docs/evals/069-local-summaries.md) for examples of
+details the local extractor, Qwen and Granite can miss.
 Use `curl -i` to see the response headers. If `X-Next-Cursor` is present, pass its value as
 the `cursor` query parameter for the next page.
 See [more examples, including hosted curl](docs/examples.md) and [the API reference](docs/api.md).

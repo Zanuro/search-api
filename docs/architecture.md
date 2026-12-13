@@ -56,7 +56,10 @@ flowchart TD
 ```
 
 Indexing at upload makes a new document immediately searchable. Each hybrid
-search embeds one query and reuses the saved vectors. The cost is a slower upload.
+request that searches documents embeds the query once, including a repeat or
+a request for the next page. It reuses the saved passage vectors. For
+`Maria Garcia 2023 tax filing`, the owner filter selects María’s records and
+the model embeds `2023 tax filing`. The cost is a slower upload.
 Changing the embedding model requires rebuilding stored vectors.
 
 A missing model file, an ONNX runtime error or a malformed vector can make

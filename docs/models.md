@@ -73,6 +73,8 @@ Facts, tags and distractor mentions are defined under [Summaries and tags](#summ
 
 | Model | Role | Evidence | Verdict |
 |---|---|---|---|
+| Qwen3 4B Instruct 2507 | Local summary and tags, Q4_K_M | [Local comparison](evals/069-local-summaries.md) | Evaluation only |
+| IBM Granite 3.3 8B Instruct | Local summary and tags, Q4_K_M | [Local comparison](evals/069-local-summaries.md) | Evaluation only |
 | Groq `openai/gpt-oss-20b` | Summary and tags at upload when `SEARCH_API_GROQ_API_KEY` is set; 5 s deadline, one request | [D-007](decision-log.md#d-007-summaries-groq-hosted-open-model-openaigpt-oss-20b--extractive-fallback), [holdout](evals/2026-12-12-holdout.md) | **current, optional**; off on the hosted demo, so no document text leaves it |
 | Groq `openai/gpt-oss-120b` | Compared with 20B in the summary holdout benchmark (12 fictional documents, 96 calls) | [holdout](evals/2026-12-12-holdout.md), [D-049](decision-log.md#d-049-freeze-cases-and-alternate-the-order-of-prompt-and-model-comparisons) | rejected: facts 24/24 like 20B, tags 22/24 with the current prompt, p95 2724 ms vs 1120 ms |
 | Current vs revised Groq prompt (`b15f62109c7c`, `beaad02c5259`) | Same benchmark, both models | [holdout](evals/2026-12-12-holdout.md), [judge](evals/2026-12-12-judge.md#prompt-experiment) | current kept: the revision cut distractor mentions (10 → 8 on 20B) but still quoted withdrawn amounts |
