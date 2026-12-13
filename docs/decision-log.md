@@ -1812,3 +1812,23 @@ lists. The database supplies fresh hits, including after writes. A shared
 cache would add a service and require model versioning. A process restart
 already clears this cache. Revisit the size or disable it if hit rates,
 memory constraints or retention requirements warrant it.
+
+### D-103 Add file ingestion alongside JSON
+
+Accepted 2026-12-13 for TASK-071. [ADR 0011](adr/0011-file-imports.md)
+preserves immediate JSON creation and uses the same Vercel and Neon deployment.
+Pick PDFium for PDF text, hardened XML parsing for the DOCX main body, and
+UTF-8 for plain text. Limit binary parsing in a separate process. Keep the
+original file only during transfer and parsing. This avoids an additional
+storage service. Revisit when scan recognition, original-file downloads or
+higher transfer volumes become requirements.
+
+### D-104 Checkpoint batches before publishing large files
+
+Accepted 2026-12-13 for TASK-071. Large files can take longer than a serverless
+request. The [worker](../src/search_api/uploads/jobs.py) checkpoints 32 passages
+at a time under a renewable lease. A local 374,000-character text import
+completed in ten batches with 319 passages. Using one transaction for publication
+keeps incomplete results out of search. For long queued files, extract sentences
+across sections before the final summary to cover later pages with one model call.
+Revisit the routing thresholds and batch size after measuring concurrent uploads.

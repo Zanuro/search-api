@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     embedding_threads: int = Field(default_factory=default_embedding_threads, gt=0, le=64)
     query_cache_size: int = Field(default=128, ge=0, le=1024)
     local_qwen: bool = False
+    cron_secret: SecretStr = SecretStr("")
     ollama_host: Literal["127.0.0.1", "host.docker.internal"] = "127.0.0.1"
     groq_api_key: SecretStr = SecretStr("")
     summary_model: str = Field(default="openai/gpt-oss-20b", pattern=r"^\S+$")

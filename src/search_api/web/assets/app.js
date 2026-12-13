@@ -65,10 +65,11 @@ function notice(message = "", error = false) {
 async function request(path, method = "GET", data, token = key) {
   const start = performance.now();
   const headers = token ? {"X-API-Key": token} : {};
-  if (data) headers["Content-Type"] = "application/json";
+  const multipart = data instanceof FormData;
+  if (data && !multipart) headers["Content-Type"] = "application/json";
   let response;
   try {
-    response = await fetch(path, {method, headers, body: JSON.stringify(data),
+    response = await fetch(path, {method, headers, body: multipart ? data : JSON.stringify(data),
       redirect:"error", cache:"no-store", signal: AbortSignal.timeout(60000)});
   } catch {
     throw Error("No response. Check your connection and verify any changes before retrying.");
@@ -500,15 +501,125 @@ $("new").onclick = () => authorized(() => {
     await openClient(c.id);
   });
 });
+async function sendFile(path, file, title, progress) {
+  const size = 4 * 1024 * 1024, parts = Math.ceil(file.size / size);
+  let value;
+  for (let i = 0; i < parts; i++) {
+    const form = new FormData();
+    form.set("file", file.slice(i * size, (i + 1) * size), file.name);
+    form.set("title", title);
+    form.set("part", String(i + 1));
+    form.set("parts", String(parts));
+    if (i) form.set("upload_id", value.id);
+    progress.textContent = parts === 1 ? "Reading file…" : "Uploading part " + (i + 1) + " of " + parts;
+    ({value} = await request(path + "/upload", "POST", form));
+  }
+  return value;
+}
+
+function trackImport(job, title) {
+  const message = el("span", "", "Waiting to index…");
+  const progress = el("progress", "");
+  progress.max = job.total;
+  progress.value = 0;
+  progress.setAttribute("aria-label", "Passages indexed");
+  const status = el("div", "import-status", el("strong", "", title), message, progress);
+  status.setAttribute("role", "status");
+  $("imports").append(status);
+  const original = detail.firstChild;
+  async function check() {
+    try {
+      const {value} = await request("/documents/" + job.id + "/status");
+      if (value.status === "ready") {
+        if (!busy && !modal.open && detail.firstChild === original) {
+          status.remove();
+          authorized(() => openDocument(job.id));
+        } else {
+          status.replaceChildren(el("strong", "", title), "Ready",
+            button("Open document", () => authorized(async () => {
+              await openDocument(job.id);
+              status.remove();
+            }), "link"));
+        }
+        return;
+      }
+      if (value.status === "failed") {
+        message.textContent = "Indexing failed after three attempts. Upload the file again.";
+        progress.replaceWith(button("Dismiss", () => status.remove(), "link"));
+        return;
+      }
+      progress.value = value.completed;
+      message.textContent = value.completed === value.total ? "Preparing summary…" :
+        "Indexed " + value.completed + " of " + value.total + " passages";
+      setTimeout(check, 3000);
+    } catch (error) {
+      message.textContent = error.message;
+      progress.replaceWith(button("Check again", () => authorized(async () => {
+        status.lastChild.replaceWith(progress);
+        await check();
+      }), "link"));
+    }
+  }
+  setTimeout(check, 2000);
+}
+
 function newDocument(client) {
-  authorized(() => show("Add document",[
-    el("p","","For "+fullName(client)+" · Fictional data only"),
-    el("p","caption","With hosted summaries enabled, document text goes to Groq."),
-    field("title","Title","text",300),field("content","Content","textarea",100000)
-  ],"Save document",async data=>{
-    const {value:d} = await request("/clients/"+encodeURIComponent(client.id)+"/documents","POST",data);
-    closeModal();
-    notice("Document saved and indexed.");
-    await openDocument(d.id);
-  }));
+  authorized(() => {
+    const title = field("title","Title","text",300);
+    const content = field("content","Content","textarea",100000);
+    const input = el("input","");
+    input.type = "file";
+    input.accept = ".pdf,.docx,.txt";
+    const caption = el("strong","","Choose a file or drop it here");
+    const zone = el("label","drop",input,icon("file"),caption,el("small","","PDF, DOCX or TXT · Up to 25 MiB"));
+    let selected, suggested = "";
+    const reset = button("Remove file", () => choose(null), "link");
+    reset.hidden = true;
+    const progress = el("p","caption");
+    progress.setAttribute("role","status");
+    function choose(file) {
+      if (busy) return;
+      notice();
+      progress.textContent = "";
+      input.value = "";
+      if (file && (!/\.(pdf|docx|txt)$/i.test(file.name) || !file.size || file.size > 25 * 1024 * 1024)) {
+        notice("Choose a non-empty PDF, DOCX or TXT file up to 25 MiB.", true);
+        return;
+      }
+      selected = file;
+      const name = file ? file.name.replace(/\.[^.]+$/, "").slice(0,300) : "";
+      if (!title.firstElementChild.value || title.firstElementChild.value === suggested) {
+        title.firstElementChild.value = name;
+      }
+      suggested = name;
+      caption.textContent = file ? file.name : "Choose a file or drop it here";
+      reset.hidden = !file;
+      content.hidden = content.firstElementChild.disabled = Boolean(file);
+    }
+    input.onchange = () => choose(input.files[0]);
+    zone.ondragover = event => { event.preventDefault(); zone.classList.add("over"); };
+    zone.ondragleave = () => zone.classList.remove("over");
+    zone.ondrop = event => {
+      event.preventDefault();
+      zone.classList.remove("over");
+      if (event.dataTransfer.files.length !== 1) return notice("Choose one file at a time.",true);
+      choose(event.dataTransfer.files[0]);
+    };
+    show("Add document",[
+      el("p","","For "+fullName(client)+" · Fictional data only"),
+      zone,reset,el("p","caption","Or enter text below. Scans need OCR first. Only extracted text is saved. Hosted summaries send text to Groq."),
+      title,content,progress
+    ],"Save document",async data=>{
+      const path = "/clients/"+encodeURIComponent(client.id)+"/documents";
+      let doc;
+      try {
+        doc = selected ? await sendFile(path,selected,data.title,progress) :
+          (await request(path,"POST",data)).value;
+      } finally { progress.textContent = ""; }
+      closeModal();
+      if (doc.status === "pending") return trackImport(doc,data.title);
+      notice("Document saved and indexed.");
+      await openDocument(doc.id);
+    });
+  });
 }

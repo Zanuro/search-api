@@ -20,6 +20,7 @@ from search_api.domain.errors import (
     EmbeddingUnavailable,
 )
 from search_api.domain.paging import InvalidCursor
+from search_api.uploads.extract import UploadError
 
 PROBLEM_JSON = "application/problem+json"
 
@@ -179,7 +180,21 @@ async def _unexpected_error_problem(request: Request, exc: Exception) -> JSONRes
     return problem_response(INTERNAL_ERROR)
 
 
+async def _upload_problem(_: Request, exc: Exception) -> JSONResponse:
+    error = cast(UploadError, exc)
+    fields = [FieldError(field="file", message=str(error))] if error.status == 422 else None
+    return problem_response(
+        Problem(
+            status=error.status,
+            title=HTTPStatus(error.status).phrase,
+            detail=str(error),
+            errors=fields,
+        )
+    )
+
+
 def install_problem_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(UploadError, _upload_problem)
     app.add_exception_handler(InvalidCursor, _cursor_problem)
     app.add_exception_handler(HTTPException, _http_exception_problem)
     app.add_exception_handler(RequestValidationError, _validation_problem)

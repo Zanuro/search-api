@@ -1,6 +1,7 @@
 """Browser regression on the isolated, seeded loopback API."""
 
 import os
+from pathlib import Path
 
 from playwright.sync_api import Page, Route, expect, sync_playwright
 
@@ -16,7 +17,7 @@ def swagger(page: Page) -> None:
 
     page.route("**/*", local_only)
     page.goto(origin + "/docs")
-    expect(page.locator(".opblock")).to_have_count(9)
+    expect(page.locator(".opblock")).to_have_count(11)
     page.get_by_role("button", name="Authorize", exact=True).first.click()
     expect(page.locator(".auth-container")).to_contain_text("X-API-Key")
     page.get_by_role("button", name="Close", exact=True).last.click()
@@ -260,6 +261,19 @@ def manual(page: Page) -> None:
     page.get_by_label("Content", exact=True).fill("Paid EUR 90. <b>Plain text</b>")
     page.locator("#save").click()
     expect(page.locator(".content")).to_contain_text("<b>Plain text</b>")
+    page.locator("#detail .remove").click()
+    page.locator("#save").click()
+    expect(page.locator("#detail")).to_contain_text("No documents yet")
+    page.get_by_text("Add document", exact=True).click()
+    picker = page.locator('input[type="file"]')
+    picker.set_input_files(
+        {"name": "note.exe", "mimeType": "application/octet-stream", "buffer": b"bad"}
+    )
+    expect(page.get_by_role("alert")).to_contain_text("PDF")
+    picker.set_input_files(Path("docs/samples/harbour-statements.pdf"))
+    expect(page.get_by_label("Title", exact=True)).to_have_value("harbour-statements")
+    page.locator("#save").click()
+    expect(page.locator(".content")).to_contain_text("HARBOUR2021", timeout=40000)
     page.locator("#detail .remove").click()
     page.locator("#save").click()
     expect(page.locator("#detail")).to_contain_text("No documents yet")

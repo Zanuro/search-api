@@ -36,12 +36,16 @@ class DocumentService:
         self._summarizer = summarizer
         self._max_documents = max_documents
 
-    async def create(self, client_id: str, new_document: DocumentCreate) -> Document:
-        """Raises ClientNotFound for a malformed or unknown client id, DocumentLimitReached when
-        the store is full. Both are checked before any summary or embedding work."""
+    async def check_capacity(self, client_id: str) -> UUID:
         client = await self._clients.get(client_id)
         if await self._repository.count() >= self._max_documents:
             raise DocumentLimitReached
+        return client.id
+
+    async def create(self, client_id: str, new_document: DocumentCreate) -> Document:
+        """Raises ClientNotFound for a malformed or unknown client id, DocumentLimitReached when
+        the store is full. Both are checked before any summary or embedding work."""
+        owner = await self.check_capacity(client_id)
         result, chunks = await self._summarize_and_embed(new_document)
         document = Document(
             summary=result.summary,
@@ -49,7 +53,7 @@ class DocumentService:
             tags=result.tags,
             **new_document.model_dump(),
             id=uuid4(),
-            client_id=client.id,
+            client_id=owner,
             created_at=datetime.now(UTC),
         )
         await self._repository.add(document, chunks)

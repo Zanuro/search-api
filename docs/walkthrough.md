@@ -143,12 +143,12 @@ From `docs/SCOPE.md`:
 
 - One advisor workspace. Every caller sees every client. No multi-tenancy (D-017).
 - Email is unique ignoring case; a duplicate is `409` (D-012, D-027).
-- Documents are plain text in JSON. No file upload, PDF or OCR.
+- Documents accept JSON or [PDF, DOCX and TXT uploads](api.md#file-imports). Scanned pages require prior OCR.
 - English only (D-021).
 - Demo scale: hundreds to low thousands of documents. A local load check went to 5,018 documents
   (`docs/evals/2026-12-12-search-pages.md`), and a latency check to 20,000 (D-066). The hosted
   workspace holds at most 500 (D-070).
-- Out of scope: update endpoints, uploads/OCR, multi-tenancy, multilingual, job queues.
+- Out of scope: update endpoints, OCR, multi-tenancy, multilingual and external queues.
 
 ### Where the implementation deliberately differs from the sketch
 
@@ -175,7 +175,7 @@ flowchart TB
     end
 
     subgraph API["FastAPI app (src/search_api/web)"]
-        AUTH["auth.py: X-API-Key middleware + 1 MiB body bound"]
+        AUTH["auth.py: X-API-Key middleware + route body limits"]
         RL["rate_limit.py: per-key read and write budgets"]
         R1["clients.py"]
         R2["documents.py"]
@@ -325,7 +325,7 @@ change, without a running database.
    SHA-256 digest is compared in constant time against every configured key. Failure → `401` with
    `WWW-Authenticate: ApiKey`. `/health` and docs stay public (D-040, ADR 0006).
 2. **Auth runs before the body is read.** One pure ASGI middleware (`RequestGuard`) checks the
-   key once, then counts bytes as the body streams; over 1 MiB → `413` (D-051, D-060).
+   key once, then counts bytes as the body streams; over 1 MiB of JSON → `413` (D-051, D-060).
 3. **Rate limit** (only with keys): `KeyRateLimit` (`web/rate_limit.py`) spends one request of the
    key's budget with one upsert into `rate_limit_windows`: `GET` from 60 a minute, `POST` and
    `DELETE` from 30 a minute. Over budget → `429` with `Retry-After`, before the route runs
@@ -646,7 +646,7 @@ or the company already runs Elastic (D-024).
 | Documents top out at 0.7 with agreement | identifier clients first in the merge; absolute document scores | one constant; name or email matches always list first; the list stays sorted by score | typo matches crowd out strong documents | D-064 |
 | Retrieval in SQL, ranking in pure Python | one big SQL ranking query | ranking unit-testable without a DB | candidate pools must be huge | D-014 |
 | psycopg 3 + plain SQL migrations, no ORM | SQLAlchemy + Alembic | search SQL is the core; ORM would hide it | > ~10 tables | D-013 |
-| Summaries at ingest, synchronously, 5 s hosted or 30 s local | on read with cache; queue + worker | serverless can't run reliable background work; free at read time | bulk uploads / ingest latency matters | D-008, ADR 0002 |
+| JSON summaries at ingest, 5 s hosted or 30 s local | on read with cache; queue + worker | serverless can't run reliable background work; free at read time | bulk uploads / ingest latency matters | D-008, ADR 0002 |
 | Qwen3 4B or Groq `openai/gpt-oss-20b` + extractive fallback | extraction only | owner wanted an open model; fallback keeps offline and reliable | quality poor on long docs; fallback rate high | D-007, D-038, ADR 0003 |
 | LLM tags indexed at weight B | concept map only; second classifier call | free from the same call; generalises beyond the map | tags prove misleading | D-009, D-039 |
 | Typed hits in a top-level array | envelope `{results,total}`; two endpoints | keeps the brief's array contract; self-describing union | n/a | D-010 |
@@ -1032,9 +1032,10 @@ Sofia Rossi. With agreement the best document reaches 0.7, still below the subst
 `NevisWealth` (D-064). An advisor who types a name or email fragment expects the client first.
 
 **17. Why compute summaries synchronously at upload?**
-Vercel functions cannot reliably run work after the response. Doing it at ingest makes the
-summary free at read and search time, and the 5-second deadline bounds the cost (D-008, ADR 0002).
-For bulk uploads I would move it to a queue.
+JSON and small file uploads return a searchable document immediately. Large
+[file imports](architecture.md#file-imports) return a job id while a worker indexes
+passages in batches. Database checkpoints survive interrupted function invocations.
+Both paths compute summaries once before publishing a document.
 
 **18. Why no ORM?**
 The core of the service is search SQL: tsvector, trigram and pgvector operators, CTEs, custom
@@ -1082,7 +1083,7 @@ the same benefit for the known vocabulary, offline and explainably.
 
 **26. What would you do with more time?**
 In order: an independently labelled query set with nDCG; multi-tenancy with real auth and RLS;
-async ingest, a cross-encoder reranker on the top 20; observability
+bulk ingest, a cross-encoder reranker on the top 20; observability
 without PII; plural-tolerant concept triggers; offline LLM-assisted growth of the concept map.
 See section 11. (Per-key rate limits and a first held-out set are done: D-069, D-072.)
 
@@ -1186,11 +1187,11 @@ now regression checks. They use the same small corpus of fictional documents.
 | Latency path | the client, keyword and semantic channels run at once (D-066), and repeated queries can reuse the BGE vector | `search/service.py`, `docs/evals/2026-12-12-search-pages.md` |
 | Summaries | Explicit English corrections can discard useful context. Groq input is capped at 12,000 characters. | [Fact checks](evals/058-summaries.md), ADR 0003 |
 | LLM tags | can change rankings (pension statement entered `address proof` with tags) | `docs/evals/2026-12-12-search-tags.md` |
-| Ingest | synchronous; upload latency includes up to 5 s of Groq or 30 s of Qwen alongside embedding; no bulk endpoint | D-008, D-053 |
+| Ingest | JSON creation includes up to 5 s of Groq or 30 s of Qwen alongside embedding; no bulk endpoint | D-008, D-053 |
 | Short client queries | one- or two-character terms cannot use trigram indexes; on 20k synthetic clients `q=a` took 74 ms after word-start matching (226 ms before) | D-061 |
 | Idle connections | the pool does not check a connection on checkout, so the first request after Neon drops an idle one can get a `503` | `docs/design-notes.md`, `.agents/refactor-backlog.md` |
 | Contract | `client_id` path name vs sketch (client field shapes match since D-068) | `docs/requirements-review.md`, D-057, D-068 |
-| Scope | no update endpoints, no file upload or OCR, English only | `docs/SCOPE.md`, D-079 |
+| Scope | no update endpoints, no OCR, English only | `docs/SCOPE.md`, D-079 |
 
 ### Optimization roadmap
 
@@ -1213,8 +1214,7 @@ now regression checks. They use the same small corpus of fictional documents.
 
 1. Multi-tenancy: `advisor_id`, OIDC identities, repository filters plus row-level security, audit
    log of reads and deletes.
-2. Async ingest: queue + worker for summary and embedding with a `pending` state; enables bulk
-   upload and longer documents (map-reduce summaries over chunks).
+2. TASK-071 added queued file imports. Bulk import of multiple files is still a possible extension.
 3. Cross-encoder reranker on the fused top 20, gated by eval gains and latency.
 4. Graded relevance and nDCG in the eval; track the summary fallback rate and tag precision.
 5. Concept map growth: generate candidate phrases offline with an LLM, review them in, bump
@@ -1228,7 +1228,7 @@ now regression checks. They use the same small corpus of fictional documents.
    scale requires it (D-024 triggers).
 2. Learning to rank from advisor click and feedback signals.
 3. Multilingual: `simple` FTS config plus a multilingual embedding model (D-021).
-4. File upload with OCR and per-page chunking.
+4. OCR and per-page chunking for scanned files.
 5. Container hosting or provisioned compute to remove cold starts if a latency objective is set.
 
 ---

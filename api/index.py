@@ -1,9 +1,11 @@
 """Production entry point. Local Uvicorn and Compose keep their optional auth."""
 
+import os
 from pathlib import Path
 
 from psycopg import ProgrammingError
 from psycopg.conninfo import conninfo_to_dict
+from pydantic import SecretStr
 
 from search_api.config import LOCAL_DATABASE_URL, load_settings
 from search_api.factory import build_app
@@ -11,7 +13,9 @@ from search_api.factory import build_app
 # A function gets 1 vCPU (2 on Performance), which the CPU count does not show (D-071).
 VERCEL_EMBEDDING_THREADS = 2
 
-settings = load_settings()
+settings = load_settings().model_copy(
+    update={"cron_secret": SecretStr(os.getenv("CRON_SECRET", ""))}
+)
 if settings.local_qwen:
     raise SystemExit("Deployment requires SEARCH_API_LOCAL_QWEN=false.")
 if "embedding_threads" not in settings.model_fields_set:

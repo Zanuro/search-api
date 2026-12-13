@@ -59,6 +59,10 @@ class PostgresDocumentRepository:
 
     async def delete(self, document_id: UUID) -> bool:
         async with pooled_connection(self._pool) as conn:
+            # Cancel first. If publication wins the race, the next statement sees the document.
+            cancelled = await conn.execute("DELETE FROM import_jobs WHERE id=%s", (document_id,))
+            if cancelled.rowcount:
+                return True
             result = await conn.execute("DELETE FROM documents WHERE id = %s", (document_id,))
             return result.rowcount == 1
 
@@ -70,7 +74,12 @@ class PostgresDocumentRepository:
 
     async def count(self) -> int:
         async with pooled_connection(self._pool) as conn:
-            [(total,)] = await (await conn.execute("SELECT count(*) FROM documents")).fetchall()
+            [(total,)] = await (
+                await conn.execute(
+                    "SELECT (SELECT count(*) FROM documents)"
+                    "+(SELECT count(*) FROM import_jobs WHERE failures<3)"
+                )
+            ).fetchall()
         return int(total)
 
     async def list_for_client(

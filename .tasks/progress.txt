@@ -447,3 +447,6 @@ TASK-069 — Compare local Qwen and Granite summaries
 
 TASK-070 — Local Qwen, hosted GPT-OSS and bounded query embeddings
 - Verified both generation paths, the offline fallback and query reuse across pages. Both local seed configurations passed all 18 search cases.
+
+TASK-071 — File imports on Vercel and Neon
+- Added a separate file route with PostgreSQL checkpoints, 25 MiB multipart transfers and playground progress. Exercised 319 passages, a 21-page PDF and a seven-part DOCX.

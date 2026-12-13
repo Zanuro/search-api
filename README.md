@@ -3,7 +3,7 @@
 Find clients by name, email or description, and find documents by what they prove.
 For example, `address proof` finds a utility bill even when those words never appear together.
 
-[Run locally](#quick-start) · [Watch the demos](#demos) · [Try the hosted API](#reviewer-access) · [See JSON examples](#examples) · [Architecture diagrams](docs/architecture.md#upload-and-search-diagrams) · [Run tests](#run-tests) · [Explore the code](#project-guide)
+[Run locally](#quick-start) · [Upload a file](#upload-a-file) · [Watch the demos](#demos) · [Try the hosted API](#reviewer-access) · [See JSON examples](#examples) · [Architecture diagrams](docs/architecture.md#upload-and-search-diagrams) · [Run tests](#run-tests) · [Explore the code](#project-guide)
 
 ## Quick start
 
@@ -46,6 +46,21 @@ SEARCH_API_LOCAL_QWEN=true make seed
 For future restarts, set `SEARCH_API_LOCAL_QWEN=true` in your local `.env`.
 Upload a **new** document and check for `"summary_source": "llm"`. Reseeding keeps
 existing summaries. See [setup, fallback and troubleshooting](docs/development.md#local-qwen-summaries).
+
+## Upload a file
+
+1. Open a client in the [local playground](http://localhost:8000/) or
+   [hosted playground](https://nevis-search-api.vercel.app/). Choose **Add document**.
+2. Drop in the [21-page sample PDF](docs/samples/harbour-statements.pdf) and select
+   **Save document**. You can continue searching as the worker indexes the file.
+3. Once ready, search for `HARBOUR2021`. That reference appears only on the final page.
+   Open the document to compare the extracted text with the summary. Delete your sample when done.
+
+You can also paste text or upload a text PDF, DOCX or UTF-8 TXT up to **25 MiB**.
+Scanned pages need OCR first. The API keeps extracted text and discards the original
+file after assembly and parsing. Use fictional records. Hosted summaries send text to Groq.
+See [limits and curl examples](docs/api.md#file-imports) and
+[how the worker resumes](docs/architecture.md#file-imports).
 
 ## Demos
 
