@@ -1,4 +1,4 @@
-import {MAX_DOCUMENTS, createSample, rerollDocuments, resizeDocuments, searches, seeded, writes}
+import {MAX_DOCUMENTS, createSample, pdfSample, rerollDocuments, resizeDocuments, searches, seeded, writes}
   from "./sample.js";
 
 const $ = id => document.getElementById(id);
@@ -13,6 +13,7 @@ const paths = {
   key: "M15 13a5 5 0 1 0-4-4l-8 8v4h4v-3h3v-3l3-3",
   mail: "M3 5h18v14H3z M3 6l9 7 9-7",
   user: "M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 20a8 6 0 0 1 16 0",
+  download: "M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4",
   file: "M5 2h9l5 5v15H5z M14 2v6h5 M9 12h6m-6 4h4",
   sparkle: "M10 4q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9zM19 2v6m-3-3h6",
   refresh: "M3 10a9 9 0 0 1 15-4l2 2m0-5v5h-5m6 6a9 9 0 0 1-15 4l-2-2m0 5v-5h5",
@@ -388,7 +389,7 @@ examples();
 // The generator itself is pure (sample.js); this tab only supplies randomness and renders it.
 const random = seeded(crypto.getRandomValues(new Uint32Array(1))[0]);
 const documentsLabel = n => n + (n === 1 ? " document" : " documents");
-let preview, lastFirm = null, sameCompany = false, chosenCount = "";
+let preview, pdfPreview = null, lastFirm = null, sameCompany = false, chosenCount = "";
 function shuffle() {
   preview = createSample(random, {documents: chosenCount ? Number(chosenCount) : undefined,
     firm: sameCompany && lastFirm ? lastFirm : undefined, tag: crypto.randomUUID().slice(0,8)});
@@ -402,7 +403,64 @@ function control(label, input) {
   caption.htmlFor = input.id;
   return input.type === "checkbox" ? el("div", "check", input, caption) : el("div", "count", caption, input);
 }
+function chooseSampleMode(pdf) {
+  if (pdf !== Boolean(pdfPreview)) {
+    pdfPreview = pdf ? pdfSample(crypto.randomUUID().slice(0,8)) : null;
+  }
+}
+function samplePicker() {
+  const tabs = el("div", "switches sample-picker");
+  for (const [label, pdf] of [["Random sample", false], ["PDF samples", true]]) {
+    const tab = button(label, update(() => chooseSampleMode(pdf)));
+    tab.setAttribute("aria-pressed", String(pdf === Boolean(pdfPreview)));
+    tabs.append(tab);
+  }
+  return tabs;
+}
+const samplePath = doc => "/playground/samples/" + doc.file;
+function pdfRow(doc) {
+  const link = el("a", "pdf-title", doc.title, icon("external"));
+  link.href = samplePath(doc);
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.setAttribute("aria-label", "Preview " + doc.title + " PDF in a new tab");
+  const download = el("a", "pdf-download", icon("download"));
+  download.href = link.href;
+  download.download = doc.file;
+  download.setAttribute("aria-label", "Download " + doc.title);
+  download.title = "Download " + doc.file;
+  const pages = doc.pages === 1 ? "1 page" : doc.pages + " pages · Background";
+  return el("div", "fileline", el("span", "pdf-badge", "PDF"),
+    el("span", "grow", link, el("small", "", pages + " · " + doc.reference)), download);
+}
+async function loadSampleFile(doc) {
+  try {
+    const response = await fetch(samplePath(doc), {redirect:"error", signal:AbortSignal.timeout(15000)});
+    if (!response.ok || !response.headers.get("Content-Type")?.startsWith("application/pdf")) {
+      throw Error();
+    }
+    return new File([await response.blob()], doc.file, {type:"application/pdf"});
+  } catch {
+    throw Error("Could not load " + doc.file + ". No records were created. Please retry.");
+  }
+}
 function generator() {
+  const toggle = button("Collapse generator",()=>{
+    if (busy) return;
+    detail.replaceChildren(heading("Sample generator",button("Expand generator",generator,"link")));
+  },"link");
+  detail.replaceChildren(heading("Sample generator",toggle), samplePicker());
+  if (pdfPreview) {
+    const {client, documents} = pdfPreview;
+    const progress = el("p", "caption");
+    progress.setAttribute("role", "status");
+    detail.append(identity(client),
+      el("p", "caption", "Open a title to preview the PDF, or download a copy. Creating the sample uploads all three files."),
+      ...documents.map(pdfRow), progress,
+      button("Create PDF sample", () => authorized(() => saveSample(pdfPreview, progress)), "primary wide", "file"),
+      el("small", "hint", writes(pdfPreview) + " writes · 1 fictional client + 3 PDFs. Hosted summaries send text to Groq."));
+    return;
+  }
   const {client, documents} = preview;
   const count = document.createElement("select");
   count.name = "count";
@@ -427,11 +485,7 @@ function generator() {
   same.onchange = update(() => { sameCompany = same.checked; shuffle(); });
   const company = control("Same company as last sample", same);
   company.hidden = !lastFirm;
-  const toggle = button("Collapse generator",()=>{
-    if (busy) return;
-    detail.replaceChildren(heading("Sample generator",button("Expand generator",generator,"link")));
-  },"link");
-  detail.replaceChildren(heading("Sample generator",toggle),
+  detail.append(
     button("Shuffle", update(shuffle), "link", "refresh"),
     el("p","caption","Preview a fictional client and " + documentsLabel(documents.length) + "."),
     identity(client), el("p", "copy", client.description));
@@ -443,16 +497,25 @@ function generator() {
     el("small","hint","Uses " + writes(preview) + " writes: 1 client + " + documentsLabel(documents.length) +
       (locked ? ". The default limit is 30 writes per minute per key." : ".")));
 }
-async function saveSample(sample) {
+async function saveSample(sample, progress) {
   const {client, documents} = sample;
+  // Fetch all fixtures before writing the client, so an unavailable asset leaves no record.
+  const files = progress ? await Promise.all(documents.map(loadSampleFile)) : null;
   const {value:c} = await request("/clients","POST",client);
   const path = "/clients/" + encodeURIComponent(c.id);
   if (sample.firm) lastFirm = sample.firm;
-  shuffle();
+  if (files) pdfPreview = null;
+  else shuffle();
   let count = 0;
+  const pending = [];
   try {
     for (const {title, content} of documents) {
-      await request(path + "/documents", "POST", {title, content});
+      if (files) {
+        const job = await sendFile(path + "/documents", files[count], title, progress);
+        if (job.status === "pending") pending.push({job, title});
+      } else {
+        await request(path + "/documents", "POST", {title, content});
+      }
       count++;
     }
   } catch (error) {
@@ -461,12 +524,16 @@ async function saveSample(sample) {
     finally { notice("Client saved. Confirmed " + count + " uploads. Check " + c.email + " before retrying. " + error.message,true); }
     return;
   }
-  const found = searches(sample);
-  suggest("Try this sample", found.map(f => ({...f, symbol: f.purpose ? "file" : "mail"})), true);
+  const found = files ? documents.map(d => ({
+    q: d.reference, description: d.title + (d.pages > 1 ? " · Last page" : ""), symbol: "file"
+  })) : searches(sample).map(f => ({...f, symbol: f.purpose ? "file" : "mail"}));
+  suggest("Try this sample", found, true);
   $("query").value = found[0].q;
   $("type").value = "";
-  notice("Created " + fullName(client) + " and " + documentsLabel(count) + ". Search “" + found[0].q + "” to find them.");
-  await openClient(c.id);
+  notice(files ? "Uploaded three PDFs for " + c.email + ". Try the reference searches below." :
+    "Created " + fullName(client) + " and " + documentsLabel(count) + ". Search “" + found[0].q + "” to find them.");
+  try { await openClient(c.id); }
+  finally { for (const {job, title} of pending) trackImport(job, title); }
 }
 function remove(record, client) {
   const title = client ? "Delete client" : "Delete document";
@@ -484,7 +551,9 @@ function remove(record, client) {
     },true);
 }
 shuffle();
+chooseSampleMode(location.hash === "#pdf-samples");
 generator();
+if (pdfPreview && matchMedia("(max-width: 760px)").matches) detail.scrollIntoView({block:"start"});
 
 $("new").onclick = () => authorized(() => {
   show("New client", [

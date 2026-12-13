@@ -1853,3 +1853,18 @@ rule. A payslip mentioning a retirement contribution alone no longer qualifies
 for that dated search. Avoid removing “proving” globally or tightening the vector
 threshold for unrelated searches. Revisit with new portfolios if the rule misses
 statements that use other terminology. See the [replay](evals/073-followup.md).
+
+### D-107 Provide fixed PDFs alongside the random generator
+
+Accepted 2026-12-13 for TASK-074. Three fictional files share an owner and
+consistent amounts. Serve them as same-origin playground assets so reviewers
+can inspect them without an API key. Fetch all three before creating records,
+then use the existing multipart endpoint and status checks. Keep the random
+text generator unchanged. Fixed files give predictable search terms and
+exercise both processing paths without a PDF writer in production. Revisit
+dynamic generation if reviewers need varied layouts or owners.
+
+The playground bundles the [Nevis wordmark](https://www.neviswealth.com/)
+and [favicon](https://cdn.neviswealth.com/assets/favicon/favicon-dark.svg)
+with colors from the same site. This keeps local demos offline. The assignment
+demo label distinguishes this playground from the Nevis product.

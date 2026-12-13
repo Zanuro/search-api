@@ -2,6 +2,15 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-074
+
+**2026-12-13 · Try three fictional PDFs from the playground.** [PDF samples](../README.md#try-sample-pdfs)
+offers public previews and downloads. Creating a sample uses the real file
+importer for two short records and the 21-page bill collection. The
+[walkthrough](demos/pdf-samples.mp4) shows retrieval and cleanup.
+The playground uses the Nevis wordmark, favicon and colors and identifies
+the project as an assignment demo.
+
 ## TASK-073
 
 **2026-12-13 · Check financial search and demonstrate file imports.**

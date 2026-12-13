@@ -456,3 +456,6 @@ TASK-072 — Compare file import paths
 
 TASK-073 — Check financial search and demonstrate file imports
 - Fixed the five status records, replayed all 157 known queries and recorded the queued PDF upload through search and cleanup.
+
+TASK-074 — Offer fictional PDF samples in the playground
+- Added a one-click PDF portfolio, public downloads, Nevis branding and a tenth walkthrough. Verified all three uploads, reference searches and cleanup.

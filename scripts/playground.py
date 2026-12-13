@@ -3,7 +3,7 @@
 import os
 from pathlib import Path
 
-from playwright.sync_api import Page, Route, expect, sync_playwright
+from playwright.sync_api import Page, Request, Response, Route, expect, sync_playwright
 
 
 def swagger(page: Page) -> None:
@@ -33,6 +33,27 @@ def swagger(page: Page) -> None:
     query.get_by_role("combobox").select_option(label="Find a utility bill")
     expect(query.locator("input")).to_have_value("address proof")
     page.unroute("**/*", local_only)
+
+
+def public_pdf_samples(page: Page) -> None:
+    origin = f"http://127.0.0.1:{int(os.environ['DEMO_LOCAL_PORT'])}"
+    page.set_viewport_size({"width": 375, "height": 812})
+    page.goto(origin + "/#pdf-samples")
+    expect(page.get_by_role("button", name="PDF samples")).to_be_in_viewport(ratio=1)
+    expect(page.get_by_role("button", name="PDF samples")).to_have_attribute("aria-pressed", "true")
+    expect(page.get_by_role("link", name="Preview Bank statement PDF")).to_have_attribute(
+        "href", "/playground/samples/bank-statement.pdf"
+    )
+    assert page.locator(".brand").evaluate("img => img.complete && img.naturalWidth > 0")
+    with page.expect_download() as downloaded:
+        page.get_by_role("link", name="Download Payslip").click()
+    assert downloaded.value.suggested_filename == "payslip.pdf"
+    assert downloaded.value.path().read_bytes().startswith(b"%PDF-")
+    page.get_by_role("button", name="Create PDF sample").click()
+    expect(page.get_by_label("API key", exact=True)).to_be_visible()
+    page.keyboard.press("Escape")
+    page.get_by_role("button", name="Random sample").click()
+    page.set_viewport_size({"width": 1280, "height": 850})
 
 
 def searches(page: Page) -> None:
@@ -246,6 +267,56 @@ def create_sample(page: Page) -> None:
         page.locator("#query").press("Enter")
 
 
+def pdf_samples(page: Page) -> None:
+    page.get_by_role("button", name="PDF samples", exact=True).click()
+    expect(page.locator(".identity")).to_contain_text("Nora Reed")
+    expect(page.locator("#detail .fileline")).to_have_count(3)
+    expect(page.locator("#detail .hint")).to_contain_text("4 writes")
+    page.set_viewport_size({"width": 375, "height": 812})
+    assert page.evaluate("document.body.scrollWidth <= innerWidth")
+    page.set_viewport_size({"width": 1280, "height": 850})
+    posts = []
+
+    def record_post(request: Request) -> None:
+        if request.method == "POST":
+            posts.append(request.url)
+
+    page.on("request", record_post)
+    page.route("**/samples/payslip.pdf", lambda route: route.abort(), times=1)
+    page.get_by_role("button", name="Create PDF sample").click()
+    expect(page.locator("#notice")).to_contain_text("No records were created")
+    page.remove_listener("request", record_post)
+    assert not posts
+    email = page.locator(".identity small").inner_text()
+    uploads = []
+
+    def observe(response: Response) -> None:
+        if response.url.endswith("/documents/upload"):
+            uploads.append(response.status)
+
+    page.on("response", observe)
+    page.get_by_role("button", name="Create PDF sample").click()
+    expect(page.locator(".import-status")).to_contain_text("Electricity bills", timeout=20000)
+    expect(page.locator(".content")).to_contain_text("HARBOUR2021", timeout=40000)
+    page.remove_listener("response", observe)
+    assert uploads == [201, 201, 202]
+    page.get_by_text("View client", exact=True).click()
+    expect(page.locator(".identity small")).to_have_text(email)
+    expect(page.locator("#detail .row")).to_have_count(3)
+    query = page.locator("#query")
+    for reference in ("CEDAR2841", "LARK6732", "HARBOUR2021"):
+        query.fill(reference)
+        query.press("Enter")
+        expect(page.locator("#results .caption")).to_contain_text(reference)
+        expect(page.locator("#results article").first).to_contain_text("Nora Reed")
+    page.locator("#detail .remove").click()
+    page.locator("#save").click()
+    expect(page.locator("#notice")).to_contain_text("Deleted")
+    query.fill("HARBOUR2021")
+    query.press("Enter")
+    expect(page.locator("#results")).to_contain_text("No matches")
+
+
 def manual(page: Page) -> None:
     page.locator("#new").click()
     page.get_by_label("First name").fill("Nora")
@@ -416,6 +487,7 @@ if __name__ == "__main__":
         errors = []
         page.on("pageerror", lambda e: errors.append(e.name))
         swagger(page)
+        public_pdf_samples(page)
         searches(page)
         search_by_owner(page)
         review_evidence(page)
@@ -423,6 +495,7 @@ if __name__ == "__main__":
         generator_module(page)
         findable(page)
         create_sample(page)
+        pdf_samples(page)
         manual(page)
         compare_documents(page)
         edge_cases(page)
