@@ -8,7 +8,7 @@ fields match it.
 
 This reference describes API 0.4. Check the [live OpenAPI 3.1.0 schema](https://nevis-search-api.vercel.app/openapi.json)
 for the deployed version. [Try it in Swagger](https://nevis-search-api.vercel.app/docs)
-using the key supplied privately. The deployed workspace uses extractive summaries.
+using the key supplied privately. Hosted summaries can send document text to Groq.
 Use fictional records and search terms only.
 
 The API serves Swagger UI directly at [`/docs`](https://nevis-search-api.vercel.app/docs).
@@ -199,15 +199,17 @@ three sentences within 300 characters. It favors amounts, deadlines and named ho
 recognizes explicit English revisions such as “Corrected rent” or “Updated deadline”.
 If no sentence fits, it clips the first. Check the original for context, especially when
 a correction concerns only part of the document. Existing summaries stay as stored.
-Its source is `extractive`. With [Groq enabled](development.md#optional-groq-summaries), the API
-first sends a bounded prefix of `content` to Groq. It returns a validated summary of up to
+Its source is `extractive`. With [local Qwen](development.md#local-qwen-summaries) or
+[hosted GPT-OSS](development.md#optional-groq-summaries) enabled, the API sends
+a bounded prefix of `content` to the selected model. It returns a validated summary of up to
 600 characters with source `llm` and 1–8 lowercase tags of 1–40 characters each. These
 describe the document type and possible purposes, for example `["utility bill", "proof of address"]`.
-Tags are suggestions. Verify the original before accepting a document as evidence.
+Tags are suggestions. In a local test Qwen tagged a bill showing an amount due
+as proof of payment. Verify the original before accepting a document as evidence.
 A timeout, request failure or invalid summary or tag still returns 201 with the extractive
 summary. Extractive summaries always have `tags: []`.
-An unknown or malformed `client_id` returns `404 Client not found` before any call to Groq.
-A full workspace returns `409 Document limit reached`, also before any call to Groq or the
+An unknown or malformed `client_id` returns `404 Client not found` before any call to the summarizer.
+A full workspace returns `409 Document limit reached`, also before any call to the summarizer or the
 embedding model (see [the document cap](#rate-limits-and-the-document-cap)).
 
 ```bash

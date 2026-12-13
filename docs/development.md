@@ -13,7 +13,7 @@ The runtime image downloads bge-small once at build time. After the build the mo
 offline. **Upgrading an existing database?** Run `make reindex` after `make up` to embed
 previously stored documents. Repeat after changing models or chunking. New documents are
 indexed on creation. Migration `0008` fills in summaries automatically on `make up`.
-New uploads get up to three selected sentences without a Groq key. See the [summary checks](evals/058-summaries.md).
+The default setup selects up to three sentences from each new upload. See the [summary checks](evals/058-summaries.md).
 
 ```bash
 curl -G --data-urlencode "q=employee shares vesting" localhost:8000/search  # RSU grant letter
@@ -102,9 +102,40 @@ per request. Use printable ASCII without spaces or commas in each key. The local
 evaluation clients use the first key. Keep credentials out of URLs and version control.
 The optional Groq key below serves a separate purpose.
 
+## Local Qwen summaries
+
+Start Ollama on the host (`ollama serve` in a separate terminal if needed).
+Run `make qwen` once. It uses curl and shasum to verify the pinned Q4_K_M weights
+from the [financial document benchmark](evals/069-local-summaries.md) and installs
+them as `nevis-qwen`. Allow about 5 GB of free disk during installation.
+
+1. Set `SEARCH_API_LOCAL_QWEN=true` in your ignored `.env`.
+2. Run `make seed` for a fresh workspace or `make up` for existing data.
+3. [Upload a new document](api.md#post-clientsclient_iddocuments--add-a-document).
+   Check for `"summary_source": "llm"` and tags. Existing rows keep their summaries.
+   Use `ollama ps` to see the loaded model.
+
+Qwen takes precedence over a Groq key. Only the local model receives the body.
+If it fails, exceeds 30 seconds or returns invalid data, the API selects sentences
+locally and returns `"summary_source": "extractive"` with no tags. Check
+`docker compose logs api` and `ollama show nevis-qwen`. The first request loads
+the model into memory. Override the deadline with `SEARCH_API_SUMMARY_TIMEOUT_S`.
+
+Docker Desktop connects to the host via `host.docker.internal:11434`. If your
+Docker engine cannot reach the host loopback interface, keep Ollama private
+and run the API on the host with `make db-up && make migrate && make serve`
+after stopping the Compose API. Host mode uses `127.0.0.1:11434`.
+Set `SEARCH_API_LOCAL_QWEN=false` and run `make up` to switch back.
+
+## Query embedding cache
+
+The [cache](architecture.md#what-runs-on-each-search) holds 128 vectors per API
+process. Set `SEARCH_API_QUERY_CACHE_SIZE` to 0 to disable it or 1–1024 to tune it.
+Restart with `make up` after changing the value. No extra service is required.
+
 ## Optional Groq summaries
 
-With no Groq key, a new document returns `"summary_source": "extractive"`. To try the open model,
+With local Qwen disabled, the API uses GPT-OSS 20B when keyed. To try it,
 set `SEARCH_API_GROQ_API_KEY` in your local `.env`, run `make up` and upload a new document
 using the [document example](api.md#post-clientsclient_iddocuments--add-a-document).
 A successful completion returns `"summary_source": "llm"` and short type and purpose tags.
@@ -113,7 +144,7 @@ For example, a utility bill can carry `["utility bill", "proof of address"]`. Se
 invalid response, uploads return 201 with an extractive summary and empty tags. Existing
 documents keep their stored summaries and tags.
 
-**With a Groq key, uploads including `make seed` send document text to Groq.** This includes any
+**When Groq is selected, uploads including new fixtures from `make seed` send document text to Groq.** This includes any
 personal data in that text. The API omits the title and client record. Default settings
 in [`.env.example`](../.env.example) use `SEARCH_API_SUMMARY_MODEL=openai/gpt-oss-20b`, a
 `SEARCH_API_SUMMARY_TIMEOUT_S` of 5 seconds and the first `SEARCH_API_SUMMARY_MAX_INPUT_CHARS`

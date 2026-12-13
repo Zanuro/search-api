@@ -15,7 +15,8 @@ from search_api.config import Settings
 from search_api.seed import DEFAULT_DATASET
 from search_api.summaries import Summarizer, SummaryUnavailable
 from search_api.summaries.extractive import MAX_CHARS, MAX_SENTENCES, ExtractiveSummarizer
-from search_api.summaries.groq import _SYSTEM_PROMPT, GroqSummarizer
+from search_api.summaries.generation import SYSTEM_PROMPT
+from search_api.summaries.groq import GroqSummarizer
 
 # Outbound allowlist: only these reviewed, fictional files may reach Claude. Recheck the data
 # before adding or updating a digest.
@@ -121,7 +122,7 @@ def configuration(settings: Settings, *, groq: bool) -> dict[str, str | int | fl
         "model": settings.summary_model,
         "input_chars": settings.summary_max_input_chars,
         "timeout_s": settings.summary_timeout_s,
-        "prompt_sha256": sha256(_SYSTEM_PROMPT.encode()).hexdigest(),
+        "prompt_sha256": sha256(SYSTEM_PROMPT.encode()).hexdigest(),
     }
 
 

@@ -113,3 +113,9 @@ def test_local_servers_disable_access_logs_that_would_include_client_searches() 
     )
     for command in (serve, runtime):
         assert "--no-access-log" in command
+
+
+def test_vercel_rejects_local_inference(monkeypatch):
+    monkeypatch.setenv("SEARCH_API_LOCAL_QWEN", "true")
+    with pytest.raises(SystemExit, match="SEARCH_API_LOCAL_QWEN"):
+        runpy.run_path(str(ENTRY))

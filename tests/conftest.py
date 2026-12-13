@@ -33,3 +33,4 @@ async def empty_database(database_url: str) -> AsyncIterator[str]:
 def isolate_api_keys(monkeypatch):
     """Keep local reviewer credentials out of every test app."""
     monkeypatch.setenv("SEARCH_API_API_KEYS", "")
+    monkeypatch.setenv("SEARCH_API_LOCAL_QWEN", "false")

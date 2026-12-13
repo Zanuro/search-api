@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+from collections import OrderedDict
 from collections.abc import Callable, Iterable
+from hashlib import sha256
 from pathlib import Path
 from threading import Lock
 from typing import Protocol
@@ -43,13 +45,25 @@ def load_model(model_dir: Path | None = None, *, threads: int) -> _Model:
 
 
 class FastEmbedder:
-    def __init__(self, load: Callable[[], _Model]) -> None:
+    def __init__(self, load: Callable[[], _Model], *, query_cache_size: int = 0) -> None:
         self._load = load
         self._model: _Model | None = None
         self._lock = Lock()
+        self._capacity = query_cache_size
+        self._queries: OrderedDict[bytes, tuple[float, ...]] = OrderedDict()
 
     async def query(self, text: str) -> Vector:
+        # Cache only validated inference, keyed by the exact model input. Keep raw text out.
+        key = sha256(text.encode()).digest()
+        if key in self._queries:
+            self._queries.move_to_end(key)
+            return list(self._queries[key])
         [vector] = await asyncio.to_thread(self._embed, [text], True)
+        if self._capacity:
+            self._queries[key] = tuple(vector)
+            self._queries.move_to_end(key)
+            if len(self._queries) > self._capacity:
+                self._queries.popitem(last=False)
         return vector
 
     async def passages(self, texts: list[str]) -> list[Vector]:

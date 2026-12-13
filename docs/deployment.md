@@ -94,9 +94,11 @@ PY
 3. Set sensitive **Production** variables in the Vercel project. Use the pooled
    Neon URL for `SEARCH_API_DATABASE_URL` and a randomly generated secret from
    a password manager for `SEARCH_API_API_KEYS`. The Vercel entry point refuses
-   startup without both. Local and Compose auth remains optional. Leave
-   `SEARCH_API_GROQ_API_KEY` unset for this deployment to keep summaries extractive.
-   Setting it would send document text to Groq for new uploads.
+   startup without both. Local and Compose auth remains optional. To use GPT-OSS 20B,
+   set `SEARCH_API_GROQ_API_KEY` as a sensitive production variable and redeploy.
+   New uploads send up to 12,000 characters of body text to Groq by default.
+   Leave the key unset for extractive summaries. Keep `SEARCH_API_LOCAL_QWEN` unset
+   on Vercel. Release seeding uses extraction and preserves existing summaries.
    The abuse limits below have safe defaults in code, so they need no variable unless
    the owner wants other values. Each is a positive integer.
 

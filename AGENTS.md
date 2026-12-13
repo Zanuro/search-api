@@ -4,7 +4,7 @@
 
 A Python search API over **clients and their documents** for wealth advisors — a take-home
 assignment (Nevis): **what is built, the trade-offs chosen, and how well it is tested all get
-graded.** FastAPI + Postgres (pg_trgm, FTS, pgvector), local fastembed embeddings, optional Groq
+graded.** FastAPI + Postgres (pg_trgm, FTS, pgvector), local fastembed embeddings, optional Qwen or Groq
 summaries, deploy on Vercel + Neon.
 
 - The brief: [`docs/assignment/README.md`](docs/assignment/README.md) (+ verbatim API sketch).
@@ -12,7 +12,7 @@ summaries, deploy on Vercel + Neon.
 - **Why** every choice was made: [`docs/decision-log.md`](docs/decision-log.md) (D-NNN entries) —
   read the entries your task touches; evidence in [`docs/spikes/`](docs/spikes/).
 - Architecture: [`docs/architecture.md`](docs/architecture.md); accepted ADRs in [`docs/adr/`](docs/adr/).
-- Plans: `.prds/001`–`006`; tasks `.tasks/TASK-001`–`069` (`make next-task`).
+- Plans: `.prds/001`–`006`; tasks `.tasks/TASK-001`–`070` (`make next-task`).
 - Golden data (seed + eval): `evals/datasets/search_golden.json`. The brief's two examples
   (`NevisWealth` → john.doe client; `address proof` → utility bill) must never regress.
 

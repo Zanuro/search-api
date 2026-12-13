@@ -37,6 +37,10 @@ def build_documents_router(service: DocumentService, api_keys: tuple[SecretStr, 
         status_code=status.HTTP_201_CREATED,
         response_model=Document,
         summary="Add a document to a client",
+        description=(
+            "Use fictional data in the shared demo. With hosted summaries enabled, "
+            "the API sends up to 12,000 characters of document text to Groq by default."
+        ),
         responses={
             **success_response(201, "Created; `Location: /documents/{id}`.", DOCUMENT_EXAMPLE),
             **problem_responses(

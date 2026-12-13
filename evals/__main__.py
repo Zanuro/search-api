@@ -43,8 +43,10 @@ def _eval_settings(database_url: str, with_tags: bool) -> Settings:
     url = SecretStr(database_url)
     try:
         if not with_tags:
-            return Settings(database_url=url, use_fakes=False, groq_api_key=SecretStr(""))
-        settings = Settings(database_url=url, use_fakes=False)
+            return Settings(
+                database_url=url, local_qwen=False, use_fakes=False, groq_api_key=SecretStr("")
+            )
+        settings = Settings(database_url=url, local_qwen=False, use_fakes=False)
     except ValidationError as exc:
         fields = ", ".join(f"SEARCH_API_{str(e['loc'][0]).upper()}" for e in exc.errors())
         raise EvalError(f"invalid configuration. Check {fields}.") from exc

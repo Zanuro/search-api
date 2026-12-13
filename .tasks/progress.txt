@@ -444,3 +444,6 @@ TASK-068 — Use minute limits and illustrate upload and search
 
 TASK-069 — Compare local Qwen and Granite summaries
 - Replayed the financial benchmark and seed documents. Traced query embedding calls and kept the application defaults.
+
+TASK-070 — Local Qwen, hosted GPT-OSS and bounded query embeddings
+- Verified both generation paths, the offline fallback and query reuse across pages. Both local seed configurations passed all 18 search cases.
