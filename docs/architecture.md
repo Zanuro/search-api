@@ -2,6 +2,90 @@
 
 Decisions referenced as D-NNN live in [`decision-log.md`](decision-log.md).
 
+## Upload and search diagrams
+
+### What gets summarized and stored?
+
+The summary comes from the **original document body**. The second branch uses
+the title and body to build searchable passages. Both branches start together.
+
+```mermaid
+flowchart TD
+    upload["POST a title and body for a client"] --> owner{"Client exists?"}
+    owner -->|No| missing["404 · Unknown client"]
+    owner -->|Yes| space{"Fewer than 500 documents?"}
+    space -->|No| full["409 · Make room before retrying"]
+    space -->|Yes| fork["Process the document in parallel"]
+    fork --> body["Body only"]
+    body --> summary["Select sentences locally or use optional Groq"]
+    fork --> split["Title + 200-word passages with 40 words of overlap"]
+    split --> bge["BGE Small makes one 384-number vector per passage"]
+    bge -->|Unavailable| failed["503 · Nothing saved"]
+    bge -->|Success| save[("PostgreSQL · One transaction")]
+    summary --> save
+    save --> ready["201 · Document is searchable"]
+```
+
+The [upload service](../src/search_api/documents/service.py) checks the total
+number of stored documents across all clients, including on keyless installs.
+The [default cap](api.md#rate-limits-and-the-document-cap) is a soft limit.
+Two simultaneous uploads can both see 499. Deleting a document frees space.
+A minute reset only restores the request budget.
+
+The default [summary](models.md) contains up to three sentences within 300
+characters. If configured, Groq receives up to 12,000 characters of body text.
+A timeout or invalid reply falls back to local sentence selection.
+[Compare the 20B and 120B results](evals/2026-12-12-holdout.md).
+
+### What runs on each search?
+
+```mermaid
+flowchart TD
+    q["GET /search · Default hybrid mode"] --> clients["Match name, email or description"]
+    q --> scope["Identify document owner and year constraints"]
+    scope --> words["Expand known purposes and search keywords"]
+    scope --> vec["Embed the query with the same BGE model"]
+    vec -->|Success| near["Compare with stored passage vectors"]
+    vec -->|Unavailable| fallback["Skip vector results and flag semantic degradation"]
+    words --> rank["Combine available document lists by rank"]
+    near --> rank
+    fallback -.-> rank
+    clients --> merge["Merge clients and documents by score"]
+    rank --> merge
+    merge --> response["200 · Ordered hits with match evidence"]
+```
+
+Indexing at upload makes a new document immediately searchable. Each hybrid
+search embeds one query and reuses the saved vectors. The cost is a slower upload.
+Changing the embedding model requires rebuilding stored vectors.
+
+A missing model file, an ONNX runtime error or a malformed vector can make
+[local inference](../src/search_api/embeddings/fastembed.py) unavailable. During
+search the API keeps client and keyword results and sends
+`X-Search-Degraded: semantic`. A database outage can still return `503`.
+Requesting `type=client` or `mode=keyword` skips the model by design.
+
+### Why the same client gets different scores
+
+Try each query separately with `type=client` after `make seed`.
+The [ranker](../src/search_api/search/ranker.py) uses the strongest matching
+tier. The numbers control ordering and do not estimate probability.
+
+| Query | Why John Doe appears | Score |
+|---|---|---:|
+| `John Doe` | Exact full name | 1.0 |
+| `NevisWealth` | Starts a word in `john.doe@neviswealth.com` | 0.8 |
+| `sustainable equity` | Both words occur in the description | 0.4 |
+
+Many clients can share an interest. The description tier sits below even a
+plausible typo in a name or email (0.5–0.7). The response includes
+`matched_fields` so you can verify the evidence behind each score.
+
+Try `address proof` in keyword mode. The [concept map](../src/search_api/search/concept_map.py)
+expands this purpose to evidence such as a utility bill. Then compare
+`employee shares vesting` in keyword and hybrid modes. Only hybrid retrieves
+the seeded RSU grant letter.
+
 ## Overview
 
 ```
@@ -119,5 +203,5 @@ per client repository and perform the same cascade without yielding.
   start, model baked into the image). No keys needed; summaries extractive unless a Groq key is set.
 - **Deployed** on [Vercel with Neon Postgres 18](adr/0005-vercel-neon.md). Data operations
   require a [reviewer key](adr/0006-reviewer-keys.md), and each key has a read and a write
-  budget counted in Neon (D-069). At most 500 documents are stored (D-070). The demo uses
-  extractive summaries.
+  budget counted in Neon (60 reads and 30 writes per minute, D-099). The demo uses
+  extractive summaries and a soft cap of 500 documents (D-070).

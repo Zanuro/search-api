@@ -438,3 +438,6 @@ TASK-066 — Recheck the assignment and tighten exact client lookups
 
 TASK-067 — Make the local review easy to run and replay
 - Recorded three keyless and five protected journeys. Verified local startup, search, retries, storage and offline playback.
+
+TASK-068 — Use minute limits and illustrate upload and search
+- Reset the separate per-key counters every minute. Linked the upload and search diagrams from the README.

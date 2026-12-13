@@ -7,9 +7,9 @@ services:
     ports: !override ["127.0.0.1::8000"]
     environment:
       # One key seeds (16 reads, 26 writes) and then walks the assignment (64 reads, 18 writes)
-      # within seconds: more than the default budgets of 60 reads a minute and 30 writes an
-      # hour (D-069). The default budgets are covered by the unit and database tests.
+      # within seconds: more than the default budgets of 60 reads a minute and 30 writes a
+      # minute (D-099). The default budgets are covered by the unit and database tests.
       SEARCH_API_READS_PER_MINUTE: "1000"
-      SEARCH_API_WRITES_PER_HOUR: "1000"
+      SEARCH_API_WRITES_PER_MINUTE: "1000"
   seed:
     image: ${COMPOSE_PROJECT_NAME}:demo

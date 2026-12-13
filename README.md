@@ -3,7 +3,7 @@
 Find clients by name, email or description, and find documents by what they prove.
 For example, `address proof` finds a utility bill even when those words never appear together.
 
-[Run locally](#quick-start) · [Watch the demos](#demos) · [Try the hosted API](#reviewer-access) · [See JSON examples](#examples) · [Run tests](#run-tests) · [Explore the code](#project-guide)
+[Run locally](#quick-start) · [Watch the demos](#demos) · [Try the hosted API](#reviewer-access) · [See JSON examples](#examples) · [Architecture diagrams](docs/architecture.md#upload-and-search-diagrams) · [Run tests](#run-tests) · [Explore the code](#project-guide)
 
 ## Quick start
 
@@ -45,13 +45,13 @@ the whole collection offline. On GitHub, use the individual links below and choo
 | Watch | Time | What to check |
 |---|---:|---|
 | [Local happy path](docs/demos/local-start.mp4) | 29s | Create Mina Holt, add a bill, find it by purpose and remove the sample. |
-| [Assignment examples](docs/demos/search.mp4) | 21s | Find John by email domain, inspect the bill’s JSON and see the evidence for `address proof`. |
+| [Assignment examples](docs/demos/search.mp4) | 18s | Find John by email domain, inspect the bill’s JSON and see the evidence for `address proof`. |
 | [Exact names and years](docs/demos/precise-search.mp4) | 19s | Search for `Doe`, then `John Doe`. Check María’s missing 2024 filing and open the 2023 return. |
 | [Advisor review](docs/demos/advisor-review.mp4) | 21s | Check an address against its source and compare keyword and hybrid results. |
-| [Search edge cases](docs/demos/edge-cases.mp4) | 23s | Try a misspelling, a description, filters, pagination and no matches. |
-| [Error recovery](docs/demos/error-recovery.mp4) | 35s | Recover from a bad key (401), blank query (422) and duplicate email (409). |
+| [Search edge cases](docs/demos/edge-cases.mp4) | 18s | Try a misspelling, a description, filters, pagination and no matches. |
+| [Error recovery](docs/demos/error-recovery.mp4) | 31s | Recover from a bad key (401), blank query (422) and duplicate email (409). |
 | [Swagger retry](docs/demos/swagger.mp4) | 17s | Read a 422 error for a stale cursor, clear it and inspect the successful JSON response. |
-| [Generate sample data](docs/demos/sample-data.mp4) | 29s | Save a fictional client with three documents and verify cleanup. |
+| [Generate sample data](docs/demos/sample-data.mp4) | 25s | Save a fictional client with three documents and verify cleanup. |
 
 [Follow the steps yourself](docs/demo.md) · [Reproduce the videos](docs/demo.md#reproduce-the-videos)
 
@@ -66,7 +66,7 @@ Try `Maria Garcia proof of address` and open **María García** → **Evidence**
 On the seeded data, only hybrid search finds the RSU grant letter.
 
 These searches are read-only. The hosted workspace is shared. Use fictional data and
-delete only your own samples. Each key allows 60 reads per minute and 30 writes per hour.
+delete only your own samples. Each key allows 60 reads and 30 writes per minute.
 See [limits and recovery](docs/api.md#rate-limits-and-the-document-cap).
 
 ## Examples
@@ -113,6 +113,10 @@ They work with the main stack stopped. See [development and testing](docs/develo
 for database tests, real embeddings, browser dependencies and evaluation commands.
 
 ## Design and trade-offs
+
+[Follow an upload and a search through the diagrams](docs/architecture.md#upload-and-search-diagrams).
+See where summaries come from, how the API reuses stored vectors and what
+happens if the local model fails.
 
 PostgreSQL stores records, full-text indexes and vectors in one transaction. Hybrid search
 combines keywords, curated evidence phrases and similar passages. The [mode benchmark](docs/evals/061-modes.md)

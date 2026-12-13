@@ -81,14 +81,19 @@ async def test_an_unreachable_database_is_database_unavailable():
             await PostgresRequestCounter(pool).hit(KEY, "read", MINUTE)
 
 
-def _keyed_app(url: str, writes_per_hour: int):
+def _keyed_app(url: str, writes_per_minute: int):
     keys = (SecretStr("first-example"),)
-    settings = Settings(database_url=SecretStr(url), api_keys=keys, writes_per_hour=writes_per_hour)
+    settings = Settings(
+        database_url=SecretStr(url), api_keys=keys, writes_per_minute=writes_per_minute
+    )
     return build_app(settings)
 
 
 async def test_a_second_app_instance_sees_the_writes_the_first_one_counted(migrated):
-    first, second = _keyed_app(migrated, writes_per_hour=1), _keyed_app(migrated, writes_per_hour=1)
+    first, second = (
+        _keyed_app(migrated, writes_per_minute=1),
+        _keyed_app(migrated, writes_per_minute=1),
+    )
     async with (
         first.router.lifespan_context(first),
         second.router.lifespan_context(second),
@@ -102,5 +107,5 @@ async def test_a_second_app_instance_sees_the_writes_the_first_one_counted(migra
         )
 
     assert refused.status_code == 429
-    assert 1 <= int(refused.headers["Retry-After"]) <= 3600
+    assert 1 <= int(refused.headers["Retry-After"]) <= 60
     assert [bucket for _, bucket, _ in await _windows(migrated)] == ["write"]

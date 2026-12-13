@@ -2,6 +2,14 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-068
+
+**2026-12-13 · Use minute limits and illustrate upload and search.**
+Each key has separate allowances of 60 reads and 30 writes per clock minute.
+The [API guide](api.md#rate-limits-and-the-document-cap) covers retries.
+The [diagrams](architecture.md#upload-and-search-diagrams) trace summary inputs,
+indexing, ranking and model failures. Keyless local runs still skip rate limiting.
+
 ## TASK-067
 
 **2026-12-13 · Make local review easy to run and replay.** The [README](../README.md)

@@ -440,7 +440,7 @@ function generator() {
     el("div", "controls", control("Documents", count), add, reroll), company,
     button("Create sample",()=>authorized(()=>saveSample(preview)),"primary wide","sparkle"),
     el("small","hint","Uses " + writes(preview) + " writes: 1 client + " + documentsLabel(documents.length) +
-      ". Each key may make 30 writes an hour in the shared workspace."));
+      (locked ? ". The default limit is 30 writes per minute per key." : ".")));
 }
 async function saveSample(sample) {
   const {client, documents} = sample;

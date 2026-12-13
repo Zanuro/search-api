@@ -53,7 +53,7 @@ statements, passports, payslips, tax returns, inheritance and sale papers,
 questionnaires). **Shuffle** draws a new client. **Documents** sets the count,
 **Add another** adds one, and **Re-roll documents** draws new ones. The hint
 says how many writes the sample uses: one for the client and one per
-document, out of the 30 a key may make each hour. After a first sample,
+document, out of the default 30 per minute for a keyed server. After a first sample,
 **Same company as last sample** keeps its company domain, so a domain search
 returns several clients. **Create sample** saves the client and its documents
 in the shared workspace, then fills the search box with the company's domain

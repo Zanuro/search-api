@@ -1772,3 +1772,13 @@ a temporary key for the protected examples. This keeps 401 recovery reproducible
 without recording hosted credentials or writing to the shared demo. Keep the
 [playlist](demos/index.html) next to the MP4s so playback needs no server.
 Revisit the two recording runs if the local authentication defaults change.
+
+### D-099 Minute windows for reads and writes
+
+Accepted 2026-12-13 for TASK-068 at the owner's request. Supersedes the hourly
+write window in D-069. Keep independent per-key counters in Postgres and reset
+both on the clock minute. The defaults are 60 reads and 30 writes. This lets a
+reviewer resume after a burst of sample creation within a minute. The previous
+hourly limit allowed fewer sustained writes. Retain the workspace document
+check (D-070) and revisit the limits if storage or compute use rises.
+The [deployment guide](deployment.md#set-up-a-deployment) covers the renamed setting.

@@ -11,7 +11,7 @@ and paste the key supplied privately. Open **GET /search**, choose **Try it out*
 set `q` to `NevisWealth` or `address proof` and click **Execute**. Each key allows
 reads and writes across this shared workspace. Starting in 0.3 every key can
 permanently delete clients and documents. Use fictional data only. Each key may
-send 60 reads a minute and 30 writes an hour; the next request gets `429` with
+send 60 reads and 30 writes per minute. The next request in either category gets `429` with
 `Retry-After` ([limits](api.md#rate-limits-and-the-document-cap)).
 
 For read-only checks, set `SEARCH_API_LIVE_URL=https://nevis-search-api.vercel.app`
@@ -30,7 +30,7 @@ Each key's [request budget](api.md#rate-limits-and-the-document-cap) applies to
 these runs; requests answered `401` and public paths are not counted. Measured on a
 local stack, `make test-live` spends 6 reads. A hosted `make test-e2e` spends 42
 reads and 7 writes (its rejected POSTs). Both commands fit in one minute's read
-budget, and four e2e runs fit in an hour's write budget. A reviewer clicking through
+budget. Together they spend 7 of the 30 writes. A reviewer clicking through
 Swagger with the same key in that minute shares the budget. The disposable stacks
 raise both budgets.
 
@@ -103,7 +103,7 @@ PY
 | Production variable | Default | Effect |
 |---|---|---|
 | `SEARCH_API_READS_PER_MINUTE` | `60` | `GET` requests per key per clock minute, counted in Neon (D-069) |
-| `SEARCH_API_WRITES_PER_HOUR` | `30` | `POST`/`DELETE` requests per key per clock hour, counted in Neon (D-069) |
+| `SEARCH_API_WRITES_PER_MINUTE` | `30` | `POST`/`DELETE` requests per key per clock minute, counted in Neon (D-099) |
 | `SEARCH_API_MAX_DOCUMENTS` | `500` | Stored documents before uploads get `409` (D-070) |
 | `SEARCH_API_EMBEDDING_THREADS` | `2` on Vercel | ONNX threads per embedding call, 1–64 (D-071) |
 
@@ -134,6 +134,10 @@ PY
 Keep secrets out of shell arguments, git, logs and screenshots. Use a dedicated release
 shell. Never point a disposable test or evaluation database at Neon.
 
+If you overrode the earlier `SEARCH_API_WRITES_PER_HOUR` setting, remove it
+and set `SEARCH_API_WRITES_PER_MINUTE` to the desired minute allowance.
+The old variable no longer controls the limit. The database schema is unchanged.
+
 ## Deploying this version
 
 Production has served API **0.4.0** (`info.version` in
@@ -142,7 +146,7 @@ deployed with `make deploy` from a clean checkout of `main` after TASK-048. The 
 
 - applied `0010_rate_limit_windows`, the per-key budget table (D-069). The original
   0.4.0 release used schema `0010`;
-- turned on the per-key budgets (60 reads a minute, 30 writes an hour) and the 500-document cap
+- turned on the per-key budgets (updated in D-099) and the 500-document cap
   (D-070). The defaults need no new variables. If a reviewer sample pushes the total over 500,
   uploads answer `409` until some are deleted;
 - shipped the other 0.4 changes: an omitted `description` is `""` and a social link is any text
@@ -170,9 +174,9 @@ summaries. Plain `make seed` still targets Compose. The in-process app takes its
 settings from the release shell. The release variables above do not include
 `SEARCH_API_API_KEYS`, so it runs keyless and spends no request budget. If the shell
 or an ignored `.env` sets keys, the seed spends the first key's write budget in Neon:
-26 of the 30 writes an hour on an empty database, and 8 per rerun, because each
-client is posted once and answered `409`. The seed then stops with `429` after about
-three releases in one clock hour.
+26 of the 30 writes per minute on an empty database, and 8 per rerun, because each
+client is posted once and answered `409`. A second seed in the same minute as the first full load
+can therefore get `429`. Wait for the next minute before retrying.
 
 Run one seed or release at a time. An interruption can leave committed migrations
 and fixtures. After fixing the failed step, rerun the same command. Both seed paths
