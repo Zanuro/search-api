@@ -30,7 +30,7 @@ if [[ ${1:-} == browser || ${1:-} == record || ${1:-} == record-local ]]; then
     uv run --no-project --with playwright==1.66.0 python -m playwright install chromium --only-shell </dev/null
     entry=scripts/playground.py
     if [[ $1 != browser ]]; then entry=scripts/record_demos.py; fi
-    uv run --no-project --with playwright==1.66.0 python "$entry" </dev/null
+    uv run --no-project --with playwright==1.66.0 python "$entry" "${@:2}" </dev/null
     exit 0
 fi
 uv run --locked pytest tests/e2e -q -m live --tb=short --log-disable=httpx

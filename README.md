@@ -49,6 +49,8 @@ existing summaries. See [setup, fallback and troubleshooting](docs/development.m
 
 ## Upload a file
 
+[Watch the 26-second PDF upload](docs/demos/file-upload.mp4) or follow these steps.
+
 1. Open a client in the [local playground](http://localhost:8000/) or
    [hosted playground](https://nevis-search-api.vercel.app/). Choose **Add document**.
 2. Drop in the [21-page sample PDF](docs/samples/harbour-statements.pdf) and select
@@ -67,7 +69,7 @@ See [limits and curl examples](docs/api.md#file-imports) and
 ## Demos
 
 **Start with [Create and find a document](docs/demos/local-start.mp4)** for the local workflow.
-All eight captioned MP4s show Playwright driving Chromium against a real local API and
+All nine captioned MP4s show Playwright driving Chromium against a real local API and
 PostgreSQL. The recordings use disposable data. No hosted credentials are needed to watch.
 
 After cloning, open [docs/demos/index.html](docs/demos/index.html) in a browser to play
@@ -77,6 +79,7 @@ the whole collection offline. On GitHub, use the individual links below and choo
 | Watch | Time | What to check |
 |---|---:|---|
 | [Local happy path](docs/demos/local-start.mp4) | 29s | Create Mina Holt, add a bill, find it by purpose and remove the sample. |
+| [Upload a 21-page PDF](docs/demos/file-upload.mp4) | 26s | Drop a statement into the form, watch indexing, find the page 21 reference and clean up. |
 | [Assignment examples](docs/demos/search.mp4) | 18s | Find John by email domain, inspect the bill’s JSON and see the evidence for `address proof`. |
 | [Exact names and years](docs/demos/precise-search.mp4) | 19s | Search for `Doe`, then `John Doe`. Check María’s missing 2024 filing and open the 2023 return. |
 | [Advisor review](docs/demos/advisor-review.mp4) | 21s | Check an address against its source and compare keyword and hybrid results. |
@@ -160,7 +163,7 @@ combines keywords, curated evidence phrases and similar passages. The [mode benc
 shows which queries embeddings recovered and where ranking slipped across 95 regression cases.
 
 Try `Maria Garcia 2023 tax filing`. Document matches must contain the requested year.
-On a [fictional portfolio used for tuning](docs/evals/066-followup.md), hybrid search passed 21 of
+On a [fictional portfolio used for tuning](docs/evals/073-followup.md), hybrid search passed all
 24 strict checks. Review the owner and period on the original. The [scale benchmark](docs/evals/065-results.md#scale-check)
 covers warm searches and pagination across 20,018 documents.
 

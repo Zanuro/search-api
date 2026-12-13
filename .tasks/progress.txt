@@ -453,3 +453,6 @@ TASK-071 — File imports on Vercel and Neon
 
 TASK-072 — Compare file import paths
 - Recorded 108 matched imports and seven live timings. Verified a separate Groq retry and kept the existing routing policy.
+
+TASK-073 — Check financial search and demonstrate file imports
+- Fixed the five status records, replayed all 157 known queries and recorded the queued PDF upload through search and cleanup.

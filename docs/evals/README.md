@@ -8,7 +8,7 @@ in [SCOPE.md](../SCOPE.md#quality-targets).
 |---|---|---|---|
 | File imports | `make benchmark-imports` | [Sync vs queued](072-imports.md) | 108 local imports and seven live uploads across PDF, DOCX and TXT |
 | Search at scale | `make benchmark` | [Timing and reproduction](065-results.md#scale-check) | Up to 20,018 documents with one and eight concurrent requests |
-| Follow-up portfolio | `make eval EVAL_DATASET=evals/datasets/search_followup.json` | [Replay](066-followup.md) | 21/24, hybrid document recall@5 0.92 |
+| Follow-up portfolio | `make eval EVAL_DATASET=evals/datasets/search_followup.json` | [Replay](073-followup.md) | 24/24, hybrid document recall@5 1.00 |
 | Previous independent portfolio | `make eval EVAL_DATASET=evals/datasets/search_independent.json` | [Replay](066-independent.md) | 38/38, hybrid document recall@5 1.00 |
 | Golden regression | `make eval` | [Golden](066-golden.md) | 18/18, document recall@5 1.00 |
 | Previously held out | `make eval EVAL_DATASET=evals/datasets/search_heldout.json` | [Held-out](061-hybrid-heldout.md) | 17/17, document recall@5 1.00 |

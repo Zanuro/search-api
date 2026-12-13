@@ -2,6 +2,7 @@
 
 import os
 import subprocess
+import sys
 from collections.abc import Callable
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -311,6 +312,66 @@ def local_start(page: Page) -> None:
     note(page, "204 · DELETED", "A fresh search confirms the client is gone.", 1900)
 
 
+def file_upload(page: Page) -> None:
+    note(page, "PDF IMPORT", "Create a fictional client for the 21-page sample statement.", 1800)
+    click(page.locator("#new"))
+    enter(page, "First name", "Nora")
+    enter(page, "Last name", "Reed")
+    enter(page, "Email", "nora.reed@example.org")
+    click(page.locator("#save"))
+    expect(page.locator("#detail")).to_contain_text("No documents yet")
+    click(page.get_by_text("Add document", exact=True))
+    zone = page.locator("dialog .drop")
+    zone.hover()
+    note(
+        page, "DRAG AND DROP", "Drop harbour-statements.pdf from docs/samples into the form.", 1900
+    )
+    zone.drop({"files": Path("docs/samples/harbour-statements.pdf")})
+    expect(page.get_by_label("Title", exact=True)).to_have_value("harbour-statements")
+    note(
+        page,
+        "FILE SELECTED",
+        "The filename supplies the title. Save to extract and index the text.",
+        2100,
+    )
+    with page.expect_response(lambda r: r.url.endswith("/documents/upload")) as upload:
+        click(page.locator("#save"))
+    assert upload.value.status == 202
+    job = upload.value.json()
+    assert job["status"] == "pending" and job["total"] > 1
+    expect(page.locator(".import-status")).to_contain_text("harbour-statements")
+    note(
+        page,
+        "202 · ACCEPTED",
+        "Over 20 pages. The API queues indexing and the playground checks progress.",
+        1650,
+    )
+    content = page.locator("#detail .content")
+    expect(content).to_contain_text("HARBOUR2021", timeout=40000)
+    note(page, "READY", "The document opens with a summary and the extracted text.", 2000)
+    page.locator("#type").select_option("document")
+    note(page, "LAST PAGE", "Search for a reference that appears only on page 21.", 1600)
+    search(page, "HARBOUR2021")
+    hit = page.locator("#results article").filter(has_text="harbour-statements")
+    expect(hit.locator(".row")).to_contain_text("Nora Reed")
+    click(hit.locator("summary"))
+    expect(hit.locator("mark").first).to_have_text("HARBOUR2021")
+    note(
+        page,
+        "WHY THIS MATCHED",
+        "The highlighted reference comes from the final electricity bill.",
+        2700,
+    )
+    click(page.get_by_text("View client", exact=True))
+    click(page.locator("#detail .remove"))
+    note(page, "CLEANUP", "Remove Nora and her sample statement from this local workspace.", 1700)
+    click(page.locator("#save"))
+    expect(page.locator("#notice")).to_contain_text("Deleted")
+    search(page, "HARBOUR2021")
+    expect(page.locator("#results")).to_contain_text("No matches")
+    note(page, "204 · DELETED", "The same reference now returns no matches.", 2000)
+
+
 def precise_search(page: Page) -> None:
     note(page, "CLIENTS", "Two clients share a surname. Start with both.")
     page.locator("#type").select_option("client")
@@ -376,6 +437,7 @@ def swagger(page: Page) -> None:
 
 LOCAL_SCENES = {
     "local-start": local_start,
+    "file-upload": file_upload,
     "precise-search": precise_search,
     "swagger": swagger,
 }
@@ -430,6 +492,11 @@ def record(browser: Browser, name: str, journey: Callable[[Page], None], folder:
             ]
             assert len(uploads) == (3 if name == "sample-data" else 1)
             assert ("DELETE", uploads[0].removesuffix("/documents"), 204) in responses
+        if name == "file-upload":
+            assert any(m == "GET" and p.endswith("/status") and s == 200 for m, p, s in responses)
+            assert any(
+                m == "DELETE" and p.startswith("/clients/") and s == 204 for m, p, s in responses
+            )
         if name == "error-recovery":
             assert ("GET", "/search", 401) in responses
             assert ("GET", "/search", 422) in responses
@@ -475,6 +542,8 @@ def record(browser: Browser, name: str, journey: Callable[[Page], None], folder:
 if __name__ == "__main__":
     OUTPUT.mkdir(exist_ok=True, parents=True)
     scenes = KEYED_SCENES if os.environ["DEMO_LOCAL_KEY"] else LOCAL_SCENES
+    if len(sys.argv) > 1:
+        scenes = {name: scenes[name] for name in sys.argv[1:]}
     with TemporaryDirectory(dir=OUTPUT) as temp, sync_playwright() as pw:
         browser = pw.chromium.launch()
         for name, journey in scenes.items():

@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from search_api.domain.search import QueryExpansion
 from search_api.search.normalizer import fold
 
-CONCEPT_MAP_VERSION = "2026-12-13.1"
+CONCEPT_MAP_VERSION = "2026-12-13.2"
 
 
 @dataclass(frozen=True)
@@ -118,6 +118,8 @@ CONCEPTS: tuple[Concept, ...] = (
             "salary slips",
             "payroll slip",
             "payroll slips",
+            "remuneration slip",
+            "remuneration slips",
             "pay stub",
             "pay stubs",
             "paystub",
@@ -126,7 +128,27 @@ CONCEPTS: tuple[Concept, ...] = (
             "proof of salary",
             "salary evidence",
         ),
-        evidence=("payslip", "pay slip", "salary slip", "payroll slip", "pay stub", "paystub"),
+        evidence=(
+            "payslip",
+            "pay slip",
+            "salary slip",
+            "payroll slip",
+            "remuneration slip",
+            "pay stub",
+            "paystub",
+        ),
+    ),
+    Concept(
+        name="pension statements",
+        triggers=(
+            "pension statement",
+            "pension statements",
+            "pension benefit statement",
+            "pension benefit statements",
+            "retirement benefit statement",
+            "retirement benefit statements",
+        ),
+        evidence=("pension statement", "pension benefit statement", "retirement benefit statement"),
     ),
     Concept(
         name="tax filing",
@@ -135,7 +157,16 @@ CONCEPTS: tuple[Concept, ...] = (
     ),
     Concept(
         name="inheritance records",
-        triggers=("inheritance", "inheritance papers", "probate papers", "probate documents"),
+        triggers=(
+            "inheritance",
+            "inheritance papers",
+            "proving inheritance",
+            "proof of inheritance",
+            "inheritance evidence",
+            "evidence of inheritance",
+            "probate papers",
+            "probate documents",
+        ),
         evidence=("grant of probate", "inheritance certificate", "certificate of inheritance"),
     ),
     Concept(

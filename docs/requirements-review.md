@@ -1,5 +1,30 @@
 # Assignment and hosting review
 
+## File upload and search follow-up · TASK-073
+
+The [PDF walkthrough](demos/file-upload.mp4) shows a file drop, HTTP 202,
+background indexing, a last-page match and cleanup. The [import diagram](architecture.md#file-imports)
+shows what survives a restart. The worker runs in the API and saves progress
+in PostgreSQL. On Vercel, keep polling for prompt recovery. The daily maintenance
+request can advance one job. There is no permanent store for original files.
+
+All six known search sets passed **157/157** checks. The [previous 21/24](evals/066-followup.md)
+became [24/24](evals/073-followup.md) on the same fixtures. The remaining five
+reports reproduced their previous results. These queries guided the changes,
+so the scores measure regression coverage on known examples.
+
+| Search | Before | After |
+|---|---|---|
+| `remuneration slips` | Two of three pay records | All three, including the two-word “pay slip” |
+| `documents proving inheritance` | Empty | The grant of probate ranks first |
+| `pension statement 2024` | Pension statement plus a payslip mentioning retirement | Only the pension statement |
+
+Six extra phrasings on the same documents also passed. Try `remuneration slip November 2023`,
+`Theo Snow remuneration slips 2024`, `Ada Brooks proof of inheritance`,
+`evidence of inheritance`, `retirement benefit statement 2024` and
+`Maya Nolan pension benefit statement 2024` against the follow-up portfolio.
+These clients are separate from the default demo seed.
+
 ## PDF recheck · TASK-066
 
 **All required features and repository deliverables are present.** The three

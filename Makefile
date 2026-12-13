@@ -137,7 +137,7 @@ docker-test: ## Green gate (check + unit tests) inside a clean container
 	docker compose --profile test run --rm --build test
 
 next-task: ## Show the next unblocked task in .tasks/
-	@bash .agents/scripts/next-task.sh
+	@bash .agents/scripts/next-task.sh || test $$? -eq 1  # No next task is a valid result.
 
 run-tasks: ## Run all pending tasks, fresh CLI context each (CLI=claude|codex)
 	@bash .agents/scripts/run-tasks.sh
