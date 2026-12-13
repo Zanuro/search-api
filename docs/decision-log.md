@@ -1753,3 +1753,13 @@ premises, so use residential lease phrases for address expansion and keep genera
 leases for direct and property searches. The [evaluation](evals/065-results.md)
 records the remaining errors. Reconsider a separate search service when operational
 load or relevance requirements justify maintaining another index.
+
+### D-097 Limit typo suggestions on exact client lookups
+
+Accepted 2026-12-13 for TASK-066. An exact email or multiword name match
+suppresses clients found solely through trigram similarity. A shared surname
+or company domain produced misleading suggestions. Raising the threshold for
+all searches would also lose useful typo matches. Keep exact namesakes,
+prefix matches, description evidence and documents. Revisit if advisors
+frequently mistype one client's name as another client's exact name.
+See the [comparison](requirements-review.md#exact-client-lookups).

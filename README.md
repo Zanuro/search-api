@@ -38,16 +38,15 @@ All five captioned Playwright videos use the real API and a disposable local dat
 
 ## Quick start
 
-With Docker Compose and Make installed, run these commands from the repository root.
+With Docker Compose and Make installed, run this from the repository root.
 The first build downloads the embedding model.
 
 ```sh
-make up     # Build and start the API and PostgreSQL
-make seed   # Add 8 fictional clients and 18 documents
+make seed   # Start the API and PostgreSQL, then add 8 fictional clients and 18 documents
 ```
 
 Open the [local playground](http://localhost:8000/) or [local Swagger UI](http://localhost:8000/docs).
-The default local setup needs no API key. Run `make docker-test` for checks and unit tests.
+The default local setup needs no API key. Run `make up` to skip seeding or `make docker-test` for checks and unit tests.
 Use `make down` to stop the services and retain the data.
 
 To try your own data, use **New client** and **Add document**, or call
@@ -58,6 +57,7 @@ The saved document is searchable immediately.
 ## Examples
 
 These local requests return JSON arrays. The responses below are abbreviated.
+In local Swagger, open **GET /search** → **Try it out** and choose either example under `q`.
 
 ```sh
 curl 'http://localhost:8000/search?q=NevisWealth'
@@ -81,7 +81,9 @@ curl 'http://localhost:8000/search?q=address+proof&limit=1'
 }]
 ```
 
-For the next page, send the `X-Next-Cursor` response header as the `cursor` query parameter.
+Each document hit includes a short `summary` generated at upload, even without an LLM key.
+Use `curl -i` to see the response headers. If `X-Next-Cursor` is present, pass its value as
+the `cursor` query parameter for the next page.
 See [more examples, including hosted curl](docs/examples.md) and [the API reference](docs/api.md).
 
 ## Design and trade-offs
@@ -91,7 +93,7 @@ combines keywords, curated evidence phrases and similar passages. The [mode benc
 shows which queries embeddings recovered and where ranking slipped across 95 regression cases.
 
 Try `Maria Garcia 2023 tax filing`. Document matches must contain the requested year.
-On a [fresh fictional portfolio](docs/evals/065-results.md), hybrid search passed 20 of
+On a [fictional portfolio used for tuning](docs/evals/066-followup.md), hybrid search passed 21 of
 24 strict checks. Review the owner and period on the original. The [scale benchmark](docs/evals/065-results.md#scale-check)
 covers warm searches and pagination across 20,018 documents.
 

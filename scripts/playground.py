@@ -2,13 +2,13 @@
 
 import os
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import Page, Route, expect, sync_playwright
 
 
-def swagger(page):
+def swagger(page: Page) -> None:
     origin = f"http://127.0.0.1:{int(os.environ['DEMO_LOCAL_PORT'])}"
 
-    def local_only(route):
+    def local_only(route: Route) -> None:
         if route.request.url.startswith(origin + "/"):
             route.continue_()
         else:
@@ -24,10 +24,17 @@ def swagger(page):
     page.get_by_role("button", name="Try it out").click()
     page.get_by_role("button", name="Execute", exact=True).click()
     expect(page.locator(".live-responses-table")).to_contain_text('"database": "ok"')
+    page.locator(".opblock-summary").filter(has_text="/search").click()
+    search = page.locator(".opblock").filter(has=page.locator('tr[data-param-name="q"]'))
+    search.get_by_role("button", name="Try it out").click()
+    query = search.locator('tr[data-param-name="q"]')
+    expect(query.locator("input")).to_have_value("NevisWealth")
+    query.get_by_role("combobox").select_option(label="Find a utility bill")
+    expect(query.locator("input")).to_have_value("address proof")
     page.unroute("**/*", local_only)
 
 
-def searches(page):
+def searches(page: Page) -> None:
     page.goto(f"http://127.0.0.1:{int(os.environ['DEMO_LOCAL_PORT'])}/", wait_until="networkidle")
     page.get_by_text("NevisWealth", exact=True).click()
     key = page.get_by_label("API key", exact=True)
@@ -60,7 +67,8 @@ GENERATOR = """async () => {
     writes: runs.map(g.writes),
     searches: runs.map(g.searches),
     repeat: [JSON.stringify(g.createSample(g.seeded(7))), JSON.stringify(runs[6])],
-    counts: [0, 1, 2, 3, 4, 5, 9].map(n => g.createSample(g.seeded(40 + n), {documents: n}).documents.length),
+    counts: [0, 1, 2, 3, 4, 5, 9].map(n =>
+      g.createSample(g.seeded(40 + n), {documents: n}).documents.length),
     two, grown,
     capped: g.resizeDocuments(g.seeded(7), grown, 9).documents.length,
     shrunk: g.resizeDocuments(g.seeded(7), grown, 3),
@@ -81,8 +89,8 @@ PURPOSES = {
 }
 
 
-def generator_module(page):
-    """The pure generator under fixed seeds: deterministic, varied, 1-5 documents, no example.org."""
+def generator_module(page: Page) -> None:
+    """Check repeatability, variety, 1 to 5 documents per client and no example.org addresses."""
     data = page.evaluate(GENERATOR)
     runs = data["runs"]
     assert data["repeat"][0] == data["repeat"][1], "the same seed must give the same sample"
@@ -165,18 +173,18 @@ FINDABLE = """async key => {
 }"""
 
 
-def findable(page):
+def findable(page: Page) -> None:
     """Every generated document type is found by its purpose phrase, and firm clients by their
     domain word, through the real search on the disposable stack."""
     result = page.evaluate(FINDABLE, os.environ["DEMO_LOCAL_KEY"])
     assert result["created"] >= 4 and not result["misses"], result
 
 
-def preview_count(page):
+def preview_count(page: Page) -> int:
     return page.locator("#detail .fileline").count()
 
 
-def create_sample(page):
+def create_sample(page: Page) -> None:
     page.get_by_text("Generator", exact=True).click()
     identity = page.locator(".identity small")
     first = identity.inner_text()
@@ -237,7 +245,7 @@ def create_sample(page):
         page.locator("#query").press("Enter")
 
 
-def manual(page):
+def manual(page: Page) -> None:
     page.locator("#new").click()
     page.get_by_label("First name").fill("Nora")
     page.get_by_label("Last name").fill("Reed")
@@ -260,7 +268,7 @@ def manual(page):
     expect(page.locator("#activity")).to_contain_text("204")
 
 
-def search_by_owner(page):
+def search_by_owner(page: Page) -> None:
     query = page.locator("#query")
     query.fill("Maria Garcia proof of address")
     query.press("Enter")
@@ -275,11 +283,11 @@ def search_by_owner(page):
     expect(water.locator("mark").first).to_be_visible()
 
 
-def review_evidence(page):
+def review_evidence(page: Page) -> None:
     # Force the seeded profile across pages without changing the user or documents.
     path = "**/clients/*/documents?*"
 
-    def single(route):
+    def single(route: Route) -> None:
         route.continue_(url=route.request.url.replace("limit=4", "limit=1"))
 
     page.route(path, single)
@@ -302,9 +310,9 @@ def review_evidence(page):
     expect(panel).to_contain_text("View client")
 
 
-def snippet_safety(page):
+def snippet_safety(page: Page) -> None:
     # Simulate a literal tag in document content, including a semantic-only snippet.
-    def document(route):
+    def document(route: Route) -> None:
         import json
 
         snippet = "<img src=x> <mark>rent</mark>"
@@ -331,7 +339,7 @@ def snippet_safety(page):
     page.unroute("**/search?*", document)
 
 
-def compare_documents(page):
+def compare_documents(page: Page) -> None:
     expect(page.locator("#results")).to_contain_text("Example searches")
     page.get_by_text("employee shares vesting", exact=True).click()
     expect(page.locator("#results")).to_contain_text("RSU grant letter")
@@ -351,7 +359,7 @@ def compare_documents(page):
     page.get_by_role("button", name="Expand generator").click()
     expect(page.get_by_role("button", name="Create sample")).to_be_visible()
 
-    def degraded(route):
+    def degraded(route: Route) -> None:
         route.fulfill(json=[], headers={"X-Search-Degraded": "semantic"})
 
     page.route("**/search?*mode=hybrid*", degraded)
@@ -361,7 +369,7 @@ def compare_documents(page):
     page.unroute("**/search?*mode=hybrid*", degraded)
 
 
-def edge_cases(page):
+def edge_cases(page: Page) -> None:
     query = page.locator("#query")
     query.fill("   ")
     query.press("Enter")

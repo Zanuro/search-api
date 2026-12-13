@@ -2,6 +2,14 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-066
+
+**2026-12-13 · Recheck the assignment and tighten exact client lookups.**
+The [PDF review](requirements-review.md) covers the API contract, fresh Docker
+setup, hosted checks and remaining document misses. Swagger offers both brief
+queries. Exact client lookups drop spelling-only suggestions. The six search
+sets passed 154 of 157 cases, up from 151.
+
 ## TASK-065
 
 **2026-12-13 · Match explicit years and document purposes.** Search requires every

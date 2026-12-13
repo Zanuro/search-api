@@ -113,6 +113,13 @@ async def test_search_documents_the_typed_hits_and_the_query_rules(spec):
     assert "content" not in example[1]["document"]
 
 
+async def test_swagger_offers_both_assignment_searches(spec):
+    operation = _operation(spec, "get", "/search")
+    query = next(p for p in operation["parameters"] if p["name"] == "q")
+
+    assert {e["value"] for e in query["examples"].values()} >= {"NevisWealth", "address proof"}
+
+
 async def test_search_documents_the_degraded_header(spec):
     headers = _success(_operation(spec, "get", "/search"))["headers"]
 

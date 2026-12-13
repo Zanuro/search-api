@@ -39,7 +39,10 @@ def build_search_router(service: SearchService, api_keys: tuple[SecretStr, ...])
                 description=(
                     "Search text. Trimmed and whitespace collapsed, then 1-200 characters."
                 ),
-                examples=["NevisWealth"],
+                openapi_examples={
+                    "domain": {"summary": "Find John Doe by email domain", "value": "NevisWealth"},
+                    "evidence": {"summary": "Find a utility bill", "value": "address proof"},
+                },
             ),
         ],
         type: Annotated[
@@ -59,9 +62,10 @@ def build_search_router(service: SearchService, api_keys: tuple[SecretStr, ...])
         accents. Each hit has a `type` and says which fields matched.
 
         **Clients**: `1.0` the email, a name or the full name (either order) equals `q`; `0.8`
-        every word of `q` is in a name or the email (`NevisWealth` finds
+        every word of `q` starts a word in a name or the email (`NevisWealth` finds
         `john.doe@neviswealth.com`); `0.5`-`0.7` a small typo in the full name or email
-        (`Jon Doe`); `0.4` the description has every word of `q`.
+        (`Jon Doe`); `0.4` the description has every word of `q`. An exact email or multiword
+        name match hides clients that match only by typo similarity.
 
         **Documents** use English full-text search (title weighted higher), wealth/KYC
         expansion and semantic passage matches. Reciprocal rank fusion combines the two lists.

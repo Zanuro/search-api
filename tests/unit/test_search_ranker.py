@@ -42,14 +42,14 @@ def test_a_hit_says_it_is_a_client_and_why_it_matched():
     assert 0 < hit.score <= 1
 
 
-def test_exact_email_or_name_outranks_substring_fuzzy_and_description_matches():
+def test_exact_first_name_outranks_substring_fuzzy_and_description_matches():
     # Newest first in the input, so recency alone would reverse the expected order.
     described = candidate("description", tier="description", minutes=4)
     fuzzy = candidate("first_name", "last_name", tier="fuzzy", similarity=1.0, minutes=3)
     substring = candidate("email", tier="substring", minutes=2)
-    exact = candidate("email", tier="exact", minutes=1)
+    exact = candidate("first_name", tier="exact", minutes=1)
 
-    hits = rank_clients("john.doe@neviswealth.com", [described, fuzzy, substring, exact])
+    hits = rank_clients("John", [described, fuzzy, substring, exact])
 
     assert [hit.client for hit in hits] == [
         exact.client,
@@ -59,6 +59,17 @@ def test_exact_email_or_name_outranks_substring_fuzzy_and_description_matches():
     ]
     assert hits[0].score == 1.0
     assert hits[0].score > hits[1].score > hits[2].score > hits[3].score
+
+
+def test_exact_lookup_keeps_namesakes_and_description_evidence_but_skips_typo_only_hits():
+    exact = candidate("first_name", "last_name", tier="exact")
+    namesake = candidate("first_name", "last_name", tier="exact", minutes=1)
+    similar = candidate("last_name", tier="fuzzy", minutes=2)
+    described = candidate("last_name", "description", tier="fuzzy", minutes=3)
+
+    hits = rank_clients("John Doe", [similar, described, exact, namesake])
+
+    assert [h.client for h in hits] == [namesake.client, exact.client, described.client]
 
 
 def test_a_closer_typo_ranks_higher_within_the_fuzzy_tier():
