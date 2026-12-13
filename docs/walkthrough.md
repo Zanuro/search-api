@@ -818,8 +818,7 @@ run one keyed search.**
 ### Local (no keys, no `.env`)
 
 ```sh
-make up       # build API image (model downloaded at build), start Postgres + API on :8000, migrate
-make seed     # 8 fictional clients + 18 documents through the API; safe to re-run
+make seed     # build, start, migrate and load 8 fictional clients and 18 documents
 open http://localhost:8000/        # playground, no key needed locally
 open http://localhost:8000/docs    # Swagger
 make down     # stop, keep data
@@ -902,13 +901,14 @@ curl -si "$BASE/search?q=NevisWealth"                        # 401, WWW-Authenti
 key | curl -si -H @- "$BASE/search?q=Rossi&limit=1"          # note X-Next-Cursor header
 ```
 
-For writes, prefer a local stack (`make up && make seed`, no key) so shared data stays intact
+For writes, prefer a local stack (`make seed`, no key) so shared data stays intact
 (`docs/demo.md` section 4).
 
 ### Backup plan
 
-If the hosted demo is slow or down, play `docs/demos/search.mp4` (18 s) and
-`docs/demos/error-recovery.mp4` (31 s), or run locally with `make up && make seed`.
+If the hosted demo is slow or down, open the [offline playlist](demos/index.html)
+from the checkout or run locally with `make seed`. The [video guide](../README.md#demos)
+links each case directly.
 
 ---
 

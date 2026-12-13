@@ -6,8 +6,7 @@ Needs Docker with Compose and `make`. No `.env`, keys or local Python required.
 
 ```bash
 # Run from the repository root.
-make up      # build + start Postgres and the API on localhost:8000 (migrates on start)
-make seed    # load 8 demo clients + 18 documents through the API; prints fixture key → id
+make seed    # build, start, migrate and load 8 clients and 18 documents
 ```
 
 The runtime image downloads bge-small once at build time. After the build the model works
@@ -46,6 +45,26 @@ make db-psql        # select * from clients; select * from documents;
 ```
 
 Bodies must be JSON with `Content-Type: application/json` (`curl --json`, or `-H` with `-d`; D-026).
+
+## Local troubleshooting
+
+- **You already have local records.** To try the examples on a separate volume,
+  stop the old stack with `make down`, then run `COMPOSE_PROJECT_NAME=search-review make seed`.
+  Use `COMPOSE_PROJECT_NAME=search-review make down` to stop that copy.
+  Keep the same project name for subsequent commands against the copy.
+- **A port is busy.** The API uses port 8000 and PostgreSQL uses 55432.
+  Run `SEARCH_API_PORT=8100 SEARCH_API_DB_PORT=55435 make seed` and open
+  [the alternate playground](http://localhost:8100/). Use the same variables when restarting.
+- **The first build fails.** Check `docker info` and `docker compose version`.
+  The build needs network access for the base images, locked dependencies and embedding
+  model. Retry `make seed` once connectivity is restored.
+- **The playground is empty.** Check `docker compose ps`, then `docker compose logs --tail=50 api`.
+  Confirm [health](http://localhost:8000/health) reports the database as `ok` and
+  rerun `make seed`. Plain `make up` starts the services without adding examples.
+- **Compose rejects `!override`.** Update the Compose plugin before running the
+  disposable browser and HTTP tests. They use random local ports.
+- **Chromium reports missing Linux libraries.** Install the dependencies with the
+  [same command used in CI](../.github/workflows/ci.yml), then retry `make test-playground`.
 
 ## API
 
@@ -123,7 +142,7 @@ make eval-embeddings # opt-in embedding model comparison (downloads models, see 
 make eval-judge     # opt in to Opus judging of fictional search and summary cases
 make docker-test    # check + unit tests in a clean container
 make test-playground # Playwright desktop and mobile checks on disposable data
-make record-demos    # record all five browser journeys with FFmpeg
+make record-demos    # record eight browser journeys with Playwright and FFmpeg
 make test-e2e-local # disposable Docker stack including successful creates and pages
 make test-e2e       # verified reviewer alias, seeded reads and expected rejections
 make test-live      # read-only checks with SEARCH_API_LIVE_URL and SEARCH_API_LIVE_KEY

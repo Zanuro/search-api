@@ -1763,3 +1763,12 @@ all searches would also lose useful typo matches. Keep exact namesakes,
 prefix matches, description evidence and documents. Revisit if advisors
 frequently mistype one client's name as another client's exact name.
 See the [comparison](requirements-review.md#exact-client-lookups).
+
+### D-098 Record both local access modes
+
+Accepted 2026-12-13 for TASK-067. A reviewer running `make seed` sees no Connect
+button. Record that first run on a keyless database and use a separate stack with
+a temporary key for the protected examples. This keeps 401 recovery reproducible
+without recording hosted credentials or writing to the shared demo. Keep the
+[playlist](demos/index.html) next to the MP4s so playback needs no server.
+Revisit the two recording runs if the local authentication defaults change.

@@ -9,6 +9,7 @@ if [[ $(docker context inspect --format '{{.Endpoints.docker.Host}}') != unix://
 fi
 project="demo-$(openssl rand -hex 12)"
 SEARCH_API_API_KEYS="$(openssl rand -hex 32)"
+if [[ ${1:-} == record-local ]]; then SEARCH_API_API_KEYS=''; fi
 export SEARCH_API_API_KEYS
 demo_stack() {
     docker compose --env-file /dev/null -p "$project" -f compose.yaml -f tests/e2e/compose.yaml "$@"
@@ -25,10 +26,10 @@ demo_stack --profile seed run --rm -T seed </dev/null | tail -1
 binding=$(demo_stack port api 8000)
 [[ "$binding" == 127.0.0.1:* ]]
 export DEMO_LOCAL_PORT="${binding##*:}" DEMO_LOCAL_KEY="$SEARCH_API_API_KEYS"
-if [[ ${1:-} == browser || ${1:-} == record ]]; then
+if [[ ${1:-} == browser || ${1:-} == record || ${1:-} == record-local ]]; then
     uv run --no-project --with playwright==1.66.0 python -m playwright install chromium --only-shell </dev/null
     entry=scripts/playground.py
-    if [[ $1 == record ]]; then entry=scripts/record_demos.py; fi
+    if [[ $1 != browser ]]; then entry=scripts/record_demos.py; fi
     uv run --no-project --with playwright==1.66.0 python "$entry" </dev/null
     exit 0
 fi

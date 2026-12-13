@@ -435,3 +435,6 @@ TASK-065 — Match explicit years and document purposes
 
 TASK-066 — Recheck the assignment and tighten exact client lookups
 - Both brief examples ranked first locally. All eight hosted checks passed. The six known search sets improved from 151/157 to 154/157.
+
+TASK-067 — Make the local review easy to run and replay
+- Recorded three keyless and five protected journeys. Verified local startup, search, retries, storage and offline playback.

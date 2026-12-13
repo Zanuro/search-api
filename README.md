@@ -1,63 +1,77 @@
 # Nevis Search API
 
-Find a client by name, email or description, or find a document by what it proves.
-For example, `Maria Garcia proof of address` finds María García’s bank statement and
-water invoice even though neither document mentions her name.
+Find clients by name, email or description, and find documents by what they prove.
+For example, `address proof` finds a utility bill even when those words never appear together.
 
-[Live playground](https://nevis-search-api.vercel.app/) · [Swagger UI](https://nevis-search-api.vercel.app/docs) · [Watch the advisor walkthrough](docs/demos/advisor-review.mp4) · [Run locally](#quick-start)
-
-## Reviewer access
-
-Open the playground, select **Connect** and enter the reviewer key supplied privately.
-In Swagger, use **Authorize**. The first request after inactivity may take a few seconds.
-
-| Try this search | What to check |
-|---|---|
-| `NevisWealth` | Open **John Doe** and check the company domain in his email. |
-| `address proof` | Expand **Why this matched** on the electricity bill to see the highlighted evidence. |
-| `Maria Garcia proof of address` | Open **María García** → **Evidence** → **Proof of address**. Open a match to review the original. |
-| `employee shares vesting` | Choose **Compare documents**. On the seeded data, only hybrid search finds the RSU grant letter. |
-
-These searches are read-only. Evidence matches are suggestions for review.
-The hosted workspace is shared. Use fictional data and delete only your own samples.
-Each key allows 60 reads per minute and 30 writes per hour. See [limits and recovery](docs/api.md#rate-limits-and-the-document-cap).
-
-## Demos
-
-All five captioned Playwright videos use the real API and a disposable local database.
-
-| Watch | What it covers |
-|---|---|
-| [Advisor review](docs/demos/advisor-review.mp4) · 21s | Follow an address match to its source, then compare keyword and hybrid search. |
-| [Assignment examples](docs/demos/search.mp4) · 18s | Find a client by email domain, inspect a bill and its JSON, and explain the purpose match. |
-| [Generate sample data](docs/demos/sample-data.mp4) · 25s | Create a fictional client with three documents, retrieve one and verify cleanup. |
-| [Search edge cases](docs/demos/edge-cases.mp4) · 18s | Try a misspelling, a description match, filters, pagination and an empty result. |
-| [Error recovery](docs/demos/error-recovery.mp4) · 31s | Recover from an invalid key, a blank query and a duplicate email, then add and remove a receipt. |
-
-[Follow the demo steps or reproduce the recordings](docs/demo.md).
+[Run locally](#quick-start) · [Watch the demos](#demos) · [Try the hosted API](#reviewer-access) · [See JSON examples](#examples) · [Run tests](#run-tests) · [Explore the code](#project-guide)
 
 ## Quick start
 
-With Docker Compose and Make installed, run this from the repository root.
-The first build downloads the embedding model.
+Start Docker and check that Docker Compose v2 and Make are installed.
+Run this command from the repository root.
 
 ```sh
-make seed   # Start the API and PostgreSQL, then add 8 fictional clients and 18 documents
+make seed
 ```
 
-Open the [local playground](http://localhost:8000/) or [local Swagger UI](http://localhost:8000/docs).
-The default local setup needs no API key. Run `make up` to skip seeding or `make docker-test` for checks and unit tests.
-Use `make down` to stop the services and retain the data.
+This builds the API, starts PostgreSQL, applies migrations and loads **8 fictional clients and
+18 documents**. The first build downloads the embedding model. No local Python, API key
+or `.env` file is needed. You can repeat the command safely.
 
-To try your own data, use **New client** and **Add document**, or call
-[`POST /clients`](docs/api.md#post-clients--create-a-client) followed by
-[`POST /clients/{client_id}/documents`](docs/api.md#post-clientsclient_iddocuments--add-a-document).
-The saved document is searchable immediately.
+1. Open the [local playground](http://localhost:8000/). Look for **API online**.
+2. Select **NevisWealth**. Open **John Doe** and check the domain in his email.
+3. Choose **Examples** → **address proof**. Expand **Why this matched** on the
+   electricity bill, then open it to compare the summary with the original text.
+
+Prefer HTTP? In [local Swagger](http://localhost:8000/docs), expand **GET /search** →
+**Try it out**, choose either example under `q` and select **Execute**.
+Or [run the curl examples](#examples).
+
+Check [local health](http://localhost:8000/health) for `{"status":"ok","database":"ok"}`.
+When finished, `make down` stops the services and keeps your data. Use `make up` to
+restart without seeding. See [local troubleshooting](docs/development.md#local-troubleshooting)
+if a port is busy or the build fails.
+
+## Demos
+
+**Start with [Create and find a document](docs/demos/local-start.mp4)** for the local workflow.
+All eight captioned MP4s show Playwright driving Chromium against a real local API and
+PostgreSQL. The recordings use disposable data. No hosted credentials are needed to watch.
+
+After cloning, open [docs/demos/index.html](docs/demos/index.html) in a browser to play
+the whole collection offline. On GitHub, use the individual links below and choose
+**Download raw file** if playback is unavailable.
+
+| Watch | Time | What to check |
+|---|---:|---|
+| [Local happy path](docs/demos/local-start.mp4) | 29s | Create Mina Holt, add a bill, find it by purpose and remove the sample. |
+| [Assignment examples](docs/demos/search.mp4) | 21s | Find John by email domain, inspect the bill’s JSON and see the evidence for `address proof`. |
+| [Exact names and years](docs/demos/precise-search.mp4) | 19s | Search for `Doe`, then `John Doe`. Check María’s missing 2024 filing and open the 2023 return. |
+| [Advisor review](docs/demos/advisor-review.mp4) | 21s | Check an address against its source and compare keyword and hybrid results. |
+| [Search edge cases](docs/demos/edge-cases.mp4) | 23s | Try a misspelling, a description, filters, pagination and no matches. |
+| [Error recovery](docs/demos/error-recovery.mp4) | 35s | Recover from a bad key (401), blank query (422) and duplicate email (409). |
+| [Swagger retry](docs/demos/swagger.mp4) | 17s | Read a 422 error for a stale cursor, clear it and inspect the successful JSON response. |
+| [Generate sample data](docs/demos/sample-data.mp4) | 29s | Save a fictional client with three documents and verify cleanup. |
+
+[Follow the steps yourself](docs/demo.md) · [Reproduce the videos](docs/demo.md#reproduce-the-videos)
+
+## Reviewer access
+
+Open the [live playground](https://nevis-search-api.vercel.app/), select **Connect**
+and enter the reviewer key supplied privately. In [hosted Swagger](https://nevis-search-api.vercel.app/docs),
+use **Authorize**. The first request after inactivity may take a few seconds.
+
+Try `Maria Garcia proof of address` and open **María García** → **Evidence** →
+**Proof of address**. Or search `employee shares vesting` and select **Compare documents**.
+On the seeded data, only hybrid search finds the RSU grant letter.
+
+These searches are read-only. The hosted workspace is shared. Use fictional data and
+delete only your own samples. Each key allows 60 reads per minute and 30 writes per hour.
+See [limits and recovery](docs/api.md#rate-limits-and-the-document-cap).
 
 ## Examples
 
 These local requests return JSON arrays. The responses below are abbreviated.
-In local Swagger, open **GET /search** → **Try it out** and choose either example under `q`.
 
 ```sh
 curl 'http://localhost:8000/search?q=NevisWealth'
@@ -86,6 +100,18 @@ Use `curl -i` to see the response headers. If `X-Next-Cursor` is present, pass i
 the `cursor` query parameter for the next page.
 See [more examples, including hosted curl](docs/examples.md) and [the API reference](docs/api.md).
 
+## Run tests
+
+| Command | What it verifies | Requirements |
+|---|---|---|
+| `make docker-test` | Formatting, lint, types and unit tests | Docker Compose and Make |
+| `make test-e2e-local` | HTTP requests, expected errors, stored data, search and cleanup | Docker Compose, Make and uv |
+| `make test-playground` | Playwright in Chromium, including Swagger, desktop and mobile layouts | Docker Compose, Make and uv |
+
+The last two commands create their own stacks on temporary ports and remove them on exit.
+They work with the main stack stopped. See [development and testing](docs/development.md)
+for database tests, real embeddings, browser dependencies and evaluation commands.
+
 ## Design and trade-offs
 
 PostgreSQL stores records, full-text indexes and vectors in one transaction. Hybrid search
@@ -98,6 +124,12 @@ On a [fictional portfolio used for tuning](docs/evals/066-followup.md), hybrid s
 covers warm searches and pagination across 20,018 documents.
 
 ## Project guide
+
+| Follow a request | Start here |
+|---|---|
+| Create a client or add a document | [Client routes](src/search_api/web/clients.py) · [Document routes](src/search_api/web/documents.py) · [Storage](migrations/) |
+| Understand a search result | [Search route](src/search_api/web/search.py) · [Retrieval](src/search_api/search/service.py) · [Ranking](src/search_api/search/ranker.py) |
+| Check behavior | [HTTP journeys](tests/e2e/test_journeys.py) · [Playwright checks](scripts/playground.py) · [Video scenarios](scripts/record_demos.py) · [Seed data](evals/datasets/search_golden.json) |
 
 - [Assignment](docs/assignment/README.md) · [Requirements review](docs/requirements-review.md) · [Walkthrough](docs/walkthrough.md)
 - [Architecture](docs/architecture.md) · [Decisions](docs/decision-log.md) · [Architecture records](docs/adr/README.md)

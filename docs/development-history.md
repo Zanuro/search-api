@@ -2,6 +2,14 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-067
+
+**2026-12-13 · Make local review easy to run and replay.** The [README](../README.md)
+starts with a keyless Docker walkthrough and links eight [Playwright videos](../README.md#demos).
+The new paths cover a manual upload, exact names and tax years, and a Swagger
+cursor error followed by a successful retry. The [offline playlist](demos/index.html)
+works from the checkout. See the [reproduction steps](demo.md#reproduce-the-videos).
+
 ## TASK-066
 
 **2026-12-13 · Recheck the assignment and tighten exact client lookups.**
