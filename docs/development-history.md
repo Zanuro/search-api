@@ -2,6 +2,15 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-071
+
+**2026-12-13 · Import files on the existing deployment.** API 0.5 adds
+[PDF, DOCX and TXT imports](api.md#file-imports), a drop zone and progress
+for queued files. The [sample](samples/harbour-statements.pdf) has a unique
+reference on page 21. Local checks covered the final page, a 24 MiB DOCX in
+seven parts, 319 passages of text, and cleanup. The original JSON endpoint
+continues to return a searchable document with 201.
+
 ## TASK-070
 
 **2026-12-13 · Local Qwen, hosted GPT-OSS and query reuse.** The

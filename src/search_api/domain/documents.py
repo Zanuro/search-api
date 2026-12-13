@@ -41,7 +41,18 @@ class DocumentCreate(BaseModel):
     content: Content
 
 
-class Document(DocumentCreate):
+class FileText(DocumentCreate):
+    """Files can contain more text than the original JSON request accepts."""
+
+    content: Annotated[
+        str,
+        StringConstraints(max_length=400_000),
+        AfterValidator(storable),
+        AfterValidator(_check_not_blank),
+    ]
+
+
+class Document(FileText):
     """A stored document, as returned by the API."""
 
     id: UUID

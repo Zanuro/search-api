@@ -44,7 +44,7 @@ also verified the hosted checks and local release recovery.
 
 - One advisor workspace: every caller sees every client (no multi-tenancy) — D-017.
 - Client email is unique (case-insensitive) → duplicate is `409` — D-012.
-- Documents are plain text in JSON (no file upload, no PDF/OCR).
+- The original JSON document endpoint remains available. [File imports](api.md#file-imports) extend the brief with PDF, DOCX and TXT support.
 - English content — D-021.
 - Data volume: hundreds to low thousands of documents (demo scale).
 
@@ -56,8 +56,8 @@ also verified the hosted checks and local release recovery.
 
 ## Out of scope
 
-Update endpoints, file uploads/OCR, multi-tenancy and per-advisor
-permissions, multilingual search, background job queues.
+Update endpoints, OCR, permanent storage of original files, multi-tenancy,
+per-advisor permissions, multilingual search and external job brokers.
 
 ## Time budget
 

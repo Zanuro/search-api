@@ -3,8 +3,9 @@
 The only place that chooses between real and Fake adapters (`SEARCH_API_USE_FAKES`).
 """
 
+import asyncio
 from collections.abc import AsyncGenerator
-from contextlib import AsyncExitStack, asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager, suppress
 from functools import partial
 from pathlib import Path
 
@@ -36,6 +37,8 @@ from search_api.summaries.extractive import ExtractiveSummarizer
 from search_api.summaries.fallback import FallbackSummarizer
 from search_api.summaries.groq import GroqSummarizer
 from search_api.summaries.ollama import OllamaSummarizer
+from search_api.uploads.jobs import Worker
+from search_api.uploads.postgres import PostgresUploads
 from search_api.web.app import Lifespan, create_app
 
 
@@ -70,7 +73,9 @@ def make_rate_limiter(settings: Settings, counter: RequestCounter) -> RateLimite
     return RateLimiter(counter, settings.reads_per_minute, settings.writes_per_minute)
 
 
-def build_app(settings: Settings, *, model_dir: Path | None = None) -> FastAPI:
+def build_app(
+    settings: Settings, *, model_dir: Path | None = None, local_recovery: bool = False
+) -> FastAPI:
     embedder = make_embedder(settings, model_dir=model_dir)
     if settings.use_fakes:
         client_repository = InMemoryClientRepository()
@@ -91,6 +96,8 @@ def build_app(settings: Settings, *, model_dir: Path | None = None) -> FastAPI:
                 embedder,
             ),
             InMemoryDatabaseProbe(),
+            worker=Worker(document_repository.uploads, embedder, ExtractiveSummarizer()),
+            cron_secret=settings.cron_secret,
             api_keys=settings.api_keys,
             rate_limiter=make_rate_limiter(settings, InMemoryRequestCounter()),
         )
@@ -102,6 +109,7 @@ def build_app(settings: Settings, *, model_dir: Path | None = None) -> FastAPI:
         else None
     )
     summarizer = make_summarizer(settings, http)
+    worker = Worker(PostgresUploads(pool), embedder, summarizer)
     return create_app(
         client_service,
         DocumentService(
@@ -113,7 +121,9 @@ def build_app(settings: Settings, *, model_dir: Path | None = None) -> FastAPI:
         ),
         SearchService(PostgresClientCandidates(pool), PostgresDocumentCandidates(pool), embedder),
         PostgresDatabaseProbe(pool),
-        lifespan=_lifespan(pool, http),
+        lifespan=_lifespan(pool, http, worker if local_recovery else None),
+        worker=worker,
+        cron_secret=settings.cron_secret,
         api_keys=settings.api_keys,
         rate_limiter=make_rate_limiter(settings, PostgresRequestCounter(pool)),
     )
@@ -121,17 +131,26 @@ def build_app(settings: Settings, *, model_dir: Path | None = None) -> FastAPI:
 
 def create_app_from_env() -> FastAPI:
     """Uvicorn entry point: `uvicorn search_api.factory:create_app_from_env --factory`."""
-    return build_app(load_settings())
+    return build_app(load_settings(), local_recovery=True)
 
 
-def _lifespan(pool: AsyncConnectionPool, http: httpx.AsyncClient | None) -> Lifespan:
+def _lifespan(
+    pool: AsyncConnectionPool, http: httpx.AsyncClient | None, worker: Worker | None
+) -> Lifespan:
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
         async with AsyncExitStack() as stack:
             await stack.enter_async_context(pool)
             if http:
                 await stack.enter_async_context(http)
-            yield
+            task = asyncio.create_task(worker.maintain()) if worker else None
+            try:
+                yield
+            finally:
+                if task:
+                    task.cancel()
+                    with suppress(asyncio.CancelledError):
+                        await task
 
     return lifespan
 

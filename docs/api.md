@@ -6,7 +6,7 @@ once the stack runs. The brief's original sketch is in
 [`assignment/openapi-original.yaml`](assignment/openapi-original.yaml); field names and required
 fields match it.
 
-This reference describes API 0.4. Check the [live OpenAPI 3.1.0 schema](https://nevis-search-api.vercel.app/openapi.json)
+This reference describes API 0.5. Check the [live OpenAPI 3.1.0 schema](https://nevis-search-api.vercel.app/openapi.json)
 for the deployed version. [Try it in Swagger](https://nevis-search-api.vercel.app/docs)
 using the key supplied privately. Hosted summaries can send document text to Groq.
 Use fictional records and search terms only.
@@ -46,13 +46,13 @@ appears on a fresh walk. [Design](adr/0009-pagination.md)
 
 ## Conventions
 
-In 0.2 both POST bodies are limited to 1 MiB of JSON, including whitespace
+The client and text document POST routes accept up to 1 MiB of JSON, including whitespace
 and escapes. Stored text may not contain NUL. Authentication runs before body
 validation. A full database wait queue returns the same 503 as a timeout. Only a lost
 or unobtainable database connection is a 503; a SQL, schema or data error is a 500 (D-058).
 
 - **Base URL**: `http://localhost:8000` after `make up`.
-- **Bodies** are JSON sent with `Content-Type: application/json` (`curl --json …`). A form-encoded
+- **Bodies** outside [file imports](#file-imports) are JSON sent with `Content-Type: application/json` (`curl --json …`). A form-encoded
   body (`curl -d`) is a `422` (D-026). Unknown fields are ignored.
 - **Ids** are UUIDv4 strings. A malformed id is a `404`, the same as an unknown one: either way no
   such resource exists.
@@ -124,6 +124,8 @@ The table includes `401` and `429` responses for all eight operations protected 
 | `POST` | `/clients` | `201` Client, `Location: /clients/{id}` | `400`, `401`, `409`, `413`, `422`, `429`, `503`, `500` |
 | `GET` | `/clients/{client_id}` | `200` Client | `401`, `404`, `429`, `503`, `500` |
 | `POST` | `/clients/{client_id}/documents` | `201` Document, `Location: /documents/{id}` | `400`, `401`, `404`, `409`, `413`, `422`, `429`, `503`, `500` |
+| `POST` | `/clients/{client_id}/documents/upload` | `201` Document or `202` Progress | `400`, `401`, `404`, `409`, `413`, `415`, `422`, `429`, `500`, `503` |
+| `GET` | `/documents/{document_id}/status` | `200` Progress | `401`, `404`, `429`, `500`, `503` |
 | `GET` | `/clients/{client_id}/documents` | `200` Document[] (newest first) | `401`, `404`, `422`, `429`, `503`, `500` |
 | `GET` | `/documents/{document_id}` | `200` Document | `401`, `404`, `429`, `503`, `500` |
 | `DELETE` | `/documents/{document_id}` | `204` empty body | `401`, `404`, `429`, `503`, `500` |
@@ -230,6 +232,70 @@ content-type: application/json
  "summary":"Utility bill for 12 Main Street.","summary_source":"extractive","tags":[],
  "created_at":"2026-12-11T09:31:00.654321Z"}
 ```
+
+### File imports
+
+Use `POST /clients/{client_id}/documents/upload` with `multipart/form-data`.
+The original JSON route still accepts a title and up to 100,000 characters of text.
+The file route accepts one `file` and an optional `title` of 1–300 characters.
+The filename without its extension supplies the default title.
+
+With the local client id from the preceding example, run this from the repository root.
+
+```sh
+curl -i -F file=@docs/samples/harbour-statements.pdf \
+  "localhost:8000/clients/$CLIENT_ID/documents/upload"
+```
+
+Small imports return the searchable document and `201`. The 21-page example
+returns `202` with `Location: /documents/{id}/status` and `Retry-After: 2`.
+
+```json
+{"id":"8b1e4d2c-0f3a-4c6e-9a7b-5d2f1e0c3b48","status":"pending","completed":0,"total":10}
+```
+
+Poll the returned path every few seconds with the same credentials.
+The counts measure indexed passages. Once all passages are embedded the worker
+still needs to finish the summary and transaction.
+
+```sh
+DOC_ID='replace-with-the-id-from-the-upload'
+curl "localhost:8000/documents/$DOC_ID/status"
+curl "localhost:8000/documents/$DOC_ID"  # after ready
+curl "localhost:8000/search?q=HARBOUR2021"
+curl -X DELETE "localhost:8000/documents/$DOC_ID"  # remove your own sample
+```
+
+| State | Meaning |
+|---|---|
+| `receiving` | More upload parts needed. Counts refer to parts at this stage. |
+| `pending` | Text saved for indexing. Checking status can restart unclaimed work. |
+| `processing` | A worker holds the job. Continue polling. |
+| `ready` | Document, summary and passages published together. |
+| `failed` | Three embedding attempts failed. Delete this import and upload again after recovery. |
+
+Active jobs count toward the document cap. Document reads, lists and search only
+show ready documents. `DELETE /documents/{id}` cancels a queued job or removes a
+ready document. Deleting the owner also removes staged parts and checkpoints.
+
+**Limits.** Text PDFs, DOCX main body and UTF-8 TXT only. No OCR, decryption,
+image extraction or layout preservation. PDF pages and explicit DOCX page breaks
+are counted. DOCX pagination is approximate. TXT has no page count. A file goes
+to the worker at 2 MiB or more, over 20 pages, over 20,000 characters or over
+4,000 words. Parsing happens before acceptance. Maximums are 25 MiB, 250 pages,
+400,000 extracted characters and 80,000 words. DOCX main XML is limited to 8 MiB
+and the archive to 4,096 entries. Unsupported formats get `415`, unreadable or
+empty text gets `422` and size violations get `413`.
+
+**Files above 4 MiB.** The playground handles splitting automatically. API clients
+send consecutive 4 MiB slices to the same endpoint, with a shorter final slice
+allowed. Use the same filename, `parts` count (2–7), and `part` starting at 1.
+Send the first response's `id` as `upload_id` on all later requests. Each part
+spends one write. The last response supplies the document id. Use its Location
+for status. The transfer id only identifies unassembled bytes. The workspace
+allows three partial transfers at once. A missing, expired or out-of-order part
+returns `409`. Restart after resolving the conflict. Abandoned parts expire after
+30 minutes and are removed on the next transfer or maintenance run.
 
 ### `GET /clients/{client_id}/documents` — list a client's documents
 
@@ -463,7 +529,8 @@ Every error is an RFC 9457 problem with `Content-Type: application/problem+json`
 | `404` | `Client not found` / `Document not found` / `Not Found` | Unknown or malformed id; unknown path |
 | `405` | `Method Not Allowed` | Wrong method (`Allow` header lists the right ones) |
 | `409` | `Duplicate email` / `Document limit reached` | `POST /clients` with an email that exists, ignoring case; a document upload when the workspace is [full](#rate-limits-and-the-document-cap) |
-| `413` | `Request Entity Too Large` | JSON body exceeds 1 MiB |
+| `413` | `Request Entity Too Large` | JSON body exceeds 1 MiB or file limits exceeded |
+| `415` | `Unsupported Media Type` | Unsupported upload extension |
 | `422` | `Invalid request` | Missing/invalid fields, unparseable JSON, or a non-JSON content type |
 | `429` | `Too many requests` | The key's [read or write budget](#rate-limits-and-the-document-cap) is spent; `Retry-After` gives the seconds to wait |
 | `500` | `Internal server error` | Anything unexpected, including a SQL, schema or data error in the database (logged server-side with its type; generic body) |

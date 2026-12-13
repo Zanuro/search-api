@@ -38,6 +38,41 @@ receives up to 12,000 characters of body text when enabled. The API tries one pr
 A timeout or invalid reply falls back to local sentence selection.
 [Compare the 20B and 120B results](evals/2026-12-12-holdout.md).
 
+### File imports
+
+```mermaid
+flowchart TD
+    file["PDF, DOCX or TXT"] --> size{"Over 4 MiB?"}
+    size -->|Yes| parts["Send 4 MiB parts to temporary PostgreSQL rows"]
+    parts --> assemble["Assemble once and delete staged bytes"]
+    assemble --> parse["Extract and validate text"]
+    size -->|No| parse
+    parse -->|Invalid| error["Reject before saving a job"]
+    parse -->|Small| regular["Existing document pipeline · 201"]
+    parse -->|Large| job["Save text and return 202 with status URL"]
+    job --> lease["Worker claims a 75-second lease"]
+    lease --> batch["Embed up to 32 passages and save progress"]
+    batch -->|More| batch
+    batch -->|Interrupted| resume["Status check or maintenance resumes saved progress"]
+    resume --> lease
+    batch -->|Complete| summary["Summarize across sections"]
+    summary --> ready["Publish document and all vectors in one transaction"]
+```
+
+The [worker](../src/search_api/uploads/jobs.py) runs in the API process. No object
+store, broker or separate hosted worker is required. PostgreSQL holds each lease
+and checkpoint. A stale worker cannot publish after another worker takes over.
+A worker yields between batches after 35 seconds. Polling, the local recovery
+loop or the daily Vercel maintenance request can resume the job. Without polling,
+a hosted interruption can delay completion until maintenance runs. Each maintenance
+invocation selects one job. After three embedding failures the job is marked failed.
+Maintenance removes failed jobs older than a day.
+
+For queued documents over 12,000 characters, local sentence selection condenses
+successive sections before one final summary request. This covers later pages
+within the generation budget. It can still omit important details.
+See [limits and states](api.md#file-imports) and [ADR 0011](adr/0011-file-imports.md).
+
 ### What runs on each search?
 
 ```mermaid
@@ -101,7 +136,7 @@ the seeded RSU grant letter.
 
 ```
 HTTP (FastAPI, problem+json errors, optional X-API-Key)            web/
-   │   RequestGuard (key, 1 MiB cap) ─► KeyRateLimit ─► RequestCounter ─► Postgres rate_limit_windows
+   │   RequestGuard (key, body caps) ─► KeyRateLimit ─► RequestCounter ─► Postgres rate_limit_windows
    │
    ├── POST /clients ───────────────► ClientService ──► ClientRepository ─┐
    ├── POST /clients/{id}/documents ► DocumentService                     │
@@ -119,7 +154,7 @@ HTTP (FastAPI, problem+json errors, optional X-API-Key)            web/
 Composition root: one factory builds services from `Settings` (`SEARCH_API_` env prefix), picking
 real or Fake adapters (`SEARCH_API_USE_FAKES`, presence of `SEARCH_API_GROQ_API_KEY`).
 
-A document upload checks the client and the document cap first, then summarises and embeds at the
+A JSON document upload checks the client and the document cap first, then summarises and embeds at the
 same time. If either fails the other is cancelled. The document and its chunks are written in one
 transaction (D-071).
 
@@ -132,13 +167,14 @@ src/search_api/
   domain/              Pydantic models: Client, Document, SearchHit; errors
   clients/             service + repository port + postgres/in-memory adapters
   documents/           service + chunker + repository
+  uploads/             file parser, worker, PostgreSQL and in-memory upload stores
   search/              normalizer, concept_map, ranker (pure); search repositories
   embeddings/          port, fastembed adapter, fake
   summaries/           port, Ollama adapter, Groq adapter, extractive adapter, fake
   db/                  pool, migration runner, database probe (/health)
   rate_limit/          per-key budgets in fixed windows; counter port + postgres/in-memory (D-069)
   web/                 app factory, routers, problem+json handlers, OpenAPI docs,
-                       auth middleware (X-API-Key once + 1 MiB body cap, D-060),
+                       auth middleware (X-API-Key once + route body caps, D-060),
                        rate limit middleware (after the key is accepted, D-069)
   reindex.py           `make reindex`: rebuild document embeddings
   seed.py              `make seed`: golden dataset → public API (python -m search_api.seed)

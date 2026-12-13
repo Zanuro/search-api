@@ -111,7 +111,7 @@ def build_documents_router(service: DocumentService, api_keys: tuple[SecretStr, 
         "/documents/{document_id}",
         status_code=status.HTTP_204_NO_CONTENT,
         response_class=Response,
-        summary="Delete one document and its search index entries.",
+        summary="Delete a document and its index entries or cancel a file import.",
         responses={
             204: {"description": "Deleted. No response body."},
             **problem_responses(DOCUMENT_NOT_FOUND, DATABASE_UNAVAILABLE, INTERNAL_ERROR),

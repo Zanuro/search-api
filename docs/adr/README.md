@@ -44,3 +44,5 @@ What gets easier, what gets harder, what we must watch.
 [0009. Page inventories and bound hybrid search](0009-pagination.md) · accepted (client-only search cursor superseded by D-062)
 
 [0010. Choose one summarizer for each environment](0010-summary-profiles.md) · accepted (supersedes provider selection in 0003)
+
+[0011. Run file imports on the existing API and PostgreSQL](0011-file-imports.md) · accepted

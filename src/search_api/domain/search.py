@@ -24,7 +24,7 @@ LIMIT_MAX = 100
 # (the union's discriminator).
 _HIT_CONFIG = ConfigDict(json_schema_serialization_defaults_required=True)
 
-# Document hits carry the start of the content, never the whole of it (up to 100k characters).
+# Document hits carry the start of the content, never the whole of it.
 CONTENT_PREVIEW_CHARS = 300
 
 # How a client matched, strongest first (D-006): the whole query equals the email, a name or the

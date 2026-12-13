@@ -14,6 +14,17 @@ GOLDEN = Path(__file__).parents[2] / "evals" / "datasets" / "search_golden.json"
 
 # Every endpoint and the error statuses it can really answer (500 is possible everywhere).
 EXPECTED_ERRORS = {
+    ("post", "/clients/{client_id}/documents/upload"): {
+        "404",
+        "400",
+        "409",
+        "413",
+        "415",
+        "422",
+        "500",
+        "503",
+    },
+    ("get", "/documents/{document_id}/status"): {"404", "500", "503"},
     ("delete", "/clients/{client_id}"): {"404", "500", "503"},
     ("delete", "/documents/{document_id}"): {"404", "500", "503"},
     ("post", "/clients"): {"409", "400", "413", "422", "500", "503"},

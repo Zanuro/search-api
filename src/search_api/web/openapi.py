@@ -20,7 +20,7 @@ Clients and their documents for wealth advisors, with search across both.
 * DELETE permanently removes the record. Deleting a client removes all their documents too.
 * Ids are UUIDv4 strings; `created_at` is UTC ISO-8601. A malformed id is a `404`, like an unknown
   one.
-* Bodies are JSON (`Content-Type: application/json`); unknown fields are ignored.
+* Use JSON for client and text creation. The file import route accepts multipart/form-data.
 * Every error is `application/problem+json` (RFC 9457): `type`, `title`, `status`, `detail`, and for
   `422` an `errors` list of `{field, message}`. No stack traces.
 

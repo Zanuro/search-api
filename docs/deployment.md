@@ -99,6 +99,12 @@ PY
    New uploads send up to 12,000 characters of body text to Groq by default.
    Leave the key unset for extractive summaries. Keep `SEARCH_API_LOCAL_QWEN` unset
    on Vercel. Release seeding uses extraction and preserves existing summaries.
+   Generate a separate high-entropy `CRON_SECRET` as a sensitive Production
+   variable before deploying. Vercel [Cron](https://vercel.com/docs/cron-jobs/manage-cron-jobs)
+   sends it as a bearer token to `/internal/imports` daily at the scheduled UTC hour.
+   This performs cleanup and resumes one abandoned job. A reviewer key cannot invoke it.
+   The playground sends 4 MiB parts to stay under the
+   [function payload limit](https://vercel.com/docs/functions/limitations).
    The abuse limits below have safe defaults in code, so they need no variable unless
    the owner wants other values. Each is a positive integer.
 
