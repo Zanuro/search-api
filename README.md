@@ -3,7 +3,7 @@
 Find clients by name, email or description, and find documents by what they prove.
 For example, `address proof` finds a utility bill even when those words never appear together.
 
-[Run locally](#quick-start) · [Upload a file](#upload-a-file) · [Watch the demos](#demos) · [Try the hosted API](#reviewer-access) · [See JSON examples](#examples) · [Architecture diagrams](docs/architecture.md#upload-and-search-diagrams) · [Run tests](#run-tests) · [Explore the code](#project-guide)
+[Run locally](#quick-start) · [Try sample PDFs](#try-sample-pdfs) · [Upload a file](#upload-a-file) · [Watch the demos](#demos) · [Try the hosted API](#reviewer-access) · [See JSON examples](#examples) · [Architecture diagrams](docs/architecture.md#upload-and-search-diagrams) · [Run tests](#run-tests) · [Explore the code](#project-guide)
 
 ## Quick start
 
@@ -47,6 +47,25 @@ For future restarts, set `SEARCH_API_LOCAL_QWEN=true` in your local `.env`.
 Upload a **new** document and check for `"summary_source": "llm"`. Reseeding keeps
 existing summaries. See [setup, fallback and troubleshooting](docs/development.md#local-qwen-summaries).
 
+## Try sample PDFs
+
+Open **Sample generator → PDF samples** [locally](http://localhost:8000/#pdf-samples)
+or [on Vercel](https://nevis-search-api.vercel.app/#pdf-samples). Click a title to
+preview a fictional file or the arrow to download it. Both work without a key.
+
+**Create PDF sample** saves Nora Reed with a unique email and uploads all three
+files. On Vercel, use the reviewer key. This uses four writes and sends extracted
+text to Groq when hosted generation is enabled. Try the suggested searches.
+
+| File | Search for | What to check |
+|---|---|---|
+| [Bank statement](src/search_api/web/assets/samples/bank-statement.pdf) | `CEDAR2841` | The salary credit matches the payslip. |
+| [Payslip](src/search_api/web/assets/samples/payslip.pdf) | `LARK6732` | Net pay is USD 4,200. |
+| [Electricity bills](docs/samples/harbour-statements.pdf) | `HARBOUR2021` | Background indexing finds the last of 21 pages. |
+
+Open **View client**, verify your sample email and delete that client to clean up.
+The public PDFs are fixed demo assets. Uploaded originals are discarded after parsing.
+
 ## Upload a file
 
 [Watch the 26-second PDF upload](docs/demos/file-upload.mp4) or follow these steps.
@@ -69,8 +88,9 @@ See [limits and curl examples](docs/api.md#file-imports) and
 ## Demos
 
 **Start with [Create and find a document](docs/demos/local-start.mp4)** for the local workflow.
-All nine captioned MP4s show Playwright driving Chromium against a real local API and
-PostgreSQL. The recordings use disposable data. No hosted credentials are needed to watch.
+All ten captioned MP4s show Playwright driving Chromium against a real local API and
+PostgreSQL. The PDF generator clip shows the updated design. Earlier clips use the previous colors.
+The recordings use disposable data. No hosted credentials are needed to watch.
 
 After cloning, open [docs/demos/index.html](docs/demos/index.html) in a browser to play
 the whole collection offline. On GitHub, use the individual links below and choose
@@ -79,6 +99,7 @@ the whole collection offline. On GitHub, use the individual links below and choo
 | Watch | Time | What to check |
 |---|---:|---|
 | [Local happy path](docs/demos/local-start.mp4) | 29s | Create Mina Holt, add a bill, find it by purpose and remove the sample. |
+| [Generate a PDF sample](docs/demos/pdf-samples.mp4) | 20s | Download a payslip, import three files and check the last bill. |
 | [Upload a 21-page PDF](docs/demos/file-upload.mp4) | 26s | Drop a statement into the form, watch indexing, find the page 21 reference and clean up. |
 | [Assignment examples](docs/demos/search.mp4) | 18s | Find John by email domain, inspect the bill’s JSON and see the evidence for `address proof`. |
 | [Exact names and years](docs/demos/precise-search.mp4) | 19s | Search for `Doe`, then `John Doe`. Check María’s missing 2024 filing and open the 2023 return. |

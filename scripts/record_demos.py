@@ -21,11 +21,11 @@ OVERLAY = """
   const action = document.createElement('span');
   const cursor = document.createElement('div');
   Object.assign(bar.style, {position:'fixed',bottom:'0',left:'0',right:'0',height:'76px',
-    background:'#142343',color:'#f9fbff',display:'flex',alignItems:'center',gap:'22px',
+    background:'#141413',color:'#f7f6f0',display:'flex',alignItems:'center',gap:'22px',
     font:'500 20px -apple-system, sans-serif',padding:'0 52px',zIndex:'9999',pointerEvents:'none'});
-  Object.assign(label.style,{font:'bold 16px monospace', color:'#b6c6ff',letterSpacing:'1px'});
+  Object.assign(label.style,{font:'bold 16px monospace', color:'#e0e5c4',letterSpacing:'1px'});
   Object.assign(cursor.style,{position:'fixed',left:'-40px',width:'26px',height:'26px',
-    border:'2px solid #4054e9',background:'#677aff44',borderRadius:'50%',
+    border:'2px solid #346c83',background:'#5394ad44',borderRadius:'50%',
     transform:'translate(-50%, -50%)',pointerEvents:'none',zIndex:'10000'});
   bar.append(label,action);
   const position = () =>
@@ -312,6 +312,50 @@ def local_start(page: Page) -> None:
     note(page, "204 · DELETED", "A fresh search confirms the client is gone.", 1900)
 
 
+def pdf_samples(page: Page) -> None:
+    note(
+        page,
+        "SAMPLE GENERATOR",
+        "Choose PDF samples to try three fictional financial records.",
+        2000,
+    )
+    click(page.get_by_role("button", name="PDF samples", exact=True))
+    expect(page.locator(".identity")).to_contain_text("Nora Reed")
+    note(page, "DOWNLOAD", "Open a title to preview it, or use the arrow to download a copy.", 2000)
+    with page.expect_download() as downloaded:
+        click(page.get_by_role("link", name="Download Payslip"))
+    assert downloaded.value.suggested_filename == "payslip.pdf"
+    note(page, "CREATE SAMPLE", "Save Nora Reed and upload all three PDFs in one click.", 1600)
+    click(page.get_by_role("button", name="Create PDF sample"))
+    expect(page.locator(".import-status")).to_contain_text("Electricity bills", timeout=20000)
+    note(
+        page,
+        "INDEXING",
+        "Two files are ready. The 21-page statement continues in the background.",
+        1700,
+    )
+    expect(page.locator(".content")).to_contain_text("HARBOUR2021", timeout=40000)
+    note(page, "READY", "The statement opens automatically. Try its final reference.", 1800)
+    click(page.locator("#results .row").filter(has_text="HARBOUR2021"))
+    hit = page.locator("#results article").first
+    expect(hit).to_contain_text("Nora Reed")
+    click(hit.locator("summary"))
+    expect(hit.locator("mark").first).to_have_text("HARBOUR2021")
+    note(page, "SEARCH", "The highlighted reference comes from the last bill.", 2400)
+    click(page.get_by_text("View client", exact=True))
+    expect(page.locator("#detail .row")).to_have_count(3)
+    note(
+        page,
+        "CLIENT RECORD",
+        "All three files are searchable. Remove the sample when finished.",
+        2100,
+    )
+    click(page.locator("#detail .remove"))
+    click(page.locator("#save"))
+    expect(page.locator("#notice")).to_contain_text("Deleted")
+    note(page, "CLEANUP", "The client and all three records have been deleted.", 1600)
+
+
 def file_upload(page: Page) -> None:
     note(page, "PDF IMPORT", "Create a fictional client for the 21-page sample statement.", 1800)
     click(page.locator("#new"))
@@ -438,6 +482,7 @@ def swagger(page: Page) -> None:
 LOCAL_SCENES = {
     "local-start": local_start,
     "file-upload": file_upload,
+    "pdf-samples": pdf_samples,
     "precise-search": precise_search,
     "swagger": swagger,
 }
@@ -492,7 +537,13 @@ def record(browser: Browser, name: str, journey: Callable[[Page], None], folder:
             ]
             assert len(uploads) == (3 if name == "sample-data" else 1)
             assert ("DELETE", uploads[0].removesuffix("/documents"), 204) in responses
-        if name == "file-upload":
+        if name == "pdf-samples":
+            assert [s for m, p, s in responses if m == "POST" and p.endswith("/upload")] == [
+                201,
+                201,
+                202,
+            ]
+        if name in {"file-upload", "pdf-samples"}:
             assert any(m == "GET" and p.endswith("/status") and s == 200 for m, p, s in responses)
             assert any(
                 m == "DELETE" and p.startswith("/clients/") and s == 204 for m, p, s in responses

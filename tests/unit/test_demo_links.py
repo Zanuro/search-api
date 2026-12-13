@@ -9,6 +9,8 @@ def test_readme_links_each_recorded_journey():
     clips = set(Path("docs/demos").glob("*.mp4"))
     required = {
         "local-start",
+        "file-upload",
+        "pdf-samples",
         "precise-search",
         "swagger",
         "advisor-review",

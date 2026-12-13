@@ -259,3 +259,16 @@ function plain(name) {
   return name.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "")
     .replace(/ø/g, "o").replace(/ı/g, "i").replace(/[^a-z0-9]/g, "");
 }
+
+// The PDFs share one fictional owner. Each creation gets its own client email for cleanup.
+export function pdfSample(tag) {
+  return {
+    client: {first_name: "Nora", last_name: "Reed", email: "nora.reed." + tag + "@larkstudio.example.com",
+      description: "Product designer at Lark Studio."},
+    documents: [
+      {file: "bank-statement.pdf", title: "Bank statement", pages: 1, reference: "CEDAR2841"},
+      {file: "payslip.pdf", title: "Payslip", pages: 1, reference: "LARK6732"},
+      {file: "harbour-statements.pdf", title: "Electricity bills", pages: 21, reference: "HARBOUR2021"},
+    ],
+  };
+}

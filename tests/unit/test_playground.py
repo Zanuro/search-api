@@ -1,5 +1,7 @@
 """The public page contains no data or credentials and uses same-origin assets."""
 
+from pathlib import Path
+
 import httpx
 import pytest
 from pydantic import SecretStr
@@ -36,7 +38,14 @@ async def test_playground_public_but_never_embeds_a_key(protected):
 async def test_playground_matches_the_api_name(api):
     response = await api.get("/")
     assert "<title>Nevis Search API" in response.text
-    assert "</svg>Nevis</strong>" in response.text
+    assert 'src="/playground/nevis.svg" alt="Nevis"' in response.text
+    assert "Assignment demo" in response.text
+    for route in ["/", "/docs"]:
+        assert 'rel="icon" href="/playground/favicon.svg"' in (await api.get(route)).text
+    for asset in ["nevis.svg", "favicon.svg"]:
+        svg = await api.get("/playground/" + asset)
+        assert svg.headers["content-type"] == "image/svg+xml"
+        assert "<path" in svg.text and "<script" not in svg.text
 
 
 async def test_sample_generator_is_a_module_served_with_the_page(api):
@@ -90,3 +99,29 @@ async def test_upload_surfaces_warn_about_optional_hosted_processing():
         route = (await api.get("/openapi.json")).json()["paths"]["/clients/{client_id}/documents"]
         assert "Groq" in script.text
         assert "Groq" in route["post"]["description"]
+
+
+@pytest.mark.parametrize(
+    ("name", "reference", "status"),
+    [
+        ("bank-statement.pdf", "CEDAR2841", 201),
+        ("payslip.pdf", "LARK6732", 201),
+        ("harbour-statements.pdf", "HARBOUR2021", 202),
+    ],
+)
+async def test_public_demo_pdfs_are_readable_by_the_real_importer(api, name, reference, status):
+    public = await api.get("/playground/samples/" + name)
+    assert public.status_code == 200
+    assert public.headers["content-type"] == "application/pdf"
+    if name == "harbour-statements.pdf":
+        assert public.content == (Path("docs/samples") / name).read_bytes()
+    owner = await api.post(
+        "/clients", json={"first_name": "Nora", "last_name": "Reed", "email": "nr@example.org"}
+    )
+    path = f"/clients/{owner.json()['id']}/documents/upload"
+    response = await api.post(path, files={"file": (name, public.content, "application/pdf")})
+    assert response.status_code == status
+    doc = await api.get("/documents/" + response.json()["id"])
+    body = doc.json()["content"]
+    assert "Nora Reed" in body and "FICTIONAL SAMPLE" in body
+    assert reference in body
