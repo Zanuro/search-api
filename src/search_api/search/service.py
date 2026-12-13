@@ -18,7 +18,7 @@ from search_api.domain.search import (
 from search_api.embeddings import Embedder
 from search_api.search.candidates import ClientCandidateRepository, DocumentCandidateRepository
 from search_api.search.concept_map import expand
-from search_api.search.normalizer import is_searchable
+from search_api.search.normalizer import explicit_years, is_searchable
 from search_api.search.ranker import merge, rank_clients, rank_documents
 
 # Keep fusion ranks independent of the requested page size.
@@ -170,4 +170,6 @@ class SearchService:
             cause = type(exc.__cause__).__name__ if exc.__cause__ else "invalid output"
             logger.warning("search degraded to keywords: embeddings unavailable: %s", cause)
             return None
-        return await self._documents.nearest(vector, CANDIDATE_POOL, owners=owners)
+        return await self._documents.nearest(
+            vector, CANDIDATE_POOL, owners=owners, years=explicit_years(query)
+        )

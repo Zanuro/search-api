@@ -1,5 +1,6 @@
 """Query normalisation (pure): what the advisor typed → the text search matches on."""
 
+import re
 import unicodedata
 
 QUERY_MAX_CHARS = 200
@@ -25,3 +26,8 @@ def fold(text: str) -> str:
     """Lower case without accents: `María` → `maria` (Python's stand-in for `search_fold`)."""
     decomposed = unicodedata.normalize("NFKD", text.lower())
     return "".join(char for char in decomposed if not unicodedata.combining(char))
+
+
+def explicit_years(text: str) -> tuple[str, ...]:
+    """Distinct calendar years written as standalone tokens, in query order."""
+    return tuple(dict.fromkeys(re.findall(r"\b(?:19|20)[0-9]{2}\b", text)))

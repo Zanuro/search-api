@@ -85,6 +85,26 @@ class DocumentCandidateRepositoryContract:
         assert second.rank == pytest.approx(0.8)
         assert await candidates.nearest(query, limit=1) == [first]
 
+    async def test_years_apply_before_the_semantic_limit(self, candidates, documents, owner):
+        query = [1.0] + [0.0] * 383
+        wrong = make_document(owner, title="Budget 2022", content="Ref 120231.", tags=["2023"])
+        right = make_document(owner, title="Budget 2022", content="Details " * 70 + "until 2023.")
+        await documents.add(wrong, [("closer", query)])
+        await documents.add(right, [("second", [0.8, 0.6] + [0.0] * 382)])
+
+        for scope in (None, [owner]):
+            hits = await candidates.nearest(query, 1, years=("2022", "2023"), owners=scope)
+            assert [hit.document.id for hit in hits] == [right.id]
+        assert not await candidates.nearest(query, 1, years=("2023",), owners=[])
+
+    async def test_generated_year_tag_cannot_override_a_different_filing_year(
+        self, candidates, documents, owner
+    ):
+        filing = make_document(owner, title="Tax return 2021", content="Filed.", tags=["2024"])
+        await documents.add(filing)
+        assert not await candidates.find("2024", limit=1)
+        assert [c.document.id for c in await candidates.find("2021", limit=1)] == [filing.id]
+
     async def test_pool_is_capped_at_the_limit_keeping_the_best(self, candidates, documents, owner):
         title = make_document(owner, title="Angel investment cap table", content="Seed round.")
         body = make_document(

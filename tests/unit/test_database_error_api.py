@@ -37,7 +37,7 @@ class BrokenDocumentRepository:
 
 
 class BrokenDocumentCandidates:
-    async def nearest(self, vector, limit, *, owners=None) -> list[DocumentCandidate]:
+    async def nearest(self, vector, limit, *, owners=None, years=()) -> list[DocumentCandidate]:
         raise psycopg.errors.UndefinedColumn(SQL_ERROR)
 
     async def find(

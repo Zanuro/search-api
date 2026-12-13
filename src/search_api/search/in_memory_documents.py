@@ -22,7 +22,7 @@ from search_api.domain.search import (
 )
 from search_api.embeddings import Vector
 from search_api.search.candidates import EXPANSION_WEIGHT, semantic_candidate
-from search_api.search.normalizer import fold
+from search_api.search.normalizer import explicit_years, fold
 
 
 class InMemoryDocumentCandidates:
@@ -44,7 +44,12 @@ class InMemoryDocumentCandidates:
         ]
 
     async def nearest(
-        self, vector: Vector, limit: int, *, owners: list[UUID] | None = None
+        self,
+        vector: Vector,
+        limit: int,
+        *,
+        owners: list[UUID] | None = None,
+        years: tuple[str, ...] = (),
     ) -> list[DocumentCandidate]:
         # Both inputs are unit vectors, so their dot product is cosine similarity.
         matches = [
@@ -55,6 +60,7 @@ class InMemoryDocumentCandidates:
             )
             for doc in self._documents.list_all()
             if owners is None or doc.client_id in owners
+            if _has_years(doc, years)
             for text, row in self._documents.chunks(doc.id)
         ]
         matches.sort(key=_rank_key, reverse=True)
@@ -73,15 +79,21 @@ class InMemoryDocumentCandidates:
     ) -> list[DocumentCandidate]:
         found = self._scripted.get(query)
         if found is None:
+            years = explicit_years(query)
             docs = self._documents.list_all()
             found = [
                 c
                 for doc in docs
+                if _has_years(doc, years)
                 if (c := _substring(doc, query, expansions, self._documents.owner_name(doc.id)))
             ]
         if owners is not None:
             found = [c for c in found if c.document.client_id in owners]
         return sorted(found, key=_rank_key, reverse=True)[:limit]
+
+
+def _has_years(document: Document, years: tuple[str, ...]) -> bool:
+    return not years or set(years).issubset(explicit_years(document.title + " " + document.content))
 
 
 def _rank_key(candidate: DocumentCandidate) -> tuple[float, datetime, UUID]:
