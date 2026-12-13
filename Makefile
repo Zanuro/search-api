@@ -112,6 +112,7 @@ deploy: ## Release a clean HEAD to Vercel, migrate and seed Neon, run live tests
 
 record-demos: ## Record verified MP4 walkthroughs with Playwright and FFmpeg on the isolated stack
 	command -v ffmpeg >/dev/null
+	bash scripts/demo-local.sh record-local
 	bash scripts/demo-local.sh record
 
 test-playground: ## Run Chromium against a fresh disposable stack

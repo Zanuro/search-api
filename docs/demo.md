@@ -1,15 +1,29 @@
 # Assignment demo paths
 
-[Watch the five Playwright recordings](../README.md#demos) or follow the steps below.
+[Run locally](../README.md#quick-start) · [Watch the eight videos](../README.md#demos) · [API reference](api.md) · [Troubleshooting](development.md#local-troubleshooting)
+
+## Replay the local paths
+
+Run `make seed`, then open the [local playground](http://localhost:8000/).
+Use fictional data and skip the sign-in step on the default local setup.
+
+| Clip | Steps and expected result |
+|---|---|
+| [Create and find a document](demos/local-start.mp4) | Choose **New client** and save Mina Holt with `mina.holt@example.org`. Add **March account notice** with the text `Utility bill for 12 Cedar Way. Balance due EUR 48 on 6 April 2026.` Select **Documents** and search `Mina Holt address proof`. Expand **Why this matched**. The body supplies the evidence. Use **View client** to remove your temporary client, then search her email under **Clients**. |
+| [Exact names and years](demos/precise-search.mp4) | Select **Clients** and try `Doe`, then `John Doe`. Expect two clients, then one. Switch to **Documents**. Try `Maria Garcia 2024 tax filing` and change 2024 to 2023. Only the second search returns a filing. |
+| [Swagger retry](demos/swagger.mp4) | Open [Swagger](http://localhost:8000/docs) → **GET /search** → **Try it out**. Keep `NevisWealth` and set `cursor` to `old-page`. **Execute** returns 422 with a field error. Clear the cursor and retry to get John Doe and a 200 response. |
+
+Use the [offline playlist](demos/index.html) from a local checkout. The other five clips
+use a temporary key to demonstrate the protected workspace, including 401 recovery.
 
 ## Reproduce the videos
 
 Run `make record-demos` from the repository root with Docker Compose supporting
 `!override`, Make, uv and FFmpeg with libx264. The command installs Chromium,
-seeds a disposable local database and records the real UI and API using a
-temporary key. The recording script adds a pointer and captions. It checks the
-results before replacing the five MP4 files in [demos/](demos/). The temporary
-database is removed on exit. Generated names and IDs vary between runs.
+then records the three keyless paths and five protected paths on separate disposable
+stacks. The [Playwright script](../scripts/record_demos.py) adds a pointer and captions.
+It checks the UI and HTTP responses before replacing each group of MP4 files in
+[demos/](demos/). Both stacks are removed on exit. Generated names and IDs vary.
 
 ## Try the playground
 
@@ -134,13 +148,13 @@ problem. Only the local stack exercises outages and oversized bodies.
 
 ## 4. Create and page locally
 
-For manual testing start a local stack with `make up && make seed`. Open
+For manual testing start a local stack with `make seed`. Open
 [local Swagger](http://127.0.0.1:8000/docs). The automated local command uses a
 fresh database each time. Manual examples leave records in your local database.
 
 1. POST `{"first_name":"Ash","last_name":"Demo","email":"ash@example.org"}`
    to `/clients`. Expect 201 and a Location header. GET that path. An omitted
-   description currently returns null. A non-HTTP(S) social link fails validation.
+   description returns `""`. Social links accept nonblank strings, including handles.
 2. POST `{"title":"Orchid receipt","content":"Orchid paid EUR 89 on 4 May 2027."}`
    under the new client. Expect 201. Follow Location and search `Orchid`.
    Confirm the same document ID and summary. A case-only duplicate email returns 409.
@@ -153,7 +167,7 @@ fresh database each time. Manual examples leave records in your local database.
    stack, check for 503 on health and search, restart it and verify both return
    200. Keep recovery drills away from the hosted workspace.
 
-## 5. Clean up the local records on API 0.3
+## 5. Clean up the local records
 
 In local Swagger, copy the ID from the Orchid receipt you just created.
 Use **DELETE /documents/{document_id}** and expect 204. Reading it again

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nevis Search API · Walkthroughs</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; background: #f5f7fc; color: #152341; font: 16px/1.45 system-ui, sans-serif }
+    main { max-width: 1260px; margin: auto; padding: 28px 4vw }
+    header, section { display: flex; gap: 24px; justify-content: space-between; align-items: center }
+    header { flex-wrap: wrap; margin-bottom: 22px; gap: 8px }
+    h1 { font-size: clamp(20px, 3vw, 26px); letter-spacing: -.04em; margin: 0 }
+    h1 span { color: #344bdf }
+    small, p { color: #51617d; font-size: 14px }
+    section { align-items: flex-start }
+    article { flex: 1; min-width: 0; container-type: inline-size }
+    /* Leave room for native playback controls below the captions in the 4:3 video. */
+    video { display: block; width: 100%; height: calc(75cqw + 72px); object-position: top;
+            background: #142343; border-radius: 12px;
+            box-shadow: 0 2px 10px #14234320 }
+    video:fullscreen { height: 100%; object-position: center }
+    code { white-space: nowrap }
+    nav { width: 315px; border: 1px solid #dfe4f1; background: white; border-radius: 12px; padding: 6px }
+    a { color: inherit; text-decoration: none; font-weight: 600; font-size: 15px; padding: 10px 12px;
+        border-radius: 8px; display: block }
+    a small { display: block; font-size: 13px; font-weight: 400 }
+    a:hover { background: #f4f6fb }
+    a[aria-current] { color: #243fcd; background: #e9edff }
+    a:focus-visible { outline: 2px solid #344bdf }
+    @media (max-width: 850px) {
+      section { display: block }
+      nav { width: 100% }
+      main { padding: 18px 4vw }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1><span>Nevis</span> Search API walkthroughs</h1>
+      <small>Recorded locally with Playwright · Captions included</small>
+    </header>
+    <section>
+      <article>
+        <video controls playsinline muted preload="auto" src="local-start.mp4" aria-label="Create and find a document"></video>
+        <p>Choose a clip or press play. To try it yourself, run <code>make seed</code> and open
+          <code>localhost:8000</code>. Only the protected demos show a sign-in step.</p>
+      </article>
+      <nav aria-label="Recordings">
+        <a href="local-start.mp4" aria-current="true">Create and find a document<small>Local API · Upload · Search · Delete</small></a>
+        <a href="search.mp4">Try the assignment examples<small>Email domain · Utility bill · JSON</small></a>
+        <a href="precise-search.mp4">Narrow a search<small>Shared names · Owner · Tax year</small></a>
+        <a href="advisor-review.mp4">Review the evidence<small>Source text · Keyword vs hybrid results</small></a>
+        <a href="edge-cases.mp4">Explore search edge cases<small>Typos · Description · Paging · No hits</small></a>
+        <a href="error-recovery.mp4">Recover from errors<small>401 · 422 · 409 · Correct and retry</small></a>
+        <a href="swagger.mp4">Fix a request in Swagger<small>Invalid cursor · First page · JSON</small></a>
+        <a href="sample-data.mp4">Generate a sample portfolio<small>Three documents · Search · Cleanup</small></a>
+      </nav>
+    </section>
+  </main>
+  <script>
+    const player = document.querySelector("video");
+    for (const clip of document.querySelectorAll("nav a")) {
+      clip.addEventListener("click", event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        document.querySelector("[aria-current]").removeAttribute("aria-current");
+        clip.setAttribute("aria-current", "true");
+        player.setAttribute("aria-label", clip.firstChild.textContent);
+        player.src = clip.href;
+        player.scrollIntoView({block: "nearest"});
+        player.play().catch(() => player.focus());
+      });
+    }
+  </script>
+</body>
+</html>

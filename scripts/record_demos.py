@@ -30,7 +30,8 @@ OVERLAY = """
   const position = () =>
     (document.querySelector('dialog[open]') || document.body).append(bar,cursor);
   position();
-  new MutationObserver(position).observe(document.querySelector('dialog'), {
+  const dialog = document.querySelector('dialog');
+  if (dialog) new MutationObserver(position).observe(dialog, {
     attributes:true,attributeFilter:['open']
   });
   document.addEventListener('pointermove', e => {
@@ -52,6 +53,12 @@ def note(page: Page, label: str, action: str, delay: int = 1300) -> None:
 
 def click(node: Locator) -> None:
     expect(node).to_be_visible()
+    # Keep controls above the caption strip, including in long Swagger forms.
+    node.evaluate("""node => {
+        const box = node.getBoundingClientRect();
+        if (box.bottom > innerHeight - 84 || box.top < 0)
+            node.scrollIntoView({block: 'center'});
+    }""")
     node.hover()
     node.page.wait_for_timeout(330)
     node.click()
@@ -129,12 +136,16 @@ def generate(page: Page) -> None:
     identity = page.locator(".identity small")
     first = identity.inner_text()
     click(page.get_by_role("button", name="Shuffle"))
-    while identity.inner_text().split("@")[1] in {"gmail.com", "outlook.com", "proton.me"}:
+    for _ in range(20):
+        if identity.inner_text().split("@")[1] not in {"gmail.com", "outlook.com", "proton.me"}:
+            break
         page.get_by_role("button", name="Shuffle").click()  # a company domain to search for
+    else:
+        raise AssertionError("Could not draw a sample with a company email")
     assert identity.inner_text() != first
     page.get_by_label("Documents", exact=True).select_option("3")
     expect(page.locator("#detail .fileline")).to_have_count(3)
-    note(page, "3 DOCUMENTS", "Choose one to five documents; the hint counts the writes.", 2000)
+    note(page, "3 DOCUMENTS", "Choose one to five documents. The hint counts the writes.", 2000)
     email = identity.inner_text()
     note(page, "POST /clients", "Save one client and three documents to the test database.", 1700)
     click(page.get_by_role("button", name="Create sample"))
@@ -205,7 +216,7 @@ def boundaries(page: Page) -> None:
     expect(page.locator("#results")).to_contain_text("maria.garcia@")
     click(page.locator("#results summary").first)
     expect(page.locator("#results .passage").first).to_contain_text("Owns a chain of bakeries")
-    note(page, "DESCRIPTION", "Bakery owner matches the description of María’s business.", 2300)
+    note(page, "DESCRIPTION", "Bakery owner matches the description of María's business.", 2300)
     page.locator("#type").select_option("")
     search(page, "income")
     next_page = page.get_by_text("Next", exact=True)
@@ -262,7 +273,114 @@ def recovery(page: Page) -> None:
     note(page, "CLEANUP", "The temporary client is removed too.", 1400)
 
 
-SCENES = {
+def local_start(page: Page) -> None:
+    expect(page.locator("#access")).to_be_hidden()
+    note(page, "LOCAL · MAKE SEED", "Open localhost:8000. The local API needs no key.", 2100)
+    click(page.locator("#new"))
+    note(page, "NEW CLIENT", "Only the name and email are required.")
+    enter(page, "First name", "Mina")
+    enter(page, "Last name", "Holt")
+    enter(page, "Email", "mina.holt@example.org")
+    click(page.locator("#save"))
+    expect(page.locator("#detail")).to_contain_text("No documents yet")
+    note(page, "201 · CLIENT", "Mina has an empty document list. Add her first record.", 2100)
+    click(page.get_by_text("Add document", exact=True))
+    enter(page, "Title", "March account notice")
+    enter(page, "Content", "Utility bill for 12 Cedar Way. Balance due EUR 48 on 6 April 2026.")
+    note(page, "DOCUMENT", "Only the body says “utility bill”. The title gives no clue.", 2200)
+    click(page.locator("#save"))
+    expect(page.locator("#detail .content")).to_contain_text("EUR 48")
+    note(page, "201 · INDEXED", "The saved document already has a summary.", 1800)
+    page.locator("#type").select_option("document")
+    search(page, "Mina Holt address proof")
+    hit = page.locator("#results article")
+    expect(hit).to_have_count(1)
+    expect(hit).to_contain_text("March account notice")
+    click(hit.locator("summary"))
+    expect(hit.locator(".basis")).to_contain_text("utility bill")
+    expect(hit.locator("mark").first).to_be_visible()
+    note(page, "200 · MATCH", "The owner and purpose lead back to Mina's bill.", 2700)
+    click(page.get_by_text("View client", exact=True))
+    click(page.locator("#detail .remove"))
+    note(page, "CLEANUP", "Remove this fictional client and her document together.", 1800)
+    click(page.locator("#save"))
+    expect(page.locator("#notice")).to_contain_text("Deleted")
+    page.locator("#type").select_option("client")
+    search(page, "mina.holt@example.org")
+    expect(page.locator("#results")).to_contain_text("No matches")
+    note(page, "204 · DELETED", "A fresh search confirms the client is gone.", 1900)
+
+
+def precise_search(page: Page) -> None:
+    note(page, "CLIENTS", "Two clients share a surname. Start with both.")
+    page.locator("#type").select_option("client")
+    search(page, "Doe")
+    rows = page.locator("#results .row")
+    expect(rows).to_have_count(2)
+    for name in ("John Doe", "Jane Doe"):
+        expect(page.locator("#results")).to_contain_text(name)
+    note(page, "SHARED SURNAME", "Doe finds Jane and John. Now enter the full name.", 2200)
+    search(page, "John Doe")
+    expect(rows).to_have_count(1)
+    expect(rows).to_contain_text("John Doe")
+    note(page, "EXACT NAME", "Only John remains. A shared surname alone is no longer enough.", 2300)
+    page.locator("#type").select_option("document")
+    note(page, "DOCUMENTS", "Look for María García's tax filing for a particular year.", 1800)
+    search(page, "Maria Garcia 2024 tax filing")
+    expect(page.locator("#results")).to_contain_text("No matches")
+    note(page, "200 · EMPTY", "No 2024 filing is on record. Try the previous year.", 2300)
+    search(page, "Maria Garcia 2023 tax filing")
+    expect(rows).to_have_count(1)
+    expect(rows).to_contain_text("María García")
+    click(rows.get_by_text("2023 tax return", exact=True))
+    expect(page.locator("#detail .content")).to_contain_text("tax return for 2023")
+    note(
+        page,
+        "CHECK THE SOURCE",
+        "The original confirms the tax year, even without accents in the query.",
+        2800,
+    )
+
+
+def swagger(page: Page) -> None:
+    note(page, "LOCAL · /docs", "Run a search directly in Swagger. No key is required.", 2100)
+    click(page.locator(".opblock-summary").filter(has_text="/search"))
+    click(page.get_by_role("button", name="Try it out"))
+    query = page.locator('tr[data-param-name="q"]')
+    query.evaluate("row => row.scrollIntoView({block:'center'})")
+    expect(query.locator("input")).to_have_value("NevisWealth")
+    note(page, "GET /search", "Use the email domain example. Only q is required.", 2200)
+    cursor = page.locator('tr[data-param-name="cursor"] input')
+    cursor.evaluate("input => input.scrollIntoView({block:'center'})")
+    cursor.press_sequentially("old-page", delay=100)
+    note(page, "INVALID CURSOR", "What happens if we supply a bad page token?", 1800)
+    execute = page.get_by_role("button", name="Execute", exact=True)
+    response = page.locator(".live-responses-table")
+    click(execute)
+    expect(response).to_contain_text("Invalid or stale cursor")
+    response.evaluate("table => table.scrollIntoView({block:'center'})")
+    note(
+        page,
+        "422 · INVALID REQUEST",
+        "The error names the field and explains how to recover.",
+        3000,
+    )
+    cursor.evaluate("input => input.scrollIntoView({block:'center'})")
+    cursor.fill("")
+    note(page, "RETRY", "Clear the cursor to start at the first page.", 1800)
+    click(execute)
+    expect(response).to_contain_text("john.doe@neviswealth.com")
+    response.evaluate("table => table.scrollIntoView({block:'center'})")
+    note(page, "200 · SUCCESS", "John Doe is first. The matched field is email.", 3000)
+
+
+LOCAL_SCENES = {
+    "local-start": local_start,
+    "precise-search": precise_search,
+    "swagger": swagger,
+}
+
+KEYED_SCENES = {
     "advisor-review": advisor_review,
     "search": find_evidence,
     "sample-data": generate,
@@ -282,23 +400,30 @@ def record(browser: Browser, name: str, journey: Callable[[Page], None], folder:
     )
     try:
         page.goto(
-            f"http://127.0.0.1:{int(os.environ['DEMO_LOCAL_PORT'])}/", wait_until="networkidle"
+            f"http://127.0.0.1:{int(os.environ['DEMO_LOCAL_PORT'])}/"
+            + ("docs" if name == "swagger" else ""),
+            wait_until="networkidle",
         )
-        expect(page.locator("#health")).to_have_text("API online")
+        if name != "swagger":
+            expect(page.locator("#health")).to_have_text("API online")
         page.evaluate(OVERLAY)
         journey(page)
         assert not errors and all(code < 500 for _, _, code in responses), errors
-        assert os.environ["DEMO_LOCAL_KEY"] not in page.content()
+        if key := os.environ["DEMO_LOCAL_KEY"]:
+            assert key not in page.content()
         assert ("GET", "/search", 200) in responses
-        if name in {"search", "advisor-review"}:
+        if name in {"precise-search", "swagger", "search", "advisor-review", "edge-cases"}:
             assert all(method == "GET" for method, _, _ in responses)
+        if name == "swagger":
+            assert [s for _, p, s in responses if p == "/search"] == [422, 200]
+        if name in {"search", "advisor-review"}:
             assert any(
                 m == "GET" and p.endswith("/documents") and s == 200 for m, p, s in responses
             )
             assert any(
                 m == "GET" and p.startswith("/documents/") and s == 200 for m, p, s in responses
             )
-        if name in {"sample-data", "error-recovery"}:
+        if name in {"sample-data", "error-recovery", "local-start"}:
             assert ("POST", "/clients", 201) in responses
             uploads = [
                 p for m, p, s in responses if m == "POST" and p.endswith("/documents") and s == 201
@@ -349,10 +474,11 @@ def record(browser: Browser, name: str, journey: Callable[[Page], None], folder:
 
 if __name__ == "__main__":
     OUTPUT.mkdir(exist_ok=True, parents=True)
+    scenes = KEYED_SCENES if os.environ["DEMO_LOCAL_KEY"] else LOCAL_SCENES
     with TemporaryDirectory(dir=OUTPUT) as temp, sync_playwright() as pw:
         browser = pw.chromium.launch()
-        for name, journey in SCENES.items():
+        for name, journey in scenes.items():
             record(browser, name, journey, Path(temp))
         browser.close()
-        for name in SCENES:
+        for name in scenes:
             (Path(temp) / f"{name}.mp4").replace(OUTPUT / f"{name}.mp4")
