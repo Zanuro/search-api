@@ -431,7 +431,7 @@ class UnavailableClientCandidates:
 
 
 class UnavailableDocumentCandidates:
-    async def nearest(self, vector, limit, *, owners=None):
+    async def nearest(self, vector, limit, *, owners=None, years=()):
         raise DatabaseUnavailable
 
     async def find(
@@ -505,6 +505,19 @@ async def test_similar_passages_cannot_drop_required_context_from_a_purpose(
     hits = (await api.get("/search", params={"q": "proof of income 2023"})).json()
 
     assert [hit["document"]["title"] for hit in hits] == ["Tax return 2023"]
+
+
+@pytest.mark.parametrize("embedder", [FakeEmbedder({"vesting 2024": 1, "2023 and 2024": 1})])
+async def test_year_narrows_similar_documents_even_without_a_known_purpose(api, embedder):
+    client = (await api.post("/clients", json=JOHN)).json()
+    for year in ["2023", "2024", "120240"]:
+        await add_document(
+            api, client, {"title": f"Grant {year}", "content": "Stock award details."}
+        )
+
+    result = await api.get("/search", params={"q": "vesting 2024"})
+    assert [hit["document"]["title"] for hit in result.json()] == ["Grant 2024"]
+    assert (await api.get("/search", params={"q": "2023 and 2024"})).json() == []
 
 
 class OutageEmbedder(FakeEmbedder):
@@ -599,7 +612,7 @@ class FailingNearest:
     def __init__(self, error: Exception) -> None:
         self.error = error
 
-    async def nearest(self, vector, limit, *, owners=None):
+    async def nearest(self, vector, limit, *, owners=None, years=()):
         raise self.error
 
     async def find(

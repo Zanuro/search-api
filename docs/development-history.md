@@ -2,6 +2,18 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-065
+
+**2026-12-13 · Match explicit years and document purposes.** Search requires every
+requested year in the title or body before ranking documents. Extended the evidence
+map for residence, pay, tax, identity, inheritance and share disposal. On a
+[fresh portfolio](evals/065-results.md), 20/24 cases passed, up from 9/24.
+The original 95 regressions passed. The previous independent set improved to 36/38.
+
+Checkpoint — 900 unit tests locally and in Docker, 181 database tests, two real-model
+integrations, 43 disposable HTTP checks, desktop and mobile Playwright and all 1,600
+scale probes passed. Two optional Groq tests skipped without a key.
+
 ## TASK-064
 
 **2026-12-13 · Benchmark larger portfolios and verify the assignment.** The [assignment review](requirements-review.md) found all required deliverables. The [scale benchmark](evals/064-scale.md) exposed an isolated grant letter missing from approximate search. A bounded exact retry recovered the grant without changing the five ranking reports. Editing the README no longer invalidates the Docker model layer.

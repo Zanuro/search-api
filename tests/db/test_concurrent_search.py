@@ -48,7 +48,12 @@ class LostWhileClientsWait:
         raise DatabaseUnavailable
 
     async def nearest(
-        self, vector: Vector, limit: int, *, owners: list[UUID] | None = None
+        self,
+        vector: Vector,
+        limit: int,
+        *,
+        owners: list[UUID] | None = None,
+        years: tuple[str, ...] = (),
     ) -> list[DocumentCandidate]:
         return []
 

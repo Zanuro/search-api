@@ -30,6 +30,7 @@ from search_api.search.candidates import (
     HIGHLIGHT_SEPARATOR,
     semantic_candidate,
 )
+from search_api.search.normalizer import explicit_years
 from search_api.search.ranker import SEMANTIC_FLOOR
 
 # ts_headline options: a constant of this module, never built from input.
@@ -37,6 +38,15 @@ HEADLINE_OPTIONS = (
     f"StartSel=<mark>, StopSel=</mark>, MaxWords={HIGHLIGHT_MAX_WORDS}, MinWords=15, "
     f'MaxFragments={HIGHLIGHT_MAX_FRAGMENTS}, FragmentDelimiter=" … "'
 )
+
+# Full-text weights A and C are the original title and content. A generated tag
+# alone cannot supply a missing year. Keep the unfiltered vector for the GIN lookup.
+_YEAR_FILTER = """
+    AND (%(years)s::text = '' OR (
+        d.search_tsv @@ plainto_tsquery('public.search_english', %(years)s)
+        AND ts_filter(d.search_tsv, '{a,c}') @@ plainto_tsquery('public.search_english', %(years)s)
+    ))
+"""
 
 # `ranked` keeps the pool: documents matching the whole query or any expansion (GIN index on
 # search_tsv for each), ranked by ts_rank of the query plus EXPANSION_WEIGHT times the sum of the
@@ -46,7 +56,8 @@ HEADLINE_OPTIONS = (
 # expansion matched when the document holds its phrase and its context; a field matched when it
 # holds a query term or a matched expansion's phrase. The snippet is cut from the title and
 # content, plus the tags when they matched (HIGHLIGHT_SEPARATOR between fields).
-_SELECT_CANDIDATES = """
+_SELECT_CANDIDATES = (
+    """
 WITH query AS (
     SELECT plainto_tsquery('public.search_english', %(query)s) AS whole,
            ARRAY(SELECT plainto_tsquery('public.search_english', term)
@@ -73,6 +84,9 @@ WITH query AS (
     FROM documents AS d, query, expanded
     WHERE (%(owners)s::uuid[] IS NULL OR d.client_id = ANY(%(owners)s::uuid[]))
       AND (d.search_tsv @@ query.whole OR d.search_tsv @@ expanded.evidence)
+"""
+    + _YEAR_FILTER
+    + """
     ORDER BY rank DESC, d.created_at DESC, d.id DESC
     LIMIT %(limit)s
 ), hits AS (
@@ -110,6 +124,7 @@ SELECT owner.first_name || ' ' || owner.last_name AS owner_name,
 FROM fields JOIN clients owner ON owner.id = fields.client_id, query, expanded
 ORDER BY fields.rank DESC, fields.created_at DESC, fields.id DESC
 """
+)
 
 
 # ORDER BY the bare cosine distance operator before deduplication so HNSW can serve it.
@@ -154,16 +169,20 @@ WITH nearest AS (
     + _BEST
 )
 
-# Materialize the filtered inventory before measuring distances so a global ANN scan
-# cannot exhaust its candidates before reaching even one document of the owner.
+# Compute exact distances within the owner/year filter before taking the limit.
+# As in the retry, + 0 prevents the global HNSW scan from losing scoped matches.
+# A top-N sort avoids materializing every matching embedding for a common year.
 _SCOPED_NEAREST = (
     """
-WITH inventory AS MATERIALIZED (
-    SELECT document_id, ordinal, text, embedding FROM document_chunks
-    JOIN documents d ON d.id = document_id WHERE d.client_id = ANY(%(owners)s::uuid[])
-), nearest AS (
-    SELECT document_id, ordinal, text, embedding <=> %(vector)s::vector AS distance
-    FROM inventory ORDER BY distance, document_id, ordinal LIMIT %(limit)s
+WITH nearest AS (
+    SELECT document_id, ordinal, text, (embedding <=> %(vector)s::vector) + 0 AS distance
+    FROM document_chunks
+    JOIN documents d ON d.id = document_id
+    WHERE (%(owners)s::uuid[] IS NULL OR d.client_id = ANY(%(owners)s::uuid[]))
+"""
+    + _YEAR_FILTER
+    + """
+    ORDER BY distance, document_id, ordinal LIMIT %(limit)s
 """
     + _BEST
 )
@@ -174,10 +193,16 @@ class PostgresDocumentCandidates:
         self._pool = pool
 
     async def nearest(
-        self, vector: Vector, limit: int, *, owners: list[UUID] | None = None
+        self,
+        vector: Vector,
+        limit: int,
+        *,
+        owners: list[UUID] | None = None,
+        years: tuple[str, ...] = (),
     ) -> list[DocumentCandidate]:
         params = {
             "owners": owners,
+            "years": " ".join(years),
             "vector": str(vector),
             "preview": CONTENT_PREVIEW_CHARS,
             "limit": limit,
@@ -187,10 +212,11 @@ class PostgresDocumentCandidates:
             await cursor.execute(
                 "SELECT set_config('hnsw.ef_search', %s, true)", (str(min(1000, max(40, limit))),)
             )
+            scoped = owners is not None or bool(years)
             rows = await (
-                await cursor.execute(_NEAREST if owners is None else _SCOPED_NEAREST, params)
+                await cursor.execute(_SCOPED_NEAREST if scoped else _NEAREST, params)
             ).fetchall()
-            if owners is None and (not rows or rows[0]["similarity"] < SEMANTIC_FLOOR):
+            if not scoped and (not rows or rows[0]["similarity"] < SEMANTIC_FLOOR):
                 await cursor.execute(_EXACT_RETRY, {**params, "cap": EXACT_RETRY_MAX_CHUNKS})
                 rows = await cursor.fetchall() or rows
         return [
@@ -211,6 +237,7 @@ class PostgresDocumentCandidates:
             return []
         params = {
             "owners": owners,
+            "years": " ".join(explicit_years(query)),
             "query": query,
             "terms": terms,
             "phrases": [expansion.phrase for expansion in expansions],

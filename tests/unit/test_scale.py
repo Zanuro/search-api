@@ -114,3 +114,10 @@ async def test_large_result_pages_must_reproduce_the_same_twenty_hits(fault):
         else:
             with pytest.raises(RuntimeError, match="pagination"):
                 await verify_pages(api)
+
+
+def test_benchmark_checks_year_specific_search_at_each_size():
+    from evals.scale import CASES, correct
+
+    assert "2023 tax filing" in CASES
+    assert not correct("2023 tax filing", [])

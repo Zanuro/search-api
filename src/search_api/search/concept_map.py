@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from search_api.domain.search import QueryExpansion
 from search_api.search.normalizer import fold
 
-CONCEPT_MAP_VERSION = "2026-12-12.3"
+CONCEPT_MAP_VERSION = "2026-12-13.1"
 
 
 @dataclass(frozen=True)
@@ -39,6 +39,12 @@ CONCEPTS: tuple[Concept, ...] = (
             "verification of address",
             "evidence of address",
             "address evidence",
+            "residential address proof",
+            "proof of residential address",
+            "proof of home address",
+            "proof of where i live",
+            "evidence of where i live",
+            "residency verification",
         ),
         evidence=(
             "utility bill",
@@ -50,8 +56,9 @@ CONCEPTS: tuple[Concept, ...] = (
             "bank statement",
             "mortgage statement",
             "tenancy agreement",
-            "lease agreement",
-            "rental agreement",
+            "residential lease",
+            "residential rental agreement",
+            "apartment lease",
         ),
     ),
     Concept(
@@ -66,6 +73,7 @@ CONCEPTS: tuple[Concept, ...] = (
             "proof of id",
             "id document",
             "photo id",
+            "photo identification",
             "id",
             "identification",
         ),
@@ -98,6 +106,37 @@ CONCEPTS: tuple[Concept, ...] = (
             "pension statement",
             "employment contract",
         ),
+    ),
+    Concept(
+        name="salary records",
+        triggers=(
+            "pay slip",
+            "pay slips",
+            "payslip",
+            "payslips",
+            "salary slip",
+            "salary slips",
+            "payroll slip",
+            "payroll slips",
+            "pay stub",
+            "pay stubs",
+            "paystub",
+            "paystubs",
+            "pay details",
+            "proof of salary",
+            "salary evidence",
+        ),
+        evidence=("payslip", "pay slip", "salary slip", "payroll slip", "pay stub", "paystub"),
+    ),
+    Concept(
+        name="tax filing",
+        triggers=("tax filing", "tax filings", "tax declaration", "tax declarations"),
+        evidence=("tax return", "tax declaration", "tax filing"),
+    ),
+    Concept(
+        name="inheritance records",
+        triggers=("inheritance", "inheritance papers", "probate papers", "probate documents"),
+        evidence=("grant of probate", "inheritance certificate", "certificate of inheritance"),
     ),
     Concept(
         name="source of wealth",
@@ -199,6 +238,11 @@ CONCEPTS: tuple[Concept, ...] = (
         name="politically exposed person",
         triggers=("pep", "pep check", "pep status"),
         evidence=("politically exposed", "kyc questionnaire"),
+    ),
+    Concept(
+        name="share disposals",
+        triggers=("selling shares", "selling stock", "share disposal", "sale of shares"),
+        evidence=("share sale", "stock sale", "sale of shares", "share disposal"),
     ),
     Concept(
         name="equity compensation",

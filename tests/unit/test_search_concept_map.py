@@ -219,3 +219,44 @@ def test_wealth_requires_evidence_beyond_a_mention_of_inheritance_tax():
     evidence = phrases("proof of wealth")
     assert "inheritance" not in evidence
     assert "inheritance certificate" in evidence
+
+
+@pytest.mark.parametrize("query", ["residential address proof", "evidence of where I live"])
+def test_home_evidence_includes_household_bills_without_generic_business_leases(query):
+    found = expand(query)
+    assert {"utility bill", "bank statement", "residential lease"} <= {e.phrase for e in found}
+    assert all(not e.context for e in found)
+    assert "lease agreement" not in phrases(query)
+    assert "lease agreement" in phrases("property records")
+
+
+@pytest.mark.parametrize("query", ["pay slip", "payroll slips", "pay details", "proof of salary"])
+def test_wage_queries_keep_period_and_do_not_expand_to_pension_or_tax_records(query):
+    found = expand(f"{query} for April 2025")
+    assert "payslip" in {e.phrase for e in found}
+    assert all(e.context == "April 2025" for e in found)
+    assert not {"pension statement", "tax return"} & {e.phrase for e in found}
+    assert not expand("payroll software")
+
+
+@pytest.mark.parametrize(
+    ("purpose", "evidence"),
+    [
+        ("tax filing", "tax return"),
+        ("tax filings", "tax return"),
+        ("photo identification", "driving licence"),
+        ("probate papers", "grant of probate"),
+        ("inheritance", "inheritance certificate"),
+    ],
+)
+def test_specific_purposes_do_not_require_their_own_words_in_the_source(purpose, evidence):
+    assert (evidence, "") in [(e.phrase, e.context) for e in expand(purpose)]
+    assert expand("inheritance tax") == []
+    assert expand("tax filing software")[0].context == "software"
+
+
+def test_stock_sale_phrases_keep_proceeds_as_required_evidence():
+    found = expand("proceeds from selling shares")
+    assert ("share sale", "proceeds from") in [(e.phrase, e.context) for e in found]
+    assert "restricted stock" not in phrases("selling shares")
+    assert not expand("selling a house")

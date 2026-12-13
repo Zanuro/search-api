@@ -121,11 +121,16 @@ class GatedDocuments(InMemoryDocumentCandidates):
         return await super().find(query, limit, expansions, owners=owners)
 
     async def nearest(
-        self, vector: Vector, limit: int, *, owners: list[UUID] | None = None
+        self,
+        vector: Vector,
+        limit: int,
+        *,
+        owners: list[UUID] | None = None,
+        years: tuple[str, ...] = (),
     ) -> list[DocumentCandidate]:
         # The semantic channel's database call, after the query was embedded.
         await self.gate.pass_through("semantic")
-        return await super().nearest(vector, limit, owners=owners)
+        return await super().nearest(vector, limit, owners=owners, years=years)
 
 
 @pytest.fixture

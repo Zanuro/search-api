@@ -24,6 +24,7 @@ from search_api.seed import DEFAULT_DATASET, load_dataset, seed
 CASES = (
     "NevisWealth",
     "address proof",
+    "2023 tax filing",
     "Maria Garcia proof of address",
     "employee shares vesting",
     "quantum chromodynamics",
@@ -46,6 +47,8 @@ def correct(query: str, hits: list[SearchHit]) -> bool:
             and all(d.owner_name == "María García" for d in docs)
             and {d.title for d in docs} == {"Bank statement June 2024", "Water and gas invoice"}
         )
+    if query == "2023 tax filing":
+        return len(docs) == 1 and docs[0].title == "2023 tax return"
     if query == "ledger":
         return len(docs) == 10 and all("Ledger" in d.title for d in docs)
     target = {

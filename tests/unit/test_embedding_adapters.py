@@ -86,7 +86,12 @@ class FixedDocuments:
         self.semantic, self.lexical = list(semantic), list(lexical)
 
     async def nearest(
-        self, vector: Vector, limit: int, *, owners: list[UUID] | None = None
+        self,
+        vector: Vector,
+        limit: int,
+        *,
+        owners: list[UUID] | None = None,
+        years: tuple[str, ...] = (),
     ) -> list[DocumentCandidate]:
         return self.semantic[:limit]
 

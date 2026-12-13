@@ -1732,3 +1732,24 @@ Accepted 2026-12-13 for TASK-063. Use a disjoint portfolio with explicit negativ
 ### D-095 Benchmark larger portfolios and verify the assignment
 
 Accepted 2026-12-13 for TASK-064. A broad ledger corpus hid the strongest match from the approximate index even with a wider search. Retry exact distances only when no unscoped semantic candidate reaches the existing 0.67 floor and at most 25,000 passages exist. The cap allows modest growth past the measured 20,018 passages while bounding work on a miss. This adds a round trip on empty semantic results. A larger inventory skips the scan completely. Revisit index build parameters and recall when typical inventories exceed this bound or when a weaker surviving match masks a stronger one. Use an isolated local database for load tests to keep shared demo data and quotas intact. See the [failure and replay](evals/064-scale.md).
+
+### D-096 Require year evidence before ranking documents
+
+Accepted 2026-12-13 for TASK-065. A similar filing from another year can look
+convincing. Use the existing PostgreSQL text index to narrow both document channels
+before the candidate limit. Require each standalone year from 1900 to 2099 in
+the title or content. Generated tags and creation dates cannot supply the year.
+Filtering the displayed preview would lose evidence late in a long document.
+Ranking the global nearest passages first could crowd out the requested year.
+
+Year and owner queries use exact distances within their scope. A very common year
+can still be expensive. A document mentioning two periods can match either, and
+an amount can look like a year. Revisit structured period fields if reviewers need
+a distinction between the reporting period, issue date and references to other years.
+
+Keep the existing concept map and embeddings. Extend narrow evidence groups
+instead of lowering the similarity threshold. Generic leases can describe commercial
+premises, so use residential lease phrases for address expansion and keep general
+leases for direct and property searches. The [evaluation](evals/065-results.md)
+records the remaining errors. Reconsider a separate search service when operational
+load or relevance requirements justify maintaining another index.

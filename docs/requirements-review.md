@@ -1,6 +1,13 @@
 # Assignment and hosting review
 
-## Final sweep · 13 December 2026
+## Search follow-up · TASK-065
+
+The [new evaluation](evals/065-results.md) checks year constraints and document purposes.
+The revised search passed 20/24 fresh cases and 36/38 on the earlier portfolio used for
+tuning. Some same-year documents and clients with a shared domain still appear as extra
+hits. The figures below describe the preceding review.
+
+## Assignment sweep · 13 December 2026
 
 **All required features and repository deliverables are present.** The main remaining
 risk is relevance on unfamiliar documents. A first result can be correct while the

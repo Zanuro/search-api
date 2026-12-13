@@ -429,3 +429,6 @@ TASK-063 — Check search against a fresh fictional portfolio
 
 TASK-064 — Benchmark larger portfolios and verify the assignment
 - The [assignment review](requirements-review.md) found all required deliverables. The [scale benchmark](evals/064-scale.md) exposed an isolated grant letter missing from approximate search. A bounded exact retry recovered the grant without changing the five ranking reports. Editing the README no longer invalidates the Docker model layer.
+
+TASK-065 — Match explicit years and document purposes
+- Improved fresh strict checks from 9/24 to 20/24. All 95 previous regressions and 1,600 scale probes passed.

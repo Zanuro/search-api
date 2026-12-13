@@ -43,9 +43,14 @@ class ClientCandidateRepository(Protocol):
 
 class DocumentCandidateRepository(Protocol):
     async def nearest(
-        self, vector: Vector, limit: int, *, owners: list[UUID] | None = None
+        self,
+        vector: Vector,
+        limit: int,
+        *,
+        owners: list[UUID] | None = None,
+        years: tuple[str, ...] = (),
     ) -> list[DocumentCandidate]:
-        """Top limit chunks by cosine similarity, keeping only the best per document."""
+        """Top chunks within the owners and all requested years, best per document."""
         ...
 
     async def find(
