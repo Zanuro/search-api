@@ -333,3 +333,15 @@ async def test_property_evidence_excludes_unrelated_sales(api):
     response = await api.get("/search", params={"q": "property documents", "type": "document"})
     titles = {h["document"]["title"] for h in response.json()}
     assert titles == {TITLE_BY_KEY["lo_lease"], TITLE_BY_KEY["sr_sale"]}
+
+
+@pytest.mark.parametrize("mode", ["hybrid", "keyword"])
+async def test_owner_tax_filing_by_year_does_not_substitute_the_nearest_year(api, mode):
+    params = {"q": "Maria Garcia 2023 tax filing", "type": "document", "mode": mode}
+    response = await api.get("/search", params=params)
+    assert response.status_code == 200
+    assert [h["document"]["title"] for h in response.json()] == ["2023 tax return"]
+
+    params["q"] = "Maria Garcia 2021 tax filing"
+    absent = await api.get("/search", params=params)
+    assert absent.status_code == 200 and absent.json() == []

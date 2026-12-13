@@ -90,10 +90,10 @@ PostgreSQL stores records, full-text indexes and vectors in one transaction. Hyb
 combines keywords, curated evidence phrases and similar passages. The [mode benchmark](docs/evals/061-modes.md)
 shows which queries embeddings recovered and where ranking slipped across 95 regression cases.
 
-On a [fresh fictional portfolio](docs/evals/063-independent.md), hybrid search ranked the right
-client first on all 12 lookups and retrieved 70% of the expected documents in the top five. Check the
-year and owner before relying on a match. See the [20,018-document benchmark](docs/evals/064-scale.md)
-for warm search latency and pagination checks.
+Try `Maria Garcia 2023 tax filing`. Document matches must contain the requested year.
+On a [fresh fictional portfolio](docs/evals/065-results.md), hybrid search passed 20 of
+24 strict checks. Review the owner and period on the original. The [scale benchmark](docs/evals/065-results.md#scale-check)
+covers warm searches and pagination across 20,018 documents.
 
 ## Project guide
 

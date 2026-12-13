@@ -6,12 +6,13 @@ in [SCOPE.md](../SCOPE.md#quality-targets).
 
 | Evaluation | Command | Current report | Result |
 |---|---|---|---|
-| Search at scale | `make benchmark` | [Timing, failures and reproduction](064-scale.md) | Up to 20,018 documents with one and eight concurrent requests |
-| Independent portfolio | `make eval EVAL_DATASET=evals/datasets/search_independent.json` | [Protocol and failures](063-independent.md) | 26/38 hybrid, 27/38 keyword. Hybrid document recall@5 0.70 |
+| Search at scale | `make benchmark` | [Timing and reproduction](065-results.md#scale-check) | Up to 20,018 documents with one and eight concurrent requests |
+| Fresh portfolio | `make eval EVAL_DATASET=evals/datasets/search_followup.json` | [Before, after and remaining misses](065-results.md) | 20/24, hybrid document recall@5 0.92 |
+| Previous independent portfolio | `make eval EVAL_DATASET=evals/datasets/search_independent.json` | [Replay](065-replay.md) | 36/38, hybrid document recall@5 1.00 |
 | Golden regression | `make eval` | [Golden](061-hybrid-golden.md) | 18/18, document recall@5 1.00 |
 | Previously held out | `make eval EVAL_DATASET=evals/datasets/search_heldout.json` | [Held-out](061-hybrid-heldout.md) | 17/17, document recall@5 1.00 |
 | Extended | `make eval EVAL_DATASET=evals/datasets/search_extended.json` | [Extended](061-hybrid-extended.md) | 40/40, document recall@5 0.97, client top-1 0.93 |
-| Strict top five | `make eval EVAL_DATASET=evals/datasets/search_relevance.json` | [Strict](061-hybrid-relevance.md) | 20/20, precision 1.00, required recall 1.00 |
+| Strict top five | `make eval EVAL_DATASET=evals/datasets/search_relevance.json` | [Strict](065-strict.md) | 20/20, precision 1.00, required recall 1.00 |
 | Embedding models (21 configurations; golden, held-out and multilingual sets) | `make eval-embeddings` | [embeddings](2026-12-12-embeddings.md) (TASK-049) | keep bge-small; int8 `multilingual-e5-small` if multilingual is required ([D-073](../decision-log.md#d-073-keep-baaibge-small-en-v15-with-a-multilingual-requirement-switch-to-int8-multilingual-e5-small)) |
 | Metric scorers on deliberately broken inputs | `make eval-scorers` | [scorers](2026-12-12-scorers.md) (TASK-026) | the fixed scorers catch all 8 planted faults (3/3 client, 5/5 amount) |
 | Offline summary facts | `make eval-scorers` | [Current extractor](058-summaries.md) | 6/6, zero diagnostic flags |
@@ -22,15 +23,15 @@ in [SCOPE.md](../SCOPE.md#quality-targets).
 TASK-061 reran the default hybrid path on all four sets. The returned results and ordering
 matched TASK-055. Metrics without eligible queries now show a dash. See the [checkpoint](061-modes.md).
 
-The four earlier query sets have informed fixes. The independent portfolio was frozen
-before retrieval. Use fresh labels for the next generalization test.
+The four earlier sets and the first independent portfolio informed fixes. TASK-065
+froze a second portfolio before implementation. See [the comparison](065-results.md).
 The strict set progressed from [10](052-relevance.md) to [13](053-relevance.md),
 [18](054-relevance.md) and [20](055-relevance.md) passing cases. Previous Opus
 grades apply to the earlier implementation. TASK-055 used deterministic scorers.
 
 The older reports below describe earlier versions. TASK-048 measured 15/17 on
 the held-out set. The [v0.4.0 reports](2026-12-12-search-v040-extended.md) predate
-the later ranking fixes. See the [current comparison](061-modes.md) for all 95 cases.
+the later ranking fixes. See the [TASK-061 comparison](061-modes.md) for all 95 cases.
 
 ## How the golden metrics evolved
 

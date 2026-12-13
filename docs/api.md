@@ -388,6 +388,14 @@ curl -G --data-urlencode "q=cap table" localhost:8000/search
 "Certificate of inheritance" (`document`, `0.4`, `content`); `&type=document` keeps only the
 certificate, `&limit=1` only the client.
 
+**Years in document searches.** Standalone years from 1900 through 2099 must all
+occur as indexed terms in the title or body of the same document. This also applies
+to semantic hits. A tag or upload date alone cannot supply a year. For example,
+`Maria Garcia 2023 tax filing` finds her 2023 return. A year is a text constraint.
+A comparison document mentioning two years can match either. Check which year the
+document covers before relying on it. Client search is unchanged. Set `type=document`
+to exclude a matching owner when no document exists for that year.
+
 **Documents by purpose** (concept map, D-035, D-072): a purpose phrase in `q` — `address proof`,
 `proof of residence`, `identity document`, `ID`, `proof of income`, `source of wealth`, `risk
 appetite`, `estate planning`, `lease`, `PEP`, `IPO`, … — also finds the documents that serve it (`utility bill`, `bank
@@ -395,7 +403,10 @@ statement`, `tenancy agreement`, `passport`, `payslip`, `tax return`, `certifica
 inheritance`, `trust deed`, …), at half the weight of the query's own words. The other words of
 `q` stay required (`proof of income 2023` → only the 2023 tax return), except words that only say
 "a document" (`docs`, `documents`, `copy`, `scan`, …: `ID docs` finds the passport and licence).
-Words that already name the evidence (`id card`, `lease agreement`) are not expanded. It works one way only:
+Payroll queries such as `pay slips` include common spellings such as `payslip`
+and `salary slip`. Home address phrases include residential leases. A generic lease
+alone no longer qualifies through that expansion. Direct lease searches still work.
+Words that already name the evidence (`id card`, `lease agreement`) stay precise. For example,
 `utility bill` finds utility bills, not every proof of address. `matched_terms` lists `q` when the
 document holds its words, then each evidence phrase that matched:
 

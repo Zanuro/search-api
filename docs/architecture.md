@@ -69,8 +69,7 @@ The runtime image and the Vercel bundle copy only `src/search_api`, so they carr
 - `document_chunks(document_id fk, ordinal, text, embedding vector(384))` + HNSW (cosine) index.
   When an unscoped vector query finds no passage at the 0.67 floor, PostgreSQL retries
   with exact distances for up to 25,000 stored passages. Above that size it skips the
-  retry entirely. Owner-scoped searches already use exact distances within the owner
-  filter. See the [failure and measured trade-off](evals/064-scale.md).
+  retry entirely. Searches scoped by owner or year use exact distances within that filter. See the [failure and measured trade-off](evals/064-scale.md).
 - `rate_limit_windows(key_fingerprint, bucket, window_start, hits)`, primary key on the first
   three. One upsert per keyed request also deletes that key's older windows for the bucket, so
   the table holds about two rows per used key (D-069).
@@ -87,7 +86,9 @@ per client repository and perform the same cascade without yielding.
 
 1. Normalise `q` (trim, collapse spaces, length 1–200).
    For compound document queries, resolve an exact owner name and restrict both document
-   channels to those owners before ranking (D-084). The pool probes each connection on
+   channels to those owners before ranking (D-084). Both channels require all explicit
+   years in the indexed title or body before selecting the top candidates (D-096).
+   A generated tag cannot supply a missing year. The pool probes each connection on
    checkout to replace stale sessions (D-087).
 2. Skip the excluded type when `type` is set. Take up to 200 client candidates and up to 120 per document channel; client-only search skips the document channels and the model. The client, keyword and semantic (embed, then nearest) channels run at once, each on its own pooled connection; a failure in one cancels the others (D-066).
 3. Score clients by exact match, substring, trigram similarity and description full-text search.
