@@ -7,9 +7,9 @@ in [SCOPE.md](../SCOPE.md#quality-targets).
 | Evaluation | Command | Current report | Result |
 |---|---|---|---|
 | Search at scale | `make benchmark` | [Timing and reproduction](065-results.md#scale-check) | Up to 20,018 documents with one and eight concurrent requests |
-| Fresh portfolio | `make eval EVAL_DATASET=evals/datasets/search_followup.json` | [Before, after and remaining misses](065-results.md) | 20/24, hybrid document recall@5 0.92 |
-| Previous independent portfolio | `make eval EVAL_DATASET=evals/datasets/search_independent.json` | [Replay](065-replay.md) | 36/38, hybrid document recall@5 1.00 |
-| Golden regression | `make eval` | [Golden](061-hybrid-golden.md) | 18/18, document recall@5 1.00 |
+| Follow-up portfolio | `make eval EVAL_DATASET=evals/datasets/search_followup.json` | [Replay](066-followup.md) | 21/24, hybrid document recall@5 0.92 |
+| Previous independent portfolio | `make eval EVAL_DATASET=evals/datasets/search_independent.json` | [Replay](066-independent.md) | 38/38, hybrid document recall@5 1.00 |
+| Golden regression | `make eval` | [Golden](066-golden.md) | 18/18, document recall@5 1.00 |
 | Previously held out | `make eval EVAL_DATASET=evals/datasets/search_heldout.json` | [Held-out](061-hybrid-heldout.md) | 17/17, document recall@5 1.00 |
 | Extended | `make eval EVAL_DATASET=evals/datasets/search_extended.json` | [Extended](061-hybrid-extended.md) | 40/40, document recall@5 0.97, client top-1 0.93 |
 | Strict top five | `make eval EVAL_DATASET=evals/datasets/search_relevance.json` | [Strict](065-strict.md) | 20/20, precision 1.00, required recall 1.00 |
@@ -19,6 +19,9 @@ in [SCOPE.md](../SCOPE.md#quality-targets).
 | Summary prompts and models on 12 unseen documents | `make eval-holdout` | [holdout](2026-12-12-holdout.md) (TASK-027) | all variants kept the required facts; the 20B model stays |
 | Advisory LLM judge (never a gate) | `make eval-judge` | [judge](2026-12-12-judge.md) (TASK-025) | found a superseded payment amount in a summary |
 | Opus 5.5 judge on all three query sets (never a gate) | `make eval-judge EVAL_DATASET=…` | [judge-opus](2026-12-12-judge-opus.md) (TASK-050) | relevance / ranking: golden 1.94 / 1.72, held-out 1.71 / 1.65, extended 1.70 / 1.50; agreed with all 9 failures, found 16 lenient passes |
+
+TASK-066 replayed all six sets after tightening exact client lookups. Four result
+lists changed. See the [before and after results](../requirements-review.md#exact-client-lookups).
 
 TASK-061 reran the default hybrid path on all four sets. The returned results and ordering
 matched TASK-055. Metrics without eligible queries now show a dash. See the [checkpoint](061-modes.md).

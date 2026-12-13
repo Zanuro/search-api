@@ -24,6 +24,13 @@ def swagger(page):
     page.get_by_role("button", name="Try it out").click()
     page.get_by_role("button", name="Execute", exact=True).click()
     expect(page.locator(".live-responses-table")).to_contain_text('"database": "ok"')
+    page.locator(".opblock-summary").filter(has_text="/search").click()
+    search = page.locator(".opblock").filter(has=page.locator('tr[data-param-name="q"]'))
+    search.get_by_role("button", name="Try it out").click()
+    query = search.locator('tr[data-param-name="q"]')
+    expect(query.locator("input")).to_have_value("NevisWealth")
+    query.get_by_role("combobox").select_option(label="Find a utility bill")
+    expect(query.locator("input")).to_have_value("address proof")
     page.unroute("**/*", local_only)
 
 

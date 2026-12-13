@@ -60,6 +60,23 @@ async def test_brief_example_neviswealth_finds_john_doe_first_by_email(api):
     assert clients == ["john.doe@neviswealth.com"]
 
 
+@pytest.mark.parametrize("query", ["John Doe", "Doe John", "JOHN.DOE@NEVISWEALTH.COM"])
+async def test_exact_lookup_excludes_clients_similar_only_by_name_or_domain(api, query):
+    other = await api.post(
+        "/clients",
+        json={"first_name": "Janet", "last_name": "Cole", "email": "janet@neviswealth.com"},
+    )
+    assert other.status_code == 201
+
+    hits = (await api.get("/search", params={"q": query})).json()
+
+    assert [h["client"]["email"] for h in hits if h["type"] == "client"] == [
+        "john.doe@neviswealth.com"
+    ]
+    if query == "John Doe":
+        assert any(h["type"] == "document" for h in hits)
+
+
 async def test_neviswealth_lists_john_doe_above_a_document_both_channels_agree_on(
     api, empty_database
 ):

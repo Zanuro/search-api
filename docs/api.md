@@ -280,6 +280,7 @@ curl -i localhost:8000/health
 | `type` | optional: `client` or `document` — only that kind of hit (else `422`, `field: "type"`) |
 | `mode` | Optional. `hybrid` (default) includes semantic search. `keyword` skips the embedding model and keeps purpose expansion. Other values return `422`. |
 | `limit` | optional: 1–100, default 20 — most hits returned (else `422`, `field: "limit"`) |
+| `cursor` | Optional. Pass the previous page’s `X-Next-Cursor` with the same `q`, `type` and `mode`. |
 
 For documents, try `Maria Garcia proof of address`, `Jane pension` or
 `proof of address for María García`. The longest exact first, last or full name
@@ -307,6 +308,11 @@ A word starts at the beginning of a field or after a character that is not a let
 `ann` finds Ann and Annabel but not Joanna, and `q=a` no longer matches every client. The
 email's top-level domain is not a word to start, so `com` matches no `.com` address on its own,
 while `neviswealth.com` still does.
+
+An exact email or multiword name match excludes clients whose only evidence is a
+similar spelling. For example, `John Doe` keeps John's documents and other clients
+named John Doe. `Jon Doe` still offers spelling suggestions, and `Doe` finds both
+John and Jane. A match in a description still counts.
 
 `matched_fields` lists the fields that matched (`description` is added whenever the description
 matched too). In substring matching, `%`, `_` and quotes are just characters. A query

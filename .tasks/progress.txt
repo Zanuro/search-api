@@ -432,3 +432,6 @@ TASK-064 — Benchmark larger portfolios and verify the assignment
 
 TASK-065 — Match explicit years and document purposes
 - Improved fresh strict checks from 9/24 to 20/24. All 95 previous regressions and 1,600 scale probes passed.
+
+TASK-066 — Recheck the assignment and tighten exact client lookups
+- Both brief examples ranked first locally. All eight hosted checks passed. The six known search sets improved from 151/157 to 154/157.

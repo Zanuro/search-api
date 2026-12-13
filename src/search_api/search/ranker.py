@@ -37,6 +37,12 @@ def rank_clients(
     query: str, candidates: Sequence[ClientCandidate], limit: int = LIMIT_DEFAULT
 ) -> list[ClientHit]:
     """Best tier first; equal scores → newest client first; at most `limit` hits."""
+    # A shared surname or domain alone can look like a typo. Keep suggestions for
+    # single words and misspellings, but skip them on exact multiword or email lookups.
+    if (" " in query or "@" in query) and any(c.tier == "exact" for c in candidates):
+        candidates = [
+            c for c in candidates if c.tier != "fuzzy" or "description" in c.matched_fields
+        ]
     hits = [
         ClientHit(
             score=_score(candidate.tier, candidate.similarity),

@@ -1,13 +1,45 @@
 # Assignment and hosting review
 
-## Search follow-up · TASK-065
+## PDF recheck · TASK-066
+
+**All required features and repository deliverables are present.** The three
+operations, required fields, response types and status codes match the attached
+assignment. The optional summary works offline. The hosted demo accepted the
+reviewer key in eight read-only checks. The repository is private, so reviewers
+also need repository access. This check did not send credentials or invitations.
+
+On a fresh Docker volume, `make seed` loaded 8 clients and 18 documents.
+Repeating it added zero. Both PDF examples ranked first. A new client was
+searchable by name, domain and description. A document titled `April 2025`
+with “utility bill” only in its body appeared for `address proof`. Both creates
+returned 201 and both Location URLs returned the stored records. PostgreSQL
+held the owner, original content, summary and indexed passage.
+
+### Exact client lookups
+
+The local changes remove clients matched solely by spelling similarity when
+an email or multiword name matches exactly. All six evaluation sets were replayed.
+These are regression checks on known data. The hosted checks above exercised the
+existing deployment.
+
+| Portfolio | Before | After | Change |
+|---|---|---|---|
+| Golden | [18/18](evals/061-hybrid-golden.md) | [18/18](evals/066-golden.md) | `Jane Doe` stopped returning John. |
+| Independent | [36/38](evals/065-replay.md) | [38/38](evals/066-independent.md) | The two Vega lookups each returned the requested client. |
+| Follow-up | [20/24](evals/065-followup.md) | [21/24](evals/066-followup.md) | An exact email lookup dropped four other clients sharing the domain. |
+
+The other 77 cases returned identical rankings. Three document cases still
+miss expectations. Payroll and inheritance queries each miss one record,
+and a pension query includes a salary record from the same year.
+
+## Earlier search review · TASK-065
 
 The [new evaluation](evals/065-results.md) checks year constraints and document purposes.
 The revised search passed 20/24 fresh cases and 36/38 on the earlier portfolio used for
 tuning. Some same-year documents and clients with a shared domain still appear as extra
 hits. The figures below describe the preceding review.
 
-## Assignment sweep · 13 December 2026
+## Earlier assignment sweep · TASK-064 · 13 December 2026
 
 **All required features and repository deliverables are present.** The main remaining
 risk is relevance on unfamiliar documents. A first result can be correct while the

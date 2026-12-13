@@ -20,8 +20,8 @@ also verified the hosted checks and local release recovery.
 | R1 | `POST /clients` creates a client (`first_name`, `last_name`, `email` required; `description`, `social_links` optional) → `201 Client` | brief | 001 / T001–T002 | [x] [client creation](../tests/unit/test_create_client_api.py) |
 | R2 | `POST /clients/{id}/documents` creates a document (`title`, `content`) → `201 Document` with `created_at` | brief | 001 / T003 | [x] [document creation](../tests/unit/test_create_document_api.py) |
 | R3 | `GET /search?q=` returns a JSON array of matching clients and documents | brief | 002 / T006, T008 | [x] [mixed results and filters](../tests/db/test_search_api.py) |
-| R4 | Client matches on email, name, description — `NevisWealth` → `john.doe@neviswealth.com` | brief | 002 / T006–T007 | [x] [client queries](evals/061-hybrid-golden.md) |
-| R5 | Document matches on similar terms — `address proof` → document containing `utility bill` | brief | 002 / T010–T011 | [x] [document ranks](evals/061-hybrid-golden.md) |
+| R4 | Client matches on email, name, description — `NevisWealth` → `john.doe@neviswealth.com` | brief | 002 / T006–T007 | [x] [client queries](evals/066-golden.md) |
+| R5 | Document matches on similar terms — `address proof` → document containing `utility bill` | brief | 002 / T010–T011 | [x] [document ranks](evals/066-golden.md) |
 | R6 | REST conventions and proper HTTP codes (201, 404, 409, 422, 401, 503) | brief | 001 / T002–T003, 004 / T018 | [x] [response contracts](../tests/unit/test_openapi_docs.py), [auth](../tests/unit/test_auth.py) |
 | R7 | API documented (Swagger UI at `/docs` + `docs/api.md`) | brief | 001 / T004, 004 / T020 | [x] [reference](api.md), [Swagger](https://nevis-search-api.vercel.app/docs) |
 | R8 | `docker-compose` reproduces the whole stack (API + Postgres) offline after build, no keys | brief | 001 / T001 | [x] [clean setup](development-history.md#task-020), offline model ([D-004](decision-log.md#d-004-embeddings-local-fastembed-baaibge-small-en-v15-384-d-quantized-onnx), [D-041](decision-log.md#d-041-bundle-bge-small-for-vercel)) |
