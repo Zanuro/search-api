@@ -1,0 +1,373 @@
+{
+  "version": 1,
+  "clients": [
+    {
+      "key": "finch",
+      "first_name": "Elena",
+      "last_name": "Finch",
+      "email": "finch@harborlight.example.org"
+    },
+    {
+      "key": "petrov",
+      "first_name": "Ivo",
+      "last_name": "Petrov",
+      "email": "petrov@harborlight.example.org"
+    },
+    {
+      "key": "kirk",
+      "first_name": "Jane",
+      "last_name": "Kirk",
+      "email": "kirk@harborlight.example.org"
+    },
+    {
+      "key": "vidal",
+      "first_name": "Remy",
+      "last_name": "Vidal",
+      "email": "vidal@harborlight.example.org"
+    },
+    {
+      "key": "snow",
+      "first_name": "Theo",
+      "last_name": "Snow",
+      "email": "snow@harborlight.example.org"
+    },
+    {
+      "key": "nolan",
+      "first_name": "Maya",
+      "last_name": "Nolan",
+      "email": "nolan@harborlight.example.org"
+    },
+    {
+      "key": "brooks",
+      "first_name": "Ada",
+      "last_name": "Brooks",
+      "email": "brooks@harborlight.example.org"
+    },
+    {
+      "key": "lin",
+      "first_name": "Zoë",
+      "last_name": "Lin",
+      "email": "lin@harborlight.example.org"
+    }
+  ],
+  "documents": [
+    {
+      "key": "p01",
+      "client": "finch",
+      "title": "Revenue submission A",
+      "content": "Personal income tax return covering the 2022 fiscal year, including freelance royalties."
+    },
+    {
+      "key": "p02",
+      "client": "finch",
+      "title": "Revenue submission",
+      "content": "Personal income tax return covering the 2023 fiscal year, including consulting fees."
+    },
+    {
+      "key": "p03",
+      "client": "petrov",
+      "title": "Tax review",
+      "content": "Income tax return for 2023 with corrections to self-employment expenses."
+    },
+    {
+      "key": "p04",
+      "client": "kirk",
+      "title": "Home services",
+      "content": "Electricity bill for a residential flat on Regents Lane. The February 2025 amount was paid."
+    },
+    {
+      "key": "p05",
+      "client": "kirk",
+      "title": "Business premises",
+      "content": "Commercial lease agreement covering a design studio in an industrial park."
+    },
+    {
+      "key": "p06",
+      "client": "vidal",
+      "title": "November pay advice",
+      "content": "Salary slip for November 2023. Gross salary includes a travel allowance."
+    },
+    {
+      "key": "p07",
+      "client": "vidal",
+      "title": "November pay",
+      "content": "Payslip for November 2024 showing a new retirement contribution."
+    },
+    {
+      "key": "p08",
+      "client": "snow",
+      "title": "Studio compensation",
+      "content": "Pay slip from the theatre for November 2024. The performance bonus is included."
+    },
+    {
+      "key": "p09",
+      "client": "snow",
+      "title": "Travel account",
+      "content": "A reimbursement for a cancelled train and the additional hotel cost in November 2024."
+    },
+    {
+      "key": "p10",
+      "client": "nolan",
+      "title": "Rental record",
+      "content": "Residential tenancy agreement for a furnished home at Maple Mews."
+    },
+    {
+      "key": "p11",
+      "client": "nolan",
+      "title": "Permit",
+      "content": "Driving licence with a portrait and a motorbike endorsement."
+    },
+    {
+      "key": "p12",
+      "client": "brooks",
+      "title": "Last distribution",
+      "content": "Grant of probate issued by the court. The executor distributed the aunt’s collection."
+    },
+    {
+      "key": "p13",
+      "client": "brooks",
+      "title": "Employee benefits",
+      "content": "The employee received restricted stock units that vest over four years. No shares have been sold."
+    },
+    {
+      "key": "p14",
+      "client": "lin",
+      "title": "Cash receipt",
+      "content": "Share sale proceeds were deposited in a savings account following the disposal."
+    },
+    {
+      "key": "p15",
+      "client": "lin",
+      "title": "Training record",
+      "content": "A payroll software training programme for the operations team."
+    },
+    {
+      "key": "p16",
+      "client": "petrov",
+      "title": "Savings",
+      "content": "Bank statement with the current residential address and account activity."
+    },
+    {
+      "key": "p17",
+      "client": "finch",
+      "title": "Renewal",
+      "content": "A passport valid until June 2032 with a replacement photograph."
+    },
+    {
+      "key": "p18",
+      "client": "nolan",
+      "title": "Pension notice",
+      "content": "Pension statement with a list of the monthly payments for 2024."
+    }
+  ],
+  "queries": [
+    {
+      "id": "check-01",
+      "q": "tax filings 2023",
+      "kind": "document",
+      "expect_exact_top5": [
+        "p02",
+        "p03"
+      ]
+    },
+    {
+      "id": "check-02",
+      "q": "Elena Finch tax return 2022",
+      "kind": "document",
+      "expect_exact_top5": [
+        "p01"
+      ],
+      "allow_top5": [
+        "finch"
+      ]
+    },
+    {
+      "id": "check-03",
+      "q": "income tax return 2020",
+      "kind": "any",
+      "expect_empty": true
+    },
+    {
+      "id": "check-04",
+      "q": "2023 tax return for Ivo Petrov",
+      "kind": "document",
+      "expect_exact_top5": [
+        "p03"
+      ],
+      "allow_top5": [
+        "petrov"
+      ]
+    },
+    {
+      "id": "check-05",
+      "q": "2022 and 2023 tax returns",
+      "kind": "any",
+      "expect_empty": true,
+      "note": "Both years must appear on the same document. No combined filing is present."
+    },
+    {
+      "id": "check-06",
+      "q": "proof of home address",
+      "kind": "document",
+      "expect_exact_top5": [
+        "p04",
+        "p10",
+        "p16"
+      ]
+    },
+    {
+      "id": "check-07",
+      "q": "proof of residence for Jane Kirk",
+      "kind": "document",
+      "expect_exact_top5": [
+        "p04"
+      ],
+      "allow_top5": [
+        "kirk"
+      ]
+    },
+    {
+      "id": "check-08",
+      "q": "Maya Nolan address evidence",
+      "kind": "document",
+      "expect_exact_top5": [
+        "p10"
+      ],
+      "allow_top5": [
+        "nolan"
+      ]
+    },
+    {
+      "id": "check-09",
+      "q": "electricity bill 2025",
+      "kind": "document",
+      "expect_exact_top5": [
+        "p04"
+      ]
+    },
+    {
+      "id": "check-10",
+      "q": "remuneration slips",
+      "kind": "document",
+      "expect_exact_top5": [
+        "p06",
+        "p07",
+        "p08"
+      ]
+    },
+    {
+      "id": "check-11",
+      "q": "November 2024 pay slips",
+      "kind": "document",
+      "expect_exact_top5": [
+        "p07",
+        "p08"
+      ]
+    },
+    {
+      "id": "check-12",
+      "q": "Remy Vidal payroll slip 2023",
+      "kind": "document",
+      "expect_exact_top5": [
+        "p06"
+      ],
+      "allow_top5": [
+        "vidal"
+      ]
+    },
+    {
+      "id": "check-13",
+      "q": "salary slips for 2021",
+      "kind": "any",
+      "expect_empty": true
+    },
+    {
+      "id": "check-14",
+      "q": "proof of salary for Theo Snow",
+      "kind": "document",
+      "expect_exact_top5": [
+        "p08"
+      ],
+      "allow_top5": [
+        "snow"
+      ]
+    },
+    {
+      "id": "check-15",
+      "q": "payroll software training",
+      "kind": "document",
+      "expect_exact_top5": [
+        "p15"
+      ]
+    },
+    {
+      "id": "check-16",
+      "q": "documents proving inheritance",
+      "kind": "document",
+      "expect_exact_top5": [
+        "p12"
+      ]
+    },
+    {
+      "id": "check-17",
+      "q": "photo identification documents",
+      "kind": "document",
+      "expect_exact_top5": [
+        "p11",
+        "p17"
+      ]
+    },
+    {
+      "id": "check-18",
+      "q": "share disposal proceeds",
+      "kind": "document",
+      "expect_exact_top5": [
+        "p14"
+      ]
+    },
+    {
+      "id": "check-19",
+      "q": "employee stock award",
+      "kind": "document",
+      "expect_exact_top5": [
+        "p13"
+      ]
+    },
+    {
+      "id": "check-20",
+      "q": "pension statement 2024",
+      "kind": "document",
+      "expect_exact_top5": [
+        "p18"
+      ]
+    },
+    {
+      "id": "check-21",
+      "q": "finch@harborlight.example.org",
+      "kind": "client",
+      "expect_exact_top5": [
+        "finch"
+      ]
+    },
+    {
+      "id": "check-22",
+      "q": "Zoe Lin",
+      "kind": "client",
+      "expect_exact_top5": [
+        "lin"
+      ]
+    },
+    {
+      "id": "check-23",
+      "q": "hurricane insurance renewal",
+      "kind": "any",
+      "expect_empty": true
+    },
+    {
+      "id": "check-24",
+      "q": "university admission letter",
+      "kind": "any",
+      "expect_empty": true
+    }
+  ]
+}
