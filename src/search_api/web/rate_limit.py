@@ -10,7 +10,6 @@ from search_api.web.auth import API_KEY_FINGERPRINT
 from search_api.web.problems import DATABASE_UNAVAILABLE, RATE_LIMITED, problem_response
 
 logger = logging.getLogger(__name__)
-_PERIOD = {"read": "read budget for this minute", "write": "write budget for this hour"}
 
 
 class KeyRateLimit:
@@ -36,7 +35,9 @@ class KeyRateLimit:
             method, path = scope["method"], scope["path"]
             logger.warning("rate limit reached: %s budget, %s %s", exc.bucket, method, path)
             wait = exc.retry_after_s
-            detail = f"This API key has used its {_PERIOD[exc.bucket]}. Retry in {wait} s."
+            detail = (
+                f"This API key has used its {exc.bucket} budget for this minute. Retry in {wait} s."
+            )
             problem = RATE_LIMITED.model_copy(update={"detail": detail})
             await problem_response(problem, {"Retry-After": str(wait)})(scope, receive, send)
             return

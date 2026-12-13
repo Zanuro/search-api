@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     api_keys: Annotated[tuple[SecretStr, ...], NoDecode] = ()
     # Per-key budgets in fixed windows, only when keys are configured (D-069).
     reads_per_minute: int = Field(default=60, gt=0)
-    writes_per_hour: int = Field(default=30, gt=0)
+    writes_per_minute: int = Field(default=30, gt=0)
     # Uploads beyond this many stored documents get a 409 (D-070), with or without keys.
     max_documents: int = Field(default=500, gt=0)
     # ONNX threads per embedding call. ONNX Runtime starts them all when the model loads.

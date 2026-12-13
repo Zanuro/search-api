@@ -8,8 +8,9 @@ refers to `docs/adr/NNNN-*.md`.
 Live demo: https://nevis-search-api.vercel.app (playground at `/`, Swagger at `/docs`,
 `X-API-Key` header). The key is shared privately. Never put it on a slide.
 
-Numbers below are for `main` at TASK-048 (API 0.4.0), which production has served since
-2026-12-12 (`docs/deployment.md`, "Deploying this version").
+The original measurements below are from TASK-048. See the [latest evaluation](requirements-review.md)
+and [upload and search diagrams](architecture.md#upload-and-search-diagrams).
+The request limits reflect TASK-068.
 
 ### Five key facts
 
@@ -23,8 +24,8 @@ Numbers below are for `main` at TASK-048 (API 0.4.0), which production has serve
    and at most 0.7 when they do, so a name or email match always lists first (D-036, D-064).
 4. **Measured, with a caveat.** Golden recall@5 went 0.17 → 0.89 → 1.00 on 18 queries that also
    guided tuning. Held-out queries went 5/17 → 15/17 after the concept-map gaps (D-072).
-5. **Hosted on Vercel + Neon behind a private key.** One shared fictional workspace; 60 reads a
-   minute and 30 writes an hour per key, at most 500 documents (D-069, D-070). Open `/health`
+5. **Hosted on Vercel + Neon behind a private key.** One shared fictional workspace. Each key gets
+   60 reads and 30 writes per minute. The soft cap is 500 documents (D-099, D-070). Open `/health`
    first to absorb the cold start.
 
 ---
@@ -328,8 +329,8 @@ change, without a running database.
    key once, then counts bytes as the body streams; over 1 MiB → `413` (D-051, D-060).
 3. **Rate limit** (only with keys): `KeyRateLimit` (`web/rate_limit.py`) spends one request of the
    key's budget with one upsert into `rate_limit_windows`: `GET` from 60 a minute, `POST` and
-   `DELETE` from 30 an hour. Over budget → `429` with `Retry-After`, before the route runs
-   (D-069). The table stores a SHA-256 fingerprint, never the key.
+   `DELETE` from 30 a minute. Over budget → `429` with `Retry-After`, before the route runs
+   (D-099). The table stores a SHA-256 fingerprint, never the key.
 4. **Validation** by Pydantic models in `domain/`. Every bad field is reported at once in a `422`
    problem with `errors[]` (D-012).
 5. **Errors** are mapped once in `web/problems.py`: `ClientNotFound`/`DocumentNotFound` → 404,
@@ -652,7 +653,7 @@ or the company already runs Elastic (D-024).
 | RFC 9457 problem+json for all errors | FastAPI default `{detail}` | one stable error shape; docs generated from the same objects | house error format exists | D-012, D-030 |
 | Malformed id → 404, not 422 | 422 for bad UUID | either way no such resource exists | n/a | D-028, `docs/api.md` |
 | Static `X-API-Key`, off locally, required on Vercel, checked once in one middleware | OAuth/JWT; Vercel password; a custom route class | works in curl and Swagger; fails closed in prod | per-advisor isolation needed | D-017, D-040, D-042, D-060 |
-| Per-key budgets in Postgres (60 reads/min, 30 writes/h) and a 500-document cap | in-process counters; hosted Redis; Vercel firewall | holds across serverless instances with no new service | more keys or real traffic | D-069, D-070 |
+| Per-key budgets in Postgres (60 reads/min, 30 writes/min) and a 500-document cap | in-process counters; hosted Redis; Vercel firewall | holds across serverless instances with no new service | more keys or real traffic | D-099, D-070 |
 | Search degrades to keywords when the model fails; uploads stay fail-closed | `503` for the whole search; store documents without vectors | names, emails and the concept map still work; a document without vectors would be invisible to meaning | long model outages | D-065 |
 | Three search channels run at once | sequential; `asyncio.gather` | latency of the slowest channel, not the sum; `TaskGroup` cancels the others on failure | more than 50 searches in flight per instance | D-066 |
 | Keep bge-small after a 21-configuration benchmark | `gte-base`; multilingual e5 | no model that fits Vercel did clearly better in English | multilingual requirement → int8 `multilingual-e5-small` | D-073 |
@@ -793,7 +794,7 @@ documents.
 | Model | `bge-small` snapshot bundled with the function (`includeFiles: model/**`); five SHA-256 digests checked before release |
 | Fail-closed start | `api/index.py` exits unless API keys are set, the DB URL has a real host and the bundled model exists |
 | Summaries | Extractive only in the shared demo (no Groq key), so no document text leaves the deployment |
-| Limits | 60 reads a minute and 30 writes an hour per key, counted in Neon; at most 500 documents (D-069, D-070). Live since 0.4.0 (2026-12-12) |
+| Limits | 60 reads and 30 writes per minute per key, counted in Neon; at most 500 documents (D-099, D-070) |
 | Embedding threads | 2 on Vercel unless `SEARCH_API_EMBEDDING_THREADS` is set (D-071) |
 | Release | `make deploy` (`scripts/deploy.sh`): clean tree → stage runtime and model → verify digests → `make migrate` → in-process `make seed` → `vercel deploy --prod` → verify alias → `make test-live` |
 | Migrations | Plain SQL files, each in its own transaction, recorded in `schema_migrations`; idempotent re-runs. The next release applies `0010_rate_limit_windows` |
@@ -862,7 +863,7 @@ It can miss paraphrases or include a document that only mentions a requested ite
 - Use fictional data only; the hosted workspace is shared and every key can delete.
 - Budget: the script below sends about 18 reads and, with the optional write step (a two-document
   sample and its deletion), 4 writes.
-  One key allows 60 reads a minute and 30 writes an hour, so do not rehearse with the same key
+  One key allows 60 reads and 30 writes per minute, so do not rehearse with the same key
   in the minute before (0.4.0; `docs/api.md`).
 
 ### Script
@@ -1054,7 +1055,7 @@ Static `X-API-Key`, compared as SHA-256 digests in constant time, exactly one he
 in one ASGI middleware before the body is read (D-060). Production refuses to start without keys.
 Rotation supports two overlapping keys; for a leak, remove the key and redeploy, and check older
 deployments that might still accept it (D-040, `docs/deployment.md`). A leaked key is also bounded
-by its budget: 60 reads a minute, 30 writes an hour, and the 500-document cap (D-069, D-070). It
+by its budget: 60 reads and 30 writes per minute, plus the 500-document cap (D-099, D-070). It
 is a reviewer credential, not user auth.
 
 **22. Cold starts?**
@@ -1127,11 +1128,11 @@ multilingual set (es/fr/de/ro queries over the golden documents) were never tune
   lose a golden query or let `quantum chromodynamics` through at 0.67.
 
 **32. How do you stop one reviewer from exhausting the shared demo?**
-Each key has a read budget (60 a minute) and a write budget (30 an hour), counted with one upsert
+Each key has a read budget (60 a minute) and a write budget (30 a minute), counted with one upsert
 per request in a Postgres table, so the count holds across serverless instances without a Redis.
 Over budget is a `429` with `Retry-After`, before the route runs. The workspace stops accepting
-uploads at 500 documents with a `409`, checked before any model work (D-069, D-070). Fixed windows
-allow up to twice the budget across one boundary; that is enough to protect a free tier.
+uploads at 500 documents with a `409`, checked before any model work (D-099, D-070). Fixed windows
+allow up to twice the budget across one boundary.
 
 **33. What did the pre-submission audit change?**
 PRD 006: one-letter queries no longer return every client (word starts, D-061); a SQL bug is a
@@ -1139,7 +1140,7 @@ PRD 006: one-letter queries no longer return every client (word starts, D-061); 
 auth middleware (D-060) and one search cursor (D-062); search Fakes are scripted and matching is
 tested only in Postgres (D-063); documents can no longer outrank identifier matches (D-064);
 search survives a model outage (D-065); channels run at once (D-066); the brief's field shapes
-(D-068); rate limits (D-069, D-070); faster ingest (D-071); concept-map gaps (D-072); an
+(D-068); rate limits (D-099, D-070); faster ingest (D-071); concept-map gaps (D-072); an
 embedding benchmark (D-073).
 
 **34. Which languages does search support, and when would you switch to a multilingual model?**
@@ -1269,7 +1270,7 @@ now regression checks. They use the same small corpus of fictional documents.
 | **Golden set** | A fixed list of queries with known correct answers, used to measure search quality repeatably. |
 | **Word start** | A query word must begin a word of the name or email (`ann` → Ann, not Joanna) to score 0.8. |
 | **Degraded search** | Search answered from names, emails and keywords while the embedding model is down; marked by `X-Search-Degraded: semantic`. |
-| **Rate limit / budget** | The number of requests a key may send per clock window (60 reads a minute, 30 writes an hour); over it, `429`. |
+| **Rate limit / budget** | The number of requests a key may send per clock window (60 reads and 30 writes per minute); over it, `429`. |
 | **Held-out set** | Test examples not used for tuning, which give a fairer estimate of real performance. |
 | **Cross-encoder / reranker** | A model that reads the query and a candidate together and rescores it; more accurate than embeddings but slower. Not used yet. |
 | **BM25** | The standard keyword relevance formula used by Elasticsearch, accounting for word rarity and document length. |

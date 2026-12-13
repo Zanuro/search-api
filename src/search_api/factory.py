@@ -47,7 +47,7 @@ def make_embedder(
 
 
 def make_rate_limiter(settings: Settings, counter: RequestCounter) -> RateLimiter:
-    return RateLimiter(counter, settings.reads_per_minute, settings.writes_per_hour)
+    return RateLimiter(counter, settings.reads_per_minute, settings.writes_per_minute)
 
 
 def build_app(settings: Settings, *, model_dir: Path | None = None) -> FastAPI:

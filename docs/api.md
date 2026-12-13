@@ -88,8 +88,12 @@ serverless instances. Public paths are not counted, and keyless local servers ha
 | Setting | Default | Budget |
 |---|---|---|
 | `SEARCH_API_READS_PER_MINUTE` | `60` | `GET` requests per key per clock minute |
-| `SEARCH_API_WRITES_PER_HOUR` | `30` | `POST`/`DELETE` requests per key per clock hour |
+| `SEARCH_API_WRITES_PER_MINUTE` | `30` | `POST`/`DELETE` requests per key per clock minute |
 | `SEARCH_API_MAX_DOCUMENTS` | `500` | Documents stored in the whole workspace, keys or not |
+
+The two counters reset at the start of each clock minute. For example, after
+30 writes at 10:07:45 the next write must wait 15 seconds. Reads still have their
+own budget. See [D-099](decision-log.md#d-099-minute-windows-for-reads-and-writes).
 
 The request over a budget gets a `429` before the route runs, and nothing is stored. `Retry-After`
 and `detail` give the seconds until the window ends. Every request counts, including rejected

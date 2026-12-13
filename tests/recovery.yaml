@@ -49,5 +49,5 @@ services:
       NEW_KEY_GENERATION: ${NEW_KEY_GENERATION:?}
       # Four in-process seeds with one key exceed the default request budgets (D-069).
       SEARCH_API_READS_PER_MINUTE: '1000'
-      SEARCH_API_WRITES_PER_HOUR: '1000'
+      SEARCH_API_WRITES_PER_MINUTE: '1000'
     command: python -m pytest -q -s -m integration tests/recovery.py --tb=line --log-disable=httpx

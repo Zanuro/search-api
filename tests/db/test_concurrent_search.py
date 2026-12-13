@@ -98,7 +98,7 @@ async def test_a_warm_pool_serves_fifty_simultaneous_keyed_searches(empty_databa
     async with make_pool(empty_database) as pool:
         await open_every_connection(pool)
         limiter = RateLimiter(
-            PostgresRequestCounter(pool), reads_per_minute=1000, writes_per_hour=1
+            PostgresRequestCounter(pool), reads_per_minute=1000, writes_per_minute=1
         )
         search = SearchService(
             PostgresClientCandidates(pool), PostgresDocumentCandidates(pool), FakeEmbedder()
