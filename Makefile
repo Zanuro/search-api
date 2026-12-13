@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup qwen up down seed reindex serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration test-live test-e2e test-e2e-local test-playground record-demos deploy benchmark eval eval-embeddings eval-scorers eval-holdout eval-judge docker-test next-task run-tasks
+.PHONY: help setup qwen up down seed reindex serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration test-live test-e2e test-e2e-local test-playground record-demos deploy benchmark benchmark-imports eval eval-embeddings eval-scorers eval-holdout eval-judge docker-test next-task run-tasks
 
 PY_PATHS := src api tests evals
 TEST_DB_PORT ?= 55433
@@ -82,6 +82,9 @@ test-integration: ## Real embeddings and Postgres, plus two Groq uploads if keye
 	SEARCH_API_TEST_DB_PORT=$(TEST_DB_PORT) docker compose --profile testdb up -d --wait testdb
 	SEARCH_API_USE_FAKE_EMBEDDINGS=false SEARCH_API_TEST_DATABASE_URL=$(TEST_DATABASE_URL) uv run pytest tests/integration -q -m integration; \
 		status=$$?; docker compose --profile testdb rm -sfv testdb >/dev/null; exit $$status
+
+benchmark-imports: ## Compare file formats, sync and queued indexing, BGE Small and MiniLM
+	@bash scripts/scale.sh imports
 
 benchmark: ## Time warm search at 18, 1,018 and 20,018 documents on disposable PostgreSQL
 	@bash scripts/scale.sh

@@ -2,6 +2,14 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-072
+
+**2026-12-13 · Benchmark upload latency and indexing.** The
+[matched comparison](evals/072-imports.md) covers three formats, three text
+lengths, both processing paths and two embedding models. The deployed API
+also handled seven fictional imports and an isolated retry. The benchmark
+leaves the production model and routing rules unchanged.
+
 ## TASK-071
 
 **2026-12-13 · Import files on the existing deployment.** API 0.5 adds
