@@ -1832,3 +1832,13 @@ completed in ten batches with 319 passages. Using one transaction for publicatio
 keeps incomplete results out of search. For long queued files, extract sentences
 across sections before the final summary to cover later pages with one model call.
 Revisit the routing thresholds and batch size after measuring concurrent uploads.
+
+### D-105 Keep immediate creation for small imports and queue larger ones
+
+Accepted 2026-12-13 for TASK-072. In the [matched import test](evals/072-imports.md),
+queueing the 84-page PDF reduced acknowledgement time from 2,762 to 100 ms
+locally with similar publication time. Always queueing a one-page file would
+add a status check to a short operation. Keep D-104 and the existing BGE
+index. Revisit the routing threshold using passage counts if medium files
+frequently block users. Validate MiniLM retrieval quality on new financial
+documents before considering an index rebuild for its speed advantage.

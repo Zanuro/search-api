@@ -18,4 +18,6 @@ for attempt in {1..30}; do
 done
 binding=$(docker port "$db" 5432/tcp)
 [[ "$binding" == 127.0.0.1:* ]]
-uv run --locked python -m evals.scale "${binding##*:}"
+module=evals.scale
+if [[ ${1:-} == imports ]]; then module=evals.imports; fi
+uv run --locked python -m "$module" "${binding##*:}"

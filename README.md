@@ -60,7 +60,9 @@ You can also paste text or upload a text PDF, DOCX or UTF-8 TXT up to **25 MiB**
 Scanned pages need OCR first. The API keeps extracted text and discards the original
 file after assembly and parsing. Use fictional records. Hosted summaries send text to Groq.
 See [limits and curl examples](docs/api.md#file-imports) and
-[how the worker resumes](docs/architecture.md#file-imports).
+[how the worker resumes](docs/architecture.md#file-imports). Compare
+[synchronous and queued uploads](docs/evals/072-imports.md) or run
+`make benchmark-imports` to reproduce the local measurements.
 
 ## Demos
 

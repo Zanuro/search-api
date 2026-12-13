@@ -450,3 +450,6 @@ TASK-070 — Local Qwen, hosted GPT-OSS and bounded query embeddings
 
 TASK-071 — File imports on Vercel and Neon
 - Added a separate file route with PostgreSQL checkpoints, 25 MiB multipart transfers and playground progress. Exercised 319 passages, a 21-page PDF and a seven-part DOCX.
+
+TASK-072 — Compare file import paths
+- Recorded 108 matched imports and seven live timings. Verified a separate Groq retry and kept the existing routing policy.
