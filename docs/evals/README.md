@@ -1,5 +1,9 @@
 # Evaluation reports
 
+The [December 14 search archive](075/README.md) includes all eight suites,
+[28 recorded runs](075/runs.json), [hosted checks](075/README.md#hosted-checks)
+and [per-query scale timings](075-scale.json). See [how to replay the suites](075-results.md#reproduce).
+
 Every report is committed by the task that produced it and is never rewritten, so most files
 here are history. The table below names the **current** report for each evaluation. Targets are
 in [SCOPE.md](../SCOPE.md#quality-targets).

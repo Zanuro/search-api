@@ -1,0 +1,170 @@
+[
+  {
+    "variant": "baseline",
+    "report": "golden.json",
+    "label": "TASK-075 before golden",
+    "sha256": "98fc345413416c60e455af282cd5939b0188a3b0fa133c123a5de3dd9eb5cad8"
+  },
+  {
+    "variant": "baseline",
+    "report": "heldout.json",
+    "label": "TASK-075 before heldout",
+    "sha256": "da78d011628c76eae7eea0c486e6dcdb675dca8511b94b0f243957ddde04a489"
+  },
+  {
+    "variant": "baseline",
+    "report": "extended.json",
+    "label": "TASK-075 before extended",
+    "sha256": "4d691bf5eff2940ae57aa4db663e3763f9f0cb36c0b2fad73c3ec542248df6c0"
+  },
+  {
+    "variant": "baseline",
+    "report": "relevance.json",
+    "label": "TASK-075 before relevance",
+    "sha256": "a39015159cfb5a127aeeccd624935fffe0434258e7850f3da459beda9635784d"
+  },
+  {
+    "variant": "baseline",
+    "report": "independent.json",
+    "label": "TASK-075 before independent",
+    "sha256": "61ae429b4c94b283d224b8dc8248c913f99b25bebed1050205d62ad0b8784849"
+  },
+  {
+    "variant": "baseline",
+    "report": "followup.json",
+    "label": "TASK-075 before followup",
+    "sha256": "4697984a1fa53d552b4cd81769281740c1763f1c0750115d35dd9e27f77c7e90"
+  },
+  {
+    "variant": "baseline",
+    "report": "paraphrases-baseline.json",
+    "label": "TASK-075 before paraphrases",
+    "sha256": "63eb0204b2eabc6a8f84a51f1d61ea05e399e89dbe7375765d6d9f875dd09d25"
+  },
+  {
+    "variant": "baseline",
+    "report": "evidence-baseline.json",
+    "label": "TASK-075 before evidence",
+    "sha256": "225c256594250d04b41b6c91810d208f441d789b08f97898082e80175f4029cf"
+  },
+  {
+    "variant": "phrases",
+    "report": "paraphrases.json",
+    "label": "TASK-075 phrases paraphrases",
+    "sha256": "b74d41477937b79013821dc2aaab7d8f060eac7c6b016b380f11272b2103735b"
+  },
+  {
+    "variant": "phrases",
+    "report": "evidence-phrases.json",
+    "label": "TASK-075 phrases evidence",
+    "sha256": "d679e5cc86bac727665577f5f231dea889e90624aaaae24c4f0e15e47dedb39b"
+  },
+  {
+    "variant": "hybrid-070",
+    "report": "golden.json",
+    "label": "TASK-075 after golden",
+    "sha256": "dfa8a97c02d3ff498afbe1be2c2109d7ff3a9c47f369544bc290be6dbe4b5d20"
+  },
+  {
+    "variant": "hybrid-070",
+    "report": "heldout.json",
+    "label": "TASK-075 after heldout",
+    "sha256": "dfee4c53a48dd02e764251b049b012d3ed2936550060fc96dd0778565f9eda10"
+  },
+  {
+    "variant": "hybrid-070",
+    "report": "extended.json",
+    "label": "TASK-075 after extended",
+    "sha256": "f44db317a5dcbc1bd06226a6c2a600cee146202ad1e9f9d2c9383d2f93c20dc0"
+  },
+  {
+    "variant": "hybrid-070",
+    "report": "relevance.json",
+    "label": "TASK-075 after relevance",
+    "sha256": "9fa3b523325cade5fd88aa6c051fe9dcd6e2aac6fc14071fb8d4767175d0c76f"
+  },
+  {
+    "variant": "hybrid-070",
+    "report": "independent.json",
+    "label": "TASK-075 after independent",
+    "sha256": "a2be20ca628307d698d620c9888ae3e6cd4d89708ae46a82f92f2fe50fd6b128"
+  },
+  {
+    "variant": "hybrid-070",
+    "report": "followup.json",
+    "label": "TASK-075 after followup",
+    "sha256": "0f7e8dc5006a476486c357e1e1761aebdb7233618210aac5c5146378da93c447"
+  },
+  {
+    "variant": "hybrid-070",
+    "report": "paraphrases.json",
+    "label": "TASK-075 after paraphrases",
+    "sha256": "926e38d8f699f805c1be1a2f174b61910d80324e2fa08331dc8b9c905a8a1fbd"
+  },
+  {
+    "variant": "hybrid-070",
+    "report": "evidence-hybrid-070.json",
+    "label": "TASK-075 after evidence",
+    "sha256": "74bb1b79d1f210812670a99e3173fb2ca2a1485b976e3284c69dc9a920eada07"
+  },
+  {
+    "variant": "hybrid-075",
+    "report": "golden.json",
+    "label": "TASK-075 stronger golden",
+    "sha256": "0cee9c24a69859a08eb8b639da50d9fe12850a2ffd2df165cbee4d8e947a332d"
+  },
+  {
+    "variant": "hybrid-075",
+    "report": "heldout.json",
+    "label": "TASK-075 stronger heldout",
+    "sha256": "4dc537e5ce9651605c0bc6678be3f6fa1af3f4a79b120525d86e64e0f886ad91"
+  },
+  {
+    "variant": "hybrid-075",
+    "report": "extended.json",
+    "label": "TASK-075 stronger extended",
+    "sha256": "15909187704ba87f974be3880e6ce278526f3f561d829fb0617dd5dd5bd807ec"
+  },
+  {
+    "variant": "hybrid-075",
+    "report": "relevance.json",
+    "label": "TASK-075 stronger relevance",
+    "sha256": "dea710a35661e856ee723fa7022eca8c484eded83c27174fbc11bf0b51fbcedb"
+  },
+  {
+    "variant": "hybrid-075",
+    "report": "independent.json",
+    "label": "TASK-075 stronger independent",
+    "sha256": "f5c88764772c9adbab6838997ffce677db5a806b3ced297df0025b7aa91f831e"
+  },
+  {
+    "variant": "hybrid-075",
+    "report": "followup.json",
+    "label": "TASK-075 stronger followup",
+    "sha256": "7b124a18624300468f31655a9380fa9d8b0cf8e1815966d1e0e5cc1f713ac0e6"
+  },
+  {
+    "variant": "hybrid-075",
+    "report": "paraphrases.json",
+    "label": "TASK-075 stronger paraphrases",
+    "sha256": "9129ad6de83c2ee3f85f384812cae1e55cdece072bae1d00cb6cdc7265a70f23"
+  },
+  {
+    "variant": "hybrid-075",
+    "report": "evidence.json",
+    "label": "TASK-075 stronger evidence",
+    "sha256": "1904466308de2b0bba7d3e50241f99af8a72d5659f29288de4a7d8f30b133a96"
+  },
+  {
+    "variant": "keyword",
+    "report": "paraphrases.json",
+    "label": "TASK-075 keyword paraphrases (keyword only)",
+    "sha256": "6d04001e4dd2377686bcf91c8d42a40bd081dfa89053c3c2d459f31b1ee3d6a8"
+  },
+  {
+    "variant": "keyword",
+    "report": "evidence-keyword.json",
+    "label": "TASK-075 keyword evidence (keyword only)",
+    "sha256": "d361465f0b29cacf4d0f858f764838f72c54034879e9109539bea06ad7b04428"
+  }
+]

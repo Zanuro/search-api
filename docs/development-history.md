@@ -2,6 +2,15 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-076
+
+**2026-12-14 · Publish the evaluation and benchmark evidence.** The
+[README](../README.md#evaluations-and-benchmarks) links search, scale, file
+import and model results. The [archive](evals/075/README.md) preserves the
+28 search runs, including intermediate thresholds, and records the hosted
+comparison. The [offline check](evals/075/README.md#verify-the-archive-offline)
+verifies the original report checksums without a database or credentials.
+
 ## TASK-075
 
 **2026-12-14 · Improve residence and income search.** The

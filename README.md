@@ -3,7 +3,7 @@
 Find clients by name, email or description, and find documents by what they prove.
 For example, `address proof` finds a utility bill even when those words never appear together.
 
-[Run locally](#quick-start) · [Try sample PDFs](#try-sample-pdfs) · [Upload a file](#upload-a-file) · [Watch the demos](#demos) · [Try the hosted API](#reviewer-access) · [See JSON examples](#examples) · [Architecture diagrams](docs/architecture.md#upload-and-search-diagrams) · [Run tests](#run-tests) · [Explore the code](#project-guide)
+[Run locally](#quick-start) · [Try sample PDFs](#try-sample-pdfs) · [Upload a file](#upload-a-file) · [Watch the demos](#demos) · [Try the hosted API](#reviewer-access) · [See JSON examples](#examples) · [Architecture diagrams](docs/architecture.md#upload-and-search-diagrams) · [Run tests](#run-tests) · [Evaluations and benchmarks](#evaluations-and-benchmarks) · [Explore the code](#project-guide)
 
 ## Quick start
 
@@ -177,6 +177,20 @@ The last two commands create their own stacks on temporary ports and remove them
 They work with the main stack stopped. See [development and testing](docs/development.md)
 for database tests, real embeddings, browser dependencies and evaluation commands.
 
+## Evaluations and benchmarks
+
+| Measurement | Result | Evidence |
+|---|---|---|
+| Search relevance | 168/182 before and 182/182 after tuning on eight fictional suites | [Per-query results and hosted checks](docs/evals/075/README.md) |
+| Warm local search | 1,600 successful requests. At 20,018 documents, p95 was 86 ms serial and 123 ms with eight concurrent requests. | [Latency by query](docs/evals/075-scale.json) · [Method](docs/evals/075-results.md#warm-search-latency) |
+| File imports | 108 local imports and seven hosted uploads across PDF, DOCX and TXT | [Synchronous and queued timings](docs/evals/072-imports.md) |
+| Embeddings | 21 configurations compared on English and multilingual cases | [Model comparison](docs/evals/2026-12-12-embeddings.md) |
+| Summaries | Six offline fact checks passed. Model comparisons cover accuracy, latency and misleading text. | [Offline checks](docs/evals/058-summaries.md) · [Model results](docs/evals/069-local-summaries.md) |
+
+These search cases measure regressions on known data. The local timings exclude
+network latency and hosted cold starts. [Replay the search benchmarks](docs/evals/075-results.md#reproduce)
+or [browse all evaluation reports](docs/evals/README.md).
+
 ## Design and trade-offs
 
 [Follow an upload and a search through the diagrams](docs/architecture.md#upload-and-search-diagrams).
@@ -189,14 +203,9 @@ PostgreSQL stores records, full-text indexes and vectors in one transaction. Hyb
 combines keywords, curated evidence phrases and similar passages. The [mode benchmark](docs/evals/061-modes.md)
 shows which queries embeddings recovered and where ranking slipped across 95 regression cases.
 
-Try `evidence of residence` or `proof of domicile` to find utility bills.
-A [search benchmark](docs/evals/075-results.md) checks those phrases and tests
-whether unrelated records crowd out relevant documents.
-
-Try `Maria Garcia 2023 tax filing`. Document matches must contain the requested year.
-On a [fictional portfolio used for tuning](docs/evals/073-followup.md), hybrid search passed all
-24 strict checks. Review the owner and period on the original. The [scale benchmark](docs/evals/075-results.md#warm-search-latency)
-covers warm searches and pagination across 20,018 documents.
+Try `evidence of residence` to find utility bills or `Maria Garcia 2023 tax filing`
+to search by owner and year. Documents must contain the requested year.
+Check the original to confirm which period it covers.
 
 ## Project guide
 

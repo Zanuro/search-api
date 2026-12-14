@@ -1,0 +1,1037 @@
+{
+  "day": "2026-12-14",
+  "label": "TASK-075 stronger independent",
+  "dataset": "evals/datasets/search_independent.json",
+  "dataset_version": 1,
+  "targets": [
+    {
+      "metric": "document_recall_at_5",
+      "label": "Document recall@5",
+      "minimum": 0.9,
+      "actual": 1.0,
+      "met": true
+    },
+    {
+      "metric": "mrr",
+      "label": "MRR",
+      "minimum": 0.7,
+      "actual": 0.9696969696969697,
+      "met": true
+    },
+    {
+      "metric": "client_top_1",
+      "label": "Client top-1 accuracy",
+      "minimum": 0.9,
+      "actual": 1.0,
+      "met": true
+    }
+  ],
+  "summary": {
+    "queries": 38,
+    "queries_passed": 38,
+    "document_recall_at_5": 1.0,
+    "mrr": 0.9696969696969697,
+    "client_top_1": 1.0,
+    "client_queries": 12,
+    "document_queries": 21,
+    "ranked_queries": 33,
+    "empty_queries": 5,
+    "exhaustive_queries": 33,
+    "precision_at_5": 1.0,
+    "exhaustive_recall_at_5": 1.0,
+    "empty_accuracy": 1.0
+  },
+  "results": [
+    {
+      "id": "ind-01",
+      "q": "Ines Vega",
+      "kind": "client",
+      "top": [
+        "ines"
+      ],
+      "ranks": {
+        "ines": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "ines"
+          ],
+          "passed": true
+        },
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "ines"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-02",
+      "q": "Bell Cara",
+      "kind": "client",
+      "top": [
+        "cara"
+      ],
+      "ranks": {
+        "cara": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "cara"
+          ],
+          "passed": true
+        },
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "cara"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-03",
+      "q": "Ruth Fisher",
+      "kind": "client",
+      "top": [
+        "ruth"
+      ],
+      "ranks": {
+        "ruth": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "ruth"
+          ],
+          "passed": true
+        },
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "ruth"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-04",
+      "q": "t.vega@orchardrail.example.org",
+      "kind": "client",
+      "top": [
+        "tomas"
+      ],
+      "ranks": {
+        "tomas": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "tomas"
+          ],
+          "passed": true
+        },
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "tomas"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-05",
+      "q": "cobaltquay",
+      "kind": "client",
+      "top": [
+        "asha",
+        "ines"
+      ],
+      "ranks": {
+        "ines": 2,
+        "asha": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "ines",
+            "asha"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-06",
+      "q": "silvertram",
+      "kind": "client",
+      "top": [
+        "dan"
+      ],
+      "ranks": {
+        "dan": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "dan"
+          ],
+          "passed": true
+        },
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "dan"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-07",
+      "q": "ceramics studio",
+      "kind": "client",
+      "top": [
+        "ines"
+      ],
+      "ranks": {
+        "ines": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "ines"
+          ],
+          "passed": true
+        },
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "ines"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-08",
+      "q": "railway engineer",
+      "kind": "client",
+      "top": [
+        "tomas"
+      ],
+      "ranks": {
+        "tomas": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "tomas"
+          ],
+          "passed": true
+        },
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "tomas"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-09",
+      "q": "marine conservation",
+      "kind": "client",
+      "top": [
+        "cara"
+      ],
+      "ranks": {
+        "cara": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "cara"
+          ],
+          "passed": true
+        },
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "cara"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-10",
+      "q": "robotics founder",
+      "kind": "client",
+      "top": [
+        "leo"
+      ],
+      "ranks": {
+        "leo": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "leo"
+          ],
+          "passed": true
+        },
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "leo"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-11",
+      "q": "coastal flooding",
+      "kind": "client",
+      "top": [
+        "kim"
+      ],
+      "ranks": {
+        "kim": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "kim"
+          ],
+          "passed": true
+        },
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "kim"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-12",
+      "q": "jazz pianist",
+      "kind": "client",
+      "top": [
+        "dan"
+      ],
+      "ranks": {
+        "dan": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "dan"
+          ],
+          "passed": true
+        },
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "dan"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-13",
+      "q": "evidence of where I live",
+      "kind": "document",
+      "top": [
+        "d04",
+        "d13",
+        "d01"
+      ],
+      "ranks": {
+        "d01": 3,
+        "d04": 1,
+        "d13": 2
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "d01",
+            "d04",
+            "d13"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-14",
+      "q": "residential address proof",
+      "kind": "document",
+      "top": [
+        "d04",
+        "d13",
+        "d01"
+      ],
+      "ranks": {
+        "d01": 3,
+        "d04": 1,
+        "d13": 2
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "d01",
+            "d04",
+            "d13"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-15",
+      "q": "photo identification",
+      "kind": "document",
+      "top": [
+        "d14",
+        "d20",
+        "d02"
+      ],
+      "ranks": {
+        "d02": 3,
+        "d14": 1,
+        "d20": 2
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "d02",
+            "d14",
+            "d20"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-16",
+      "q": "pay details for April",
+      "kind": "document",
+      "top": [
+        "d09",
+        "d15"
+      ],
+      "ranks": {
+        "d09": 1,
+        "d15": 2
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "d09",
+            "d15"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-17",
+      "q": "personal tax returns",
+      "kind": "document",
+      "top": [
+        "d19",
+        "d05"
+      ],
+      "ranks": {
+        "d05": 2,
+        "d19": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "d05",
+            "d19"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-18",
+      "q": "payroll slips",
+      "kind": "document",
+      "top": [
+        "d15",
+        "d09"
+      ],
+      "ranks": {
+        "d09": 2,
+        "d15": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "d09",
+            "d15"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-19",
+      "q": "pension payments",
+      "kind": "document",
+      "top": [
+        "d03"
+      ],
+      "ranks": {
+        "d03": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "d03"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-20",
+      "q": "vesting schedule",
+      "kind": "document",
+      "top": [
+        "d07"
+      ],
+      "ranks": {
+        "d07": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "d07"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-21",
+      "q": "proceeds from selling shares",
+      "kind": "document",
+      "top": [
+        "d08"
+      ],
+      "ranks": {
+        "d08": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "d08"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-22",
+      "q": "probate papers",
+      "kind": "document",
+      "top": [
+        "d11"
+      ],
+      "ranks": {
+        "d11": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "d11"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-23",
+      "q": "train ticket",
+      "kind": "document",
+      "top": [
+        "d16"
+      ],
+      "ranks": {
+        "d16": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "d16"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-24",
+      "q": "low volatility",
+      "kind": "document",
+      "top": [
+        "d17"
+      ],
+      "ranks": {
+        "d17": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "d17"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-25",
+      "q": "2025 tax filing",
+      "kind": "document",
+      "top": [
+        "d19"
+      ],
+      "ranks": {
+        "d19": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "d19"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-26",
+      "q": "water damage",
+      "kind": "document",
+      "top": [
+        "d12"
+      ],
+      "ranks": {
+        "d12": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "d12"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-27",
+      "q": "Ines proof of residence",
+      "kind": "document",
+      "top": [
+        "d01"
+      ],
+      "ranks": {
+        "d01": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "d01"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-28",
+      "q": "Vega identity document",
+      "kind": "document",
+      "top": [
+        "d02"
+      ],
+      "ranks": {
+        "d02": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "d02"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-29",
+      "q": "pay slip for Kim Sato",
+      "kind": "document",
+      "top": [
+        "kim",
+        "d15"
+      ],
+      "ranks": {
+        "d15": 2
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "d15"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 0.5,
+      "passed": true
+    },
+    {
+      "id": "ind-30",
+      "q": "Asha Patel contract",
+      "kind": "document",
+      "top": [
+        "asha",
+        "d10"
+      ],
+      "ranks": {
+        "d10": 2
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "d10"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 0.5,
+      "passed": true
+    },
+    {
+      "id": "ind-31",
+      "q": "Roux inheritance",
+      "kind": "document",
+      "top": [
+        "d11"
+      ],
+      "ranks": {
+        "d11": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "d11"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-32",
+      "q": "Bell 2024 tax return",
+      "kind": "document",
+      "top": [
+        "d05"
+      ],
+      "ranks": {
+        "d05": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "d05"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-33",
+      "q": "Vega pension payments",
+      "kind": "document",
+      "top": [
+        "d03"
+      ],
+      "ranks": {
+        "d03": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "d03"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "ind-34",
+      "q": "volcanic ash permit",
+      "kind": "any",
+      "top": [],
+      "ranks": {},
+      "checks": [
+        {
+          "name": "expect_empty",
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": null,
+      "reciprocal_rank": null,
+      "passed": true
+    },
+    {
+      "id": "ind-35",
+      "q": "submarine navigation log",
+      "kind": "any",
+      "top": [],
+      "ranks": {},
+      "checks": [
+        {
+          "name": "expect_empty",
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": null,
+      "reciprocal_rank": null,
+      "passed": true
+    },
+    {
+      "id": "ind-36",
+      "q": "absent@northcanal.example.net",
+      "kind": "any",
+      "top": [],
+      "ranks": {},
+      "checks": [
+        {
+          "name": "expect_empty",
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": null,
+      "reciprocal_rank": null,
+      "passed": true
+    },
+    {
+      "id": "ind-37",
+      "q": "helicopter pilot",
+      "kind": "any",
+      "top": [],
+      "ranks": {},
+      "checks": [
+        {
+          "name": "expect_empty",
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": null,
+      "reciprocal_rank": null,
+      "passed": true
+    },
+    {
+      "id": "ind-38",
+      "q": "child custody order",
+      "kind": "any",
+      "top": [],
+      "ranks": {},
+      "checks": [
+        {
+          "name": "expect_empty",
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": null,
+      "reciprocal_rank": null,
+      "passed": true
+    }
+  ]
+}

@@ -462,3 +462,6 @@ TASK-074 — Offer fictional PDF samples in the playground
 
 TASK-075 — Improve residence and income queries and the shared address example
 - Recovered five paraphrases and tightened extra semantic matches. The 25 targeted cases pass and the 157 earlier results are unchanged. The live example requests three hits.
+
+TASK-076 — Publish the evaluation and benchmark evidence
+- Indexed eight search suites, 28 runs, the hosted comparison and the scale measurements. Identical results share a report, with original labels and checksums preserved.

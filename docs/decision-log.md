@@ -1896,3 +1896,13 @@ assignment check already does. A one-result example hid the seeded bill. Giving
 one fixture a ranking bonus would bias other searches. The reviewer can also
 search by the exact title. Revisit if shared uploads regularly displace the
 example beyond the first three results.
+
+### D-111 Preserve distinct evaluation results and identify repeat runs
+
+Accepted 2026-12-14 for TASK-076. The [archive](evals/075/README.md) keeps
+one JSON file for each distinct result, following D-078. Fifteen of the 28
+runs repeated a result under a different label. A [manifest](evals/075/runs.json)
+keeps the original labels and SHA-256 digests so readers can reconstruct and
+verify every run without duplicating ranked lists. Keep hosted observations
+separate from local measurements and omit credentials and deployment logs.
+Revisit the format if the report schema or serialization changes.

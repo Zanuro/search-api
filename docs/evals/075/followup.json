@@ -1,0 +1,619 @@
+{
+  "day": "2026-12-14",
+  "label": "TASK-075 stronger followup",
+  "dataset": "evals/datasets/search_followup.json",
+  "dataset_version": 1,
+  "targets": [
+    {
+      "metric": "document_recall_at_5",
+      "label": "Document recall@5",
+      "minimum": 0.9,
+      "actual": 1.0,
+      "met": true
+    },
+    {
+      "metric": "mrr",
+      "label": "MRR",
+      "minimum": 0.7,
+      "actual": 0.9210526315789473,
+      "met": true
+    },
+    {
+      "metric": "client_top_1",
+      "label": "Client top-1 accuracy",
+      "minimum": 0.9,
+      "actual": 1.0,
+      "met": true
+    }
+  ],
+  "summary": {
+    "queries": 24,
+    "queries_passed": 24,
+    "document_recall_at_5": 1.0,
+    "mrr": 0.9210526315789473,
+    "client_top_1": 1.0,
+    "client_queries": 2,
+    "document_queries": 17,
+    "ranked_queries": 19,
+    "empty_queries": 5,
+    "exhaustive_queries": 19,
+    "precision_at_5": 1.0,
+    "exhaustive_recall_at_5": 1.0,
+    "empty_accuracy": 1.0
+  },
+  "results": [
+    {
+      "id": "check-01",
+      "q": "tax filings 2023",
+      "kind": "document",
+      "top": [
+        "p03",
+        "p02"
+      ],
+      "ranks": {
+        "p02": 2,
+        "p03": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "p02",
+            "p03"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "check-02",
+      "q": "Elena Finch tax return 2022",
+      "kind": "document",
+      "top": [
+        "p01",
+        "finch"
+      ],
+      "ranks": {
+        "p01": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "p01"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "check-03",
+      "q": "income tax return 2020",
+      "kind": "any",
+      "top": [],
+      "ranks": {},
+      "checks": [
+        {
+          "name": "expect_empty",
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": null,
+      "reciprocal_rank": null,
+      "passed": true
+    },
+    {
+      "id": "check-04",
+      "q": "2023 tax return for Ivo Petrov",
+      "kind": "document",
+      "top": [
+        "p03",
+        "petrov"
+      ],
+      "ranks": {
+        "p03": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "p03"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "check-05",
+      "q": "2022 and 2023 tax returns",
+      "kind": "any",
+      "top": [],
+      "ranks": {},
+      "checks": [
+        {
+          "name": "expect_empty",
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": null,
+      "reciprocal_rank": null,
+      "passed": true
+    },
+    {
+      "id": "check-06",
+      "q": "proof of home address",
+      "kind": "document",
+      "top": [
+        "p16",
+        "p10",
+        "p04"
+      ],
+      "ranks": {
+        "p04": 3,
+        "p10": 2,
+        "p16": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "p04",
+            "p10",
+            "p16"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "check-07",
+      "q": "proof of residence for Jane Kirk",
+      "kind": "document",
+      "top": [
+        "kirk",
+        "p04"
+      ],
+      "ranks": {
+        "p04": 2
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "p04"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 0.5,
+      "passed": true
+    },
+    {
+      "id": "check-08",
+      "q": "Maya Nolan address evidence",
+      "kind": "document",
+      "top": [
+        "nolan",
+        "p10"
+      ],
+      "ranks": {
+        "p10": 2
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "p10"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 0.5,
+      "passed": true
+    },
+    {
+      "id": "check-09",
+      "q": "electricity bill 2025",
+      "kind": "document",
+      "top": [
+        "p04"
+      ],
+      "ranks": {
+        "p04": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "p04"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "check-10",
+      "q": "remuneration slips",
+      "kind": "document",
+      "top": [
+        "p06",
+        "p07",
+        "p08"
+      ],
+      "ranks": {
+        "p06": 1,
+        "p07": 2,
+        "p08": 3
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "p06",
+            "p07",
+            "p08"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "check-11",
+      "q": "November 2024 pay slips",
+      "kind": "document",
+      "top": [
+        "p08",
+        "p07"
+      ],
+      "ranks": {
+        "p07": 2,
+        "p08": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "p07",
+            "p08"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "check-12",
+      "q": "Remy Vidal payroll slip 2023",
+      "kind": "document",
+      "top": [
+        "p06",
+        "vidal"
+      ],
+      "ranks": {
+        "p06": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "p06"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "check-13",
+      "q": "salary slips for 2021",
+      "kind": "any",
+      "top": [],
+      "ranks": {},
+      "checks": [
+        {
+          "name": "expect_empty",
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": null,
+      "reciprocal_rank": null,
+      "passed": true
+    },
+    {
+      "id": "check-14",
+      "q": "proof of salary for Theo Snow",
+      "kind": "document",
+      "top": [
+        "snow",
+        "p08"
+      ],
+      "ranks": {
+        "p08": 2
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "p08"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 0.5,
+      "passed": true
+    },
+    {
+      "id": "check-15",
+      "q": "payroll software training",
+      "kind": "document",
+      "top": [
+        "p15"
+      ],
+      "ranks": {
+        "p15": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "p15"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "check-16",
+      "q": "documents proving inheritance",
+      "kind": "document",
+      "top": [
+        "p12"
+      ],
+      "ranks": {
+        "p12": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "p12"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "check-17",
+      "q": "photo identification documents",
+      "kind": "document",
+      "top": [
+        "p11",
+        "p17"
+      ],
+      "ranks": {
+        "p11": 1,
+        "p17": 2
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "p11",
+            "p17"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "check-18",
+      "q": "share disposal proceeds",
+      "kind": "document",
+      "top": [
+        "p14"
+      ],
+      "ranks": {
+        "p14": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "p14"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "check-19",
+      "q": "employee stock award",
+      "kind": "document",
+      "top": [
+        "p13"
+      ],
+      "ranks": {
+        "p13": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "p13"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "check-20",
+      "q": "pension statement 2024",
+      "kind": "document",
+      "top": [
+        "p18"
+      ],
+      "ranks": {
+        "p18": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "p18"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "check-21",
+      "q": "finch@harborlight.example.org",
+      "kind": "client",
+      "top": [
+        "finch"
+      ],
+      "ranks": {
+        "finch": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "finch"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "check-22",
+      "q": "Zoe Lin",
+      "kind": "client",
+      "top": [
+        "lin"
+      ],
+      "ranks": {
+        "lin": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "lin"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "check-23",
+      "q": "hurricane insurance renewal",
+      "kind": "any",
+      "top": [],
+      "ranks": {},
+      "checks": [
+        {
+          "name": "expect_empty",
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": null,
+      "reciprocal_rank": null,
+      "passed": true
+    },
+    {
+      "id": "check-24",
+      "q": "university admission letter",
+      "kind": "any",
+      "top": [],
+      "ranks": {},
+      "checks": [
+        {
+          "name": "expect_empty",
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": null,
+      "reciprocal_rank": null,
+      "passed": true
+    }
+  ]
+}
