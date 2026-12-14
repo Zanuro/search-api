@@ -33,7 +33,7 @@ also verified the hosted checks and local release recovery.
 
 ## Quality targets
 
-[`make eval`](evals/README.md) checks ranking; the index names the current report. The [local benchmark](evals/065-results.md#scale-check) measures warm search latency.
+[`make eval`](evals/README.md) checks ranking; the index names the current report. The [local benchmark](evals/075-results.md#warm-search-latency) measures warm search latency.
 
 - Both brief examples rank their target in the **top 3** (hard assertion in tests).
 - Golden set (`evals/datasets/search_golden.json`): document recall@5 ≥ 0.9, MRR ≥ 0.7;
@@ -48,7 +48,7 @@ also verified the hosted checks and local release recovery.
 - English content — D-021.
 - Data volume: hundreds to low thousands of documents (demo scale).
 
-[Pagination](api.md#pagination) was added in TASK-028 after the original brief. The [local benchmark](evals/065-results.md#scale-check) checks reads and page continuity at up to 20,018 documents. The default upload cap remains 500.
+[Pagination](api.md#pagination) was added in TASK-028 after the original brief. The [local benchmark](evals/075-results.md#warm-search-latency) checks reads and page continuity at up to 20,018 documents. The default upload cap remains 500.
 
 [Permanent deletes](api.md#permanent-deletion-in-api-03) were added in TASK-030 as a follow-up to the demo walkthrough.
 

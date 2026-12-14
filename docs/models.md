@@ -118,7 +118,9 @@ definitions are audited in the [scorer report](evals/2026-12-12-scorers.md) (D-0
   `expect_empty` (no results).
 - **False positives (FPs).** Negative queries (`expect_empty`) that returned anything.
 - **Cut-off (floor) sweep.** The ranker drops passages whose cosine similarity is below the floor
-  (0.67 for bge-small, D-036). For other models the benchmark shifts every similarity so the
+  (0.67 for bge-small, D-036). Since [TASK-075](evals/075-results.md), a semantic-only
+  addition to a nonempty keyword list needs another 0.08. The earlier model comparison
+  predates this rule. For other models the benchmark shifts every similarity so the
   unchanged ranker acts as if the floor were 0.30, 0.35 … 0.90 or 0.67 (D-074). The best floor
   is chosen on golden only: most passing queries, then fewest FPs, then MRR, then recall@5. A tie
   across several floors takes the middle one (the higher middle for an even count). Held-out and

@@ -459,3 +459,6 @@ TASK-073 — Check financial search and demonstrate file imports
 
 TASK-074 — Offer fictional PDF samples in the playground
 - Added a one-click PDF portfolio, public downloads, Nevis branding and a tenth walkthrough. Verified all three uploads, reference searches and cleanup.
+
+TASK-075 — Improve residence and income queries and the shared address example
+- Recovered five paraphrases and tightened extra semantic matches. The 25 targeted cases pass and the 157 earlier results are unchanged. The live example requests three hits.

@@ -20,7 +20,7 @@ The request limits reflect TASK-068.
 2. **Clients are matched by tiers.** Exact 1.0; every query word starts a word of the name or
    email 0.8 (D-061); typo 0.5–0.7; description 0.4 (D-032).
 3. **Documents are hybrid.** Concept-map keywords plus embeddings, fused by RRF (k = 60),
-   passages below cosine 0.67 dropped. A document scores at most 0.4 unless both channels agree,
+   a cosine floor of 0.67, raised to 0.75 for extra documents alongside keyword hits. A document scores at most 0.4 unless both channels agree,
    and at most 0.7 when they do, so a name or email match always lists first (D-036, D-064).
 4. **Measured, with a caveat.** Golden recall@5 went 0.17 → 0.89 → 1.00 on 18 queries that also
    guided tuning. Held-out queries went 5/17 → 15/17 after the concept-map gaps (D-072).
@@ -440,7 +440,7 @@ Entry: `web/search.py` → `SearchService.search` (`search/service.py`).
 | 6. Document lexical | FTS on title (A), tags (B), content (C) + OR-ed evidence phrases | `search/postgres_documents.py` |
 | 7. Document semantic | Reuse the cached query vector or run BGE. Read the 120 nearest passages by cosine, best passage per doc. Model down → skip this channel, rank on keywords, mark the page degraded | `_NEAREST`, `CANDIDATE_POOL = 120`, `_semantic` (D-065) |
 | 8. Context rule | If the purpose had extra words (a name, a year), semantic hits must also be lexical hits | `service.py` (D-035, D-036) |
-| 9. Fusion | Drop cosine < 0.67; RRF `1/(60 + position)` per channel; normalise | `search/ranker.py` |
+| 9. Fusion | Apply the 0.67 floor (0.75 for extra documents alongside keyword hits); RRF `1/(60 + position)` per channel; normalise | `search/ranker.py` |
 | 10. Merge | Clients and documents by score; ties → clients first, then newest | `merge` (D-011) |
 | 11. Page | Offset cursor bound to the window's ordered ids and to whether it was degraded; 3 MB page budget | `domain/paging.py` (ADR 0009, D-065) |
 | 12. Respond | JSON array; headers `X-Next-Cursor`, `X-Search-Window: 200`, `X-Search-Degraded: semantic` when the model was down | `web/search.py` |
@@ -518,9 +518,10 @@ deliberate: names and emails are identifiers, where character matching beats sem
 
 ### 4.5 Worked example: `address proof`
 
-Expected order (`docs/evals/2026-12-12-search-pages.md`): electricity bill (`jd_utility`), bank
+On a fresh local seed, the expected order starts with the electricity bill (`jd_utility`), bank
 statement (`mg_bank`), tenancy agreement (`lo_lease`), water and gas invoice (`mg_water`).
-Top hit (`docs/api.md`, `docs/examples.md`):
+On the shared demo, look for the March bill among the first three hits. Other bills can rank first.
+Here is the local bill excerpt.
 
 ```json
 {"type": "document", "score": 0.4,
@@ -535,9 +536,9 @@ Why each result appears:
 1. **Clients:** no client has both `address` and `proof` in name/email or description; no
    trigram match ≥ 0.3. No client hits.
 2. **Concept expansion** (`expand` in `search/concept_map.py`): `address proof` is a trigger of
-   the *proof of address* concept. It yields 11 evidence phrases: utility bill, electricity bill,
+   the *proof of address* concept. It yields 12 evidence phrases including utility bill, electricity bill,
    gas bill, water bill, gas invoice, council tax bill, bank statement, mortgage statement,
-   tenancy agreement, lease agreement, rental agreement. Context is empty because every query
+   tenancy agreement, residential lease, residential rental agreement and apartment lease. Context is empty because every query
    word belongs to the trigger.
 3. **Keyword channel** (`search/postgres_documents.py`):
    - The plain query `address & proof` matches **no** document (none contains "proof"). That is
@@ -1021,7 +1022,7 @@ makes that a one-adapter change plus `make reindex`.
 **15. Where does 0.67 come from? What if a real paraphrase scores below it?**
 Measured on the golden passages: the closest match to `quantum chromodynamics` was 0.533, an
 unrelated cap table scored 0.637 for `employee shares vesting`, the RSU letter 0.756 (D-036).
-0.67 sits between. It is model- and corpus-specific; the revisit trigger is exactly "held-out
+0.67 sits between. [TASK-075](evals/075-results.md) requires 0.75 for a semantic hit that adds a new record beside keyword results. It is model- and corpus-specific; the revisit trigger is exactly "held-out
 paraphrases fall below the floor". A reranker or a better model are the next levers.
 
 **16. Why can a document never beat a client name or email match?**
@@ -1181,7 +1182,7 @@ now regression checks. They use the same small corpus of fictional documents.
 | Cold starts | First semantic search after idle took 7.606 s | `docs/development-history.md` |
 | Keyword relevance | `ts_rank`, not BM25; no field-length normalisation | spike |
 | Concept map | 12 hand-curated English groups. Unlisted phrasing may miss. Exact owner names filter both document channels. | D-084, D-085 |
-| Semantic floor | 0.67 tuned to this model and corpus | D-036 |
+| Semantic floor | 0.67, rising to 0.75 for additional documents alongside keyword hits | D-036, D-109 |
 | Long documents | can fill several of the 120 nearest-passage slots | ADR 0001, ADR 0009 |
 | Search paging | at most 200 hits for any `type`; any write that changes the window invalidates cursors (422) | ADR 0009, D-062 |
 | Latency path | the client, keyword and semantic channels run at once (D-066), and repeated queries can reuse the BGE vector | `search/service.py`, `docs/evals/2026-12-12-search-pages.md` |

@@ -287,3 +287,28 @@ def test_dated_pension_statements_require_statement_evidence_for_that_year():
     assert {e.context for e in found} == {"2025"}
     assert "pension statement" in phrases("pension benefit statements")
     assert not expand("retirement contribution")
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "proof of domicile",
+        "evidence of residence",
+        "evidence of residency",
+        "verification of residence",
+        "verification of residency",
+        "residence verification",
+    ],
+)
+def test_residence_checks_find_bills_and_keep_the_requested_year(query):
+    assert ("utility bill", "2025") in [(e.phrase, e.context) for e in expand(f"{query} 2025")]
+    assert "utility bill" not in phrases("residence permit")
+
+
+def test_income_evidence_includes_wage_records_but_the_reverse_stays_specific():
+    income = expand("proof of income 2025")
+    assert {"pay stub", "paystub", "payroll slip", "remuneration slip"} <= {
+        e.phrase for e in income
+    }
+    assert {e.context for e in income} == {"2025"}
+    assert not {"tax return", "pension statement", "employment contract"} & set(phrases("pay stub"))

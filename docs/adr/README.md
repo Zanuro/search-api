@@ -46,3 +46,5 @@ What gets easier, what gets harder, what we must watch.
 [0010. Choose one summarizer for each environment](0010-summary-profiles.md) · accepted (supersedes provider selection in 0003)
 
 [0011. Run file imports on the existing API and PostgreSQL](0011-file-imports.md) · accepted
+
+[0012. Require stronger similarity to add documents beside keyword hits](0012-semantic-evidence.md) · accepted (supersedes the single cutoff in 0001)

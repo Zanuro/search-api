@@ -2,6 +2,14 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-075
+
+**2026-12-14 · Improve residence and income search.** The
+[benchmark](evals/075-results.md) checks missed paraphrases, competing records,
+owner restrictions and years. Search now asks for stronger similarity to add
+a new document alongside keyword matches. The [reviewer example](examples.md#find-proof-of-address)
+and live check both use three results to allow for other bills.
+
 ## TASK-074
 
 **2026-12-13 · Try three fictional PDFs from the playground.** [PDF samples](../README.md#try-sample-pdfs)

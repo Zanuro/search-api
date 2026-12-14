@@ -8,7 +8,9 @@ release smoke command remains read-only.
 
 Open [Swagger UI](https://nevis-search-api.vercel.app/docs), click **Authorize**
 and paste the key supplied privately. Open **GET /search**, choose **Try it out**,
-set `q` to `NevisWealth` or `address proof` and click **Execute**. Each key allows
+set `q` to `NevisWealth` or `address proof` and click **Execute**. For the latter,
+set `limit=3` and look for **Electricity bill March 2024**. Other bills may rank
+ahead of it. The live smoke test uses the same three-result request. Each key allows
 reads and writes across this shared workspace. Starting in 0.3 every key can
 permanently delete clients and documents. Use fictional data only. Each key may
 send 60 reads and 30 writes per minute. The next request in either category gets `429` with

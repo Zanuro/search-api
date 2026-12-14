@@ -1,11 +1,10 @@
 # Search examples
 
-These nine response excerpts come from the [deployed API](https://nevis-search-api.vercel.app/docs)
-on 2026-12-12. They preserve result order and all values shown. Only the last request
+These nine examples use the fictional seed records. The [deployed API](https://nevis-search-api.vercel.app/docs)
+also contains shared uploads, so the order and number of hits can change. Only the last request
 returns an error. For the complete field list see the [API reference](api.md).
 
-The bill below retains its original stored summary. New uploads prioritize the account holder
-over the billing period. See the [summary checks](evals/058-summaries.md).
+The [summary checks](evals/058-summaries.md) explain why existing records and fresh uploads can have different summaries.
 
 Run the commands as written after `make seed` on a fresh local stack with no keys.
 To replay them online, enter the same query parameters in Swagger after **Authorize**.
@@ -31,17 +30,19 @@ curl 'http://localhost:8000/search?q=NevisWealth'
 
 ## Find proof of address
 
-The top result shows which evidence matched the request. Remove `limit=1` to see all four.
+Find **Electricity bill March 2024** among the first three hits. The excerpt shows
+only that document. A shared upload can also match. Search for
+`electricity bill March 2024` to narrow the results by title and year.
 
 ```bash
-curl 'http://localhost:8000/search?q=address+proof&limit=1'
+curl 'http://localhost:8000/search?q=address+proof&limit=3'
 ```
 ```json
 [{
   "type": "document", "matched_terms": ["utility bill", "electricity bill"],
   "document": {
     "title": "Electricity bill March 2024",
-    "summary": "Con Edison electricity utility bill for the service address 12 Main Street, New York, NY. Billing period 1 March 2024 to 31 March 2024. Amount due $84.20 by 20 April 2024."
+    "owner_name": "John Doe"
   }
 }]
 ```

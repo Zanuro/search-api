@@ -46,11 +46,15 @@ def _get(
     expected: int = 200,
     key: SecretStr | None = None,
     query: str | None = None,
+    limit: int | None = None,
 ) -> httpx.Response:
+    params = {"q": query} if query else {}
+    if limit is not None:
+        params["limit"] = str(limit)
     try:
         response = api.get(
             path,
-            params={"q": query} if query else None,
+            params=params,
             headers={"X-API-Key": key.get_secret_value()} if key else None,
             follow_redirects=False,
             timeout=60,
@@ -134,7 +138,7 @@ def client(api: httpx.Client, key: SecretStr) -> None:
 
 
 def address(api: httpx.Client, key: SecretStr) -> None:
-    response = _get(api, "address", "/search", query="address proof", key=key)
+    response = _get(api, "address", "/search", query="address proof", limit=3, key=key)
     hits = _json("address", response, _HITS)
     if not any(
         isinstance(hit, _DocumentHit)

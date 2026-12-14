@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "notes": "Targeted reproduction using fictional documents after manual testing. A pass requires at least one listed example in the top five. These cases were selected to show vocabulary gaps and controls. They do not estimate general quality.",
+  "clients": [
+    {
+      "key": "asha",
+      "first_name": "Asha",
+      "last_name": "Thorne",
+      "email": "Asha@example.org"
+    },
+    {
+      "key": "noel",
+      "first_name": "Noel",
+      "last_name": "Thorne",
+      "email": "Noel@example.org"
+    },
+    {
+      "key": "jamie",
+      "first_name": "Jamie",
+      "last_name": "Thorne",
+      "email": "Jamie@example.org"
+    },
+    {
+      "key": "aria",
+      "first_name": "Aria",
+      "last_name": "Thorne",
+      "email": "Aria@example.org"
+    },
+    {
+      "key": "piers",
+      "first_name": "Piers",
+      "last_name": "Thorne",
+      "email": "Piers@example.org"
+    },
+    {
+      "key": "sally",
+      "first_name": "Sally",
+      "last_name": "Thorne",
+      "email": "Sally@example.org"
+    }
+  ],
+  "documents": [
+    {
+      "key": "utility",
+      "client": "asha",
+      "title": "Record Asha",
+      "content": "This is a utility bill for domestic electricity supplied to 9 Willow Close. Outstanding amount GBP 41."
+    },
+    {
+      "key": "short-bill",
+      "client": "noel",
+      "title": "Record Noel",
+      "content": "Utility bill"
+    },
+    {
+      "key": "electricity",
+      "client": "jamie",
+      "title": "Record Jamie",
+      "content": "Home electricity bill for the month of May. Account holder Jamie. Service address 24 Oxford Road."
+    },
+    {
+      "key": "invoice",
+      "client": "aria",
+      "title": "Record Aria",
+      "content": "An invoice from the electricity provider for the period June to July at 1 High Street."
+    },
+    {
+      "key": "pay-stub",
+      "client": "piers",
+      "title": "Record Piers",
+      "content": "A pay stub showing gross income of USD 4000 for January."
+    },
+    {
+      "key": "passport",
+      "client": "sally",
+      "title": "Record Sally",
+      "content": "Passport issued in London. Expires in August 2030."
+    }
+  ],
+  "queries": [
+    {
+      "id": "address-1",
+      "q": "address proof",
+      "kind": "document",
+      "expect_any_top5": [
+        "utility",
+        "short-bill",
+        "electricity"
+      ]
+    },
+    {
+      "id": "address-2",
+      "q": "proof of residence",
+      "kind": "document",
+      "expect_any_top5": [
+        "utility",
+        "short-bill",
+        "electricity"
+      ]
+    },
+    {
+      "id": "address-3",
+      "q": "proof of residency",
+      "kind": "document",
+      "expect_any_top5": [
+        "utility",
+        "short-bill",
+        "electricity"
+      ]
+    },
+    {
+      "id": "address-4",
+      "q": "proof of where I live",
+      "kind": "document",
+      "expect_any_top5": [
+        "utility",
+        "short-bill",
+        "electricity"
+      ]
+    },
+    {
+      "id": "address-5",
+      "q": "proof of domicile",
+      "kind": "document",
+      "expect_any_top5": [
+        "utility",
+        "short-bill",
+        "electricity"
+      ]
+    },
+    {
+      "id": "address-6",
+      "q": "evidence of residence",
+      "kind": "document",
+      "expect_any_top5": [
+        "utility",
+        "short-bill",
+        "electricity"
+      ]
+    },
+    {
+      "id": "address-7",
+      "q": "verification of residency",
+      "kind": "document",
+      "expect_any_top5": [
+        "utility",
+        "short-bill",
+        "electricity"
+      ]
+    },
+    {
+      "id": "address-8",
+      "q": "residence verification",
+      "kind": "document",
+      "expect_any_top5": [
+        "utility",
+        "short-bill",
+        "electricity"
+      ]
+    },
+    {
+      "id": "income-1",
+      "q": "pay stub",
+      "kind": "document",
+      "expect_any_top5": [
+        "pay-stub"
+      ]
+    },
+    {
+      "id": "income-2",
+      "q": "proof of income",
+      "kind": "document",
+      "expect_any_top5": [
+        "pay-stub"
+      ]
+    },
+    {
+      "id": "identity-1",
+      "q": "identity proof",
+      "kind": "document",
+      "expect_any_top5": [
+        "passport"
+      ]
+    },
+    {
+      "id": "identity-2",
+      "q": "photo identification",
+      "kind": "document",
+      "expect_any_top5": [
+        "passport"
+      ]
+    }
+  ]
+}

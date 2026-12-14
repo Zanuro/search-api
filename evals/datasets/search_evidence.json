@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "notes": "Fictional controls for evidence phrases, near misses, dates and competing results. The two bills are both relevant to broad searches.",
+  "clients": [
+    {"key": "bruno", "first_name": "Bruno", "last_name": "West", "email": "bruno@example.org"},
+    {"key": "ines", "first_name": "Ines", "last_name": "Lowe", "email": "ines@example.org"}
+  ],
+  "documents": [
+    {"key": "bill", "client": "bruno", "title": "Electricity bill March 2024", "content": "Utility bill for domestic supply in March 2024."},
+    {"key": "second", "client": "bruno", "title": "Statement copy", "content": "Address proof. Electricity bill issued in March 2024 for household power."},
+    {"key": "water", "client": "ines", "title": "Invoice 2025", "content": "Water bill issued in June 2025."},
+    {"key": "stub", "client": "ines", "title": "June 2025", "content": "Paystub with monthly net earnings."},
+    {"key": "payroll", "client": "ines", "title": "June 2024", "content": "Payroll slip from North Wind, showing salary and deductions."},
+    {"key": "wages", "client": "bruno", "title": "April 2024", "content": "Remuneration slip with hours worked and tax withheld."},
+    {"key": "policy", "client": "bruno", "title": "Company policy", "content": "Payroll software for 2025. Verify the delivery address before mailing."},
+    {"key": "permit", "client": "ines", "title": "Identity", "content": "Residence permit issued in 2024."}
+  ],
+  "queries": [
+    {"id": "shared", "q": "address proof", "kind": "document", "expect_top3_include": ["bill"], "expect_exact_top5": ["bill", "second", "water"]},
+    {"id": "specific", "q": "electricity bill March 2024", "kind": "document", "expect_top": ["bill"], "expect_exact_top5": ["bill", "second"]},
+    {"id": "evidence", "q": "evidence of residency", "kind": "document", "expect_exact_top5": ["bill", "second", "water"]},
+    {"id": "verify", "q": "verification of residence 2025", "kind": "document", "expect_exact_top5": ["water"]},
+    {"id": "owner", "q": "Ines Lowe residence verification", "kind": "document", "expect_exact_top5": ["water"], "allow_top5": ["ines"]},
+    {"id": "absent", "q": "proof of domicile 2023", "kind": "document", "expect_empty": true},
+    {"id": "permit", "q": "residence permit", "kind": "document", "expect_exact_top5": ["permit"]},
+    {"id": "tax", "q": "tax residence verification", "kind": "document", "expect_empty": true},
+    {"id": "income", "q": "income verification", "kind": "document", "expect_exact_top5": ["stub", "payroll", "wages"]},
+    {"id": "pay-period", "q": "proof of earnings 2024", "kind": "document", "expect_exact_top5": ["payroll", "wages"]},
+    {"id": "owner-income", "q": "Ines Lowe evidence of income 2025", "kind": "document", "expect_exact_top5": ["stub"], "allow_top5": ["ines"]},
+    {"id": "absent-pay", "q": "proof of income 2021", "kind": "document", "expect_empty": true},
+    {"id": "software", "q": "payroll software", "kind": "document", "expect_exact_top5": ["policy"]}
+  ]
+}
