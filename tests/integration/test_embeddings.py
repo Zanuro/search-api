@@ -34,3 +34,11 @@ async def test_real_hybrid_search_on_the_golden_data(empty_database):
         assert by_id[key].passed, by_id[key]
     assert by_id["no-match"].top == []
     assert by_id["client-description"].top[0] == "sofia_rossi"
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("suite", ["paraphrases", "evidence"])
+async def test_real_hybrid_search_on_residence_and_income_records(empty_database, suite):
+    dataset = DEFAULT_DATASET.with_name(f"search_{suite}.json")
+    results = await evaluate(empty_database, load_eval_dataset(dataset))
+    assert [result.id for result in results if not result.passed] == []

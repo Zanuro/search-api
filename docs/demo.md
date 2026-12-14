@@ -115,8 +115,9 @@ specified. Read the first hit, its type and matched fields.
 
 ## 2. Find evidence and verify a summary
 
-1. Search for `address proof`. Open the March 2024 electricity bill in
-   the top three. Its content preview says “utility bill”.
+1. Search for `address proof` with `limit=3`. Open **Electricity bill March 2024**.
+   Its preview says “utility bill”. Another bill can rank first on the shared demo.
+   To narrow the list, search for `electricity bill March 2024`.
 2. Copy the document ID into **GET /documents/{document_id}**. Compare the
    summary, client ID and original content. The creation timestamp has a timezone.
 3. Read the owner with **GET /clients/{client_id}** and the inventory with

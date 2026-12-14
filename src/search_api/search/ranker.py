@@ -31,6 +31,7 @@ DESCRIPTION_SCORE = 0.4
 DOCUMENT_CEILING = FUZZY_BASE + FUZZY_SPAN
 RRF_K = 60
 SEMANTIC_FLOOR = 0.67
+EXTRA_DOCUMENT_FLOOR = 0.75
 
 
 def rank_clients(
@@ -56,13 +57,26 @@ def rank_clients(
     return hits[:limit]
 
 
+def _semantic_hits(
+    lexical: Sequence[DocumentCandidate], semantic: Sequence[DocumentCandidate]
+) -> list[DocumentCandidate]:
+    """Require stronger similarity to introduce an extra record beside direct evidence."""
+    matched = {c.document.id for c in lexical}
+    return [
+        c
+        for c in semantic
+        if c.rank >= SEMANTIC_FLOOR
+        and (not matched or c.document.id in matched or c.rank >= EXTRA_DOCUMENT_FLOOR)
+    ]
+
+
 def rank_documents(
     candidates: Sequence[DocumentCandidate], semantic: Sequence[DocumentCandidate] = ()
 ) -> list[DocumentHit]:
     """Reciprocal rank fusion, ties sharing a position. Prefer lexical evidence for display."""
     scores: dict[UUID, float] = {}
     evidence: dict[UUID, DocumentCandidate] = {}
-    for channel in (candidates, [c for c in semantic if c.rank >= SEMANTIC_FLOOR]):
+    for channel in (candidates, _semantic_hits(candidates, semantic)):
         previous = None
         position = 0
         for index, candidate in enumerate(sorted(channel, key=lambda c: -c.rank), 1):

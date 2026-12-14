@@ -1,5 +1,13 @@
 # Assignment and hosting review
 
+## Residence and income follow-up · TASK-075
+
+The [recheck](evals/075-results.md) reproduced five missed paraphrases.
+Both new sets now pass, and the original 157 queries kept their reported
+results. On the shared deployment another bill ranked first. The [example](examples.md#find-proof-of-address)
+and live smoke test request three hits so the March bill remains visible
+in second place. A fresh seed still ranks it first.
+
 ## File upload and search follow-up · TASK-073
 
 The [PDF walkthrough](demos/file-upload.mp4) shows a file drop, HTTP 202,

@@ -278,3 +278,23 @@ def test_semantic_floor_excludes_weak_matches_without_removing_lexical_hits():
     assert rank_documents([], [weak]) == []
     assert [h.document for h in rank_documents([], [weak, strong])] == [strong.document]
     assert [h.document for h in rank_documents([weak])] == [weak.document]
+
+
+def test_weak_semantic_only_hits_do_not_compete_with_direct_evidence():
+    bill = document_candidate(rank=0.1, terms=("water bill",))
+    permit = document_candidate(rank=0.736, terms=())
+    invoice = document_candidate(rank=0.75, terms=())
+
+    hits = rank_documents([bill], [permit, invoice])
+    assert {h.document.id for h in hits} == {bill.document.id, invoice.document.id}
+    assert [h.document for h in rank_documents([], [permit])] == [permit.document]
+
+
+def test_moderate_similarity_still_corroborates_a_keyword_match():
+    first = document_candidate(rank=0.9)
+    bill = document_candidate(rank=0.5)
+    passage = bill.model_copy(update={"rank": 0.67, "matched_terms": []})
+
+    hits = rank_documents([first, bill], [passage])
+    assert hits[0].document == bill.document
+    assert hits[0].score == DOCUMENT_CEILING

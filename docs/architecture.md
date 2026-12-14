@@ -224,7 +224,9 @@ per client repository and perform the same cascade without yielding.
 2. Skip the excluded type when `type` is set. Take up to 200 client candidates and up to 120 per document channel; client-only search skips the document channels and the model. The client, keyword and semantic (embed, then nearest) channels run at once, each on its own pooled connection; a failure in one cancels the others (D-066).
 3. Score clients by exact match, substring, trigram similarity and description full-text search.
 4. Expand document terms with the concept map, then retrieve the nearest embedded passages.
-   Keep the best passage per document and apply the cosine floor of 0.67. Fuse the lexical
+   Keep the best passage per document. The cosine floor is 0.67 for agreement or when the
+   keyword list is empty. Adding a new document to a nonempty keyword list requires 0.75
+   ([ADR 0012](adr/0012-semantic-evidence.md)). Fuse the lexical
    and semantic rankings using [RRF](adr/0001-hybrid-document-search.md) (k=60). Scale the
    best document to 0.7 when both channels agree and to 0.4 otherwise, below every client name
    or email match (D-036, D-064). When the model fails, the semantic channel is skipped, the

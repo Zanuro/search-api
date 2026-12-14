@@ -253,6 +253,17 @@ def test_client_search_empty_list_has_a_named_failure():
         checks.client(api, KEY)
 
 
+def test_reviewer_example_finds_the_seeded_bill_beside_another_matching_record():
+    def respond(request: httpx.Request) -> httpx.Response:
+        assert dict(request.url.params) == {"q": "address proof", "limit": "3"}
+        other = {**grant(), "title": "Another bill", "content": "Electricity bill"}
+        bill = {**grant(), "title": "Electricity bill March 2024", "content": "Utility bill"}
+        return httpx.Response(200, json=[hit(other), hit(bill)])
+
+    with fake_api(respond) as api:
+        checks.address(api, KEY)
+
+
 def test_address_search_requires_the_bill_in_the_top_three():
     def respond(request: httpx.Request) -> httpx.Response:
         assert request.url.params["q"] == "address proof"

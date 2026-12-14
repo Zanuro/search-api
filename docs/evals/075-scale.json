@@ -1,0 +1,346 @@
+[
+  {
+    "clients": 8,
+    "documents": 18,
+    "chunks": 18,
+    "pagination_checked": false,
+    "concurrency": 1,
+    "samples": 240,
+    "ok": 240,
+    "errors": {},
+    "failures_by_query": {},
+    "ok_per_second": 271.71,
+    "all_requests_ms": {
+      "p50_ms": 3.58,
+      "p95_ms": 4.92,
+      "p99_ms": 6.52
+    },
+    "latency": {
+      "p50_ms": 3.58,
+      "p95_ms": 4.92,
+      "p99_ms": 6.52
+    },
+    "by_query": {
+      "NevisWealth": {
+        "p50_ms": 2.71,
+        "p95_ms": 3.64,
+        "p99_ms": 9.02
+      },
+      "address proof": {
+        "p50_ms": 2.79,
+        "p95_ms": 3.44,
+        "p99_ms": 16.97
+      },
+      "2023 tax filing": {
+        "p50_ms": 3.63,
+        "p95_ms": 4.44,
+        "p99_ms": 5.45
+      },
+      "Maria Garcia proof of address": {
+        "p50_ms": 3.87,
+        "p95_ms": 4.92,
+        "p99_ms": 5.51
+      },
+      "employee shares vesting": {
+        "p50_ms": 3.55,
+        "p95_ms": 5.1,
+        "p99_ms": 6.13
+      },
+      "quantum chromodynamics": {
+        "p50_ms": 3.96,
+        "p95_ms": 4.68,
+        "p99_ms": 5.16
+      }
+    }
+  },
+  {
+    "clients": 8,
+    "documents": 18,
+    "chunks": 18,
+    "pagination_checked": false,
+    "concurrency": 8,
+    "samples": 240,
+    "ok": 240,
+    "errors": {},
+    "failures_by_query": {},
+    "ok_per_second": 545.07,
+    "all_requests_ms": {
+      "p50_ms": 14.98,
+      "p95_ms": 22.19,
+      "p99_ms": 34.97
+    },
+    "latency": {
+      "p50_ms": 14.98,
+      "p95_ms": 22.19,
+      "p99_ms": 34.97
+    },
+    "by_query": {
+      "address proof": {
+        "p50_ms": 9.42,
+        "p95_ms": 15.75,
+        "p99_ms": 22.28
+      },
+      "NevisWealth": {
+        "p50_ms": 8.46,
+        "p95_ms": 16.0,
+        "p99_ms": 21.22
+      },
+      "2023 tax filing": {
+        "p50_ms": 14.12,
+        "p95_ms": 20.68,
+        "p99_ms": 37.58
+      },
+      "employee shares vesting": {
+        "p50_ms": 15.86,
+        "p95_ms": 23.85,
+        "p99_ms": 29.07
+      },
+      "Maria Garcia proof of address": {
+        "p50_ms": 16.11,
+        "p95_ms": 23.96,
+        "p99_ms": 34.97
+      },
+      "quantum chromodynamics": {
+        "p50_ms": 16.9,
+        "p95_ms": 22.19,
+        "p99_ms": 36.29
+      }
+    }
+  },
+  {
+    "clients": 508,
+    "documents": 1018,
+    "chunks": 1018,
+    "pagination_checked": true,
+    "concurrency": 1,
+    "samples": 280,
+    "ok": 280,
+    "errors": {},
+    "failures_by_query": {},
+    "ok_per_second": 145.49,
+    "all_requests_ms": {
+      "p50_ms": 6.55,
+      "p95_ms": 9.18,
+      "p99_ms": 20.4
+    },
+    "latency": {
+      "p50_ms": 6.55,
+      "p95_ms": 9.18,
+      "p99_ms": 20.4
+    },
+    "by_query": {
+      "NevisWealth": {
+        "p50_ms": 4.97,
+        "p95_ms": 6.33,
+        "p99_ms": 11.76
+      },
+      "address proof": {
+        "p50_ms": 5.1,
+        "p95_ms": 6.69,
+        "p99_ms": 7.29
+      },
+      "2023 tax filing": {
+        "p50_ms": 6.45,
+        "p95_ms": 7.92,
+        "p99_ms": 8.44
+      },
+      "Maria Garcia proof of address": {
+        "p50_ms": 8.52,
+        "p95_ms": 10.01,
+        "p99_ms": 14.28
+      },
+      "employee shares vesting": {
+        "p50_ms": 7.03,
+        "p95_ms": 8.12,
+        "p99_ms": 17.29
+      },
+      "quantum chromodynamics": {
+        "p50_ms": 6.89,
+        "p95_ms": 9.41,
+        "p99_ms": 22.32
+      },
+      "ledger": {
+        "p50_ms": 5.83,
+        "p95_ms": 8.31,
+        "p99_ms": 20.4
+      }
+    }
+  },
+  {
+    "clients": 508,
+    "documents": 1018,
+    "chunks": 1018,
+    "pagination_checked": true,
+    "concurrency": 8,
+    "samples": 280,
+    "ok": 280,
+    "errors": {},
+    "failures_by_query": {},
+    "ok_per_second": 352.22,
+    "all_requests_ms": {
+      "p50_ms": 21.95,
+      "p95_ms": 37.54,
+      "p99_ms": 43.71
+    },
+    "latency": {
+      "p50_ms": 21.95,
+      "p95_ms": 37.54,
+      "p99_ms": 43.71
+    },
+    "by_query": {
+      "NevisWealth": {
+        "p50_ms": 14.23,
+        "p95_ms": 26.67,
+        "p99_ms": 34.96
+      },
+      "address proof": {
+        "p50_ms": 18.35,
+        "p95_ms": 31.37,
+        "p99_ms": 35.36
+      },
+      "ledger": {
+        "p50_ms": 13.91,
+        "p95_ms": 27.02,
+        "p99_ms": 31.69
+      },
+      "2023 tax filing": {
+        "p50_ms": 22.57,
+        "p95_ms": 38.38,
+        "p99_ms": 41.71
+      },
+      "Maria Garcia proof of address": {
+        "p50_ms": 28.61,
+        "p95_ms": 37.23,
+        "p99_ms": 43.71
+      },
+      "quantum chromodynamics": {
+        "p50_ms": 27.09,
+        "p95_ms": 43.42,
+        "p99_ms": 46.81
+      },
+      "employee shares vesting": {
+        "p50_ms": 22.94,
+        "p95_ms": 38.7,
+        "p99_ms": 40.04
+      }
+    }
+  },
+  {
+    "clients": 10008,
+    "documents": 20018,
+    "chunks": 20018,
+    "pagination_checked": true,
+    "concurrency": 1,
+    "samples": 280,
+    "ok": 280,
+    "errors": {},
+    "failures_by_query": {},
+    "ok_per_second": 20.1,
+    "all_requests_ms": {
+      "p50_ms": 49.75,
+      "p95_ms": 86.36,
+      "p99_ms": 90.57
+    },
+    "latency": {
+      "p50_ms": 49.75,
+      "p95_ms": 86.36,
+      "p99_ms": 90.57
+    },
+    "by_query": {
+      "NevisWealth": {
+        "p50_ms": 30.72,
+        "p95_ms": 31.83,
+        "p99_ms": 35.04
+      },
+      "address proof": {
+        "p50_ms": 33.54,
+        "p95_ms": 34.7,
+        "p99_ms": 36.75
+      },
+      "2023 tax filing": {
+        "p50_ms": 49.98,
+        "p95_ms": 52.34,
+        "p99_ms": 53.78
+      },
+      "Maria Garcia proof of address": {
+        "p50_ms": 85.95,
+        "p95_ms": 90.57,
+        "p99_ms": 101.35
+      },
+      "employee shares vesting": {
+        "p50_ms": 61.3,
+        "p95_ms": 67.49,
+        "p99_ms": 73.11
+      },
+      "quantum chromodynamics": {
+        "p50_ms": 51.97,
+        "p95_ms": 54.43,
+        "p99_ms": 55.94
+      },
+      "ledger": {
+        "p50_ms": 32.51,
+        "p95_ms": 34.75,
+        "p99_ms": 37.19
+      }
+    }
+  },
+  {
+    "clients": 10008,
+    "documents": 20018,
+    "chunks": 20018,
+    "pagination_checked": true,
+    "concurrency": 8,
+    "samples": 280,
+    "ok": 280,
+    "errors": {},
+    "failures_by_query": {},
+    "ok_per_second": 111.28,
+    "all_requests_ms": {
+      "p50_ms": 66.88,
+      "p95_ms": 122.55,
+      "p99_ms": 142.17
+    },
+    "latency": {
+      "p50_ms": 66.88,
+      "p95_ms": 122.55,
+      "p99_ms": 142.17
+    },
+    "by_query": {
+      "NevisWealth": {
+        "p50_ms": 40.03,
+        "p95_ms": 54.35,
+        "p99_ms": 56.93
+      },
+      "address proof": {
+        "p50_ms": 48.04,
+        "p95_ms": 63.68,
+        "p99_ms": 74.41
+      },
+      "ledger": {
+        "p50_ms": 38.24,
+        "p95_ms": 50.27,
+        "p99_ms": 58.08
+      },
+      "quantum chromodynamics": {
+        "p50_ms": 70.58,
+        "p95_ms": 91.4,
+        "p99_ms": 94.64
+      },
+      "2023 tax filing": {
+        "p50_ms": 74.66,
+        "p95_ms": 90.7,
+        "p99_ms": 102.52
+      },
+      "employee shares vesting": {
+        "p50_ms": 89.59,
+        "p95_ms": 103.88,
+        "p99_ms": 104.98
+      },
+      "Maria Garcia proof of address": {
+        "p50_ms": 119.71,
+        "p95_ms": 142.17,
+        "p99_ms": 152.99
+      }
+    }
+  }
+]

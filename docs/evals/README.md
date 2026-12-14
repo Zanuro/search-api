@@ -6,8 +6,9 @@ in [SCOPE.md](../SCOPE.md#quality-targets).
 
 | Evaluation | Command | Current report | Result |
 |---|---|---|---|
+| Residence and income | `make eval EVAL_DATASET=evals/datasets/search_evidence.json` | [Comparison and reproduction](075-results.md) | 12/12 paraphrases, 13/13 competing evidence and context checks |
 | File imports | `make benchmark-imports` | [Sync vs queued](072-imports.md) | 108 local imports and seven live uploads across PDF, DOCX and TXT |
-| Search at scale | `make benchmark` | [Timing and reproduction](065-results.md#scale-check) | Up to 20,018 documents with one and eight concurrent requests |
+| Search at scale | `make benchmark` | [Timing and reproduction](075-results.md#warm-search-latency) | Up to 20,018 documents with one and eight concurrent requests |
 | Follow-up portfolio | `make eval EVAL_DATASET=evals/datasets/search_followup.json` | [Replay](073-followup.md) | 24/24, hybrid document recall@5 1.00 |
 | Previous independent portfolio | `make eval EVAL_DATASET=evals/datasets/search_independent.json` | [Replay](066-independent.md) | 38/38, hybrid document recall@5 1.00 |
 | Golden regression | `make eval` | [Golden](066-golden.md) | 18/18, document recall@5 1.00 |

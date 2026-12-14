@@ -117,6 +117,10 @@ Open the [live playground](https://nevis-search-api.vercel.app/), select **Conne
 and enter the reviewer key supplied privately. In [hosted Swagger](https://nevis-search-api.vercel.app/docs),
 use **Authorize**. The first request after inactivity may take a few seconds.
 
+Search for `address proof` in the playground. In Swagger, set `limit=3`. Look for
+**Electricity bill March 2024** in the first three results. Other bills can appear first.
+To narrow the search, enter `electricity bill March 2024`.
+
 Try `Maria Garcia proof of address` and open **María García** → **Evidence** →
 **Proof of address**. Or search `employee shares vesting` and select **Compare documents**.
 On the seeded data, only hybrid search finds the RSU grant letter.
@@ -141,8 +145,10 @@ curl 'http://localhost:8000/search?q=NevisWealth'
 }]
 ```
 
+This query returns up to three hits. The excerpt shows John’s bill.
+
 ```sh
-curl 'http://localhost:8000/search?q=address+proof&limit=1'
+curl 'http://localhost:8000/search?q=address+proof&limit=3'
 ```
 
 ```json
@@ -183,9 +189,13 @@ PostgreSQL stores records, full-text indexes and vectors in one transaction. Hyb
 combines keywords, curated evidence phrases and similar passages. The [mode benchmark](docs/evals/061-modes.md)
 shows which queries embeddings recovered and where ranking slipped across 95 regression cases.
 
+Try `evidence of residence` or `proof of domicile` to find utility bills.
+A [search benchmark](docs/evals/075-results.md) checks those phrases and tests
+whether unrelated records crowd out relevant documents.
+
 Try `Maria Garcia 2023 tax filing`. Document matches must contain the requested year.
 On a [fictional portfolio used for tuning](docs/evals/073-followup.md), hybrid search passed all
-24 strict checks. Review the owner and period on the original. The [scale benchmark](docs/evals/065-results.md#scale-check)
+24 strict checks. Review the owner and period on the original. The [scale benchmark](docs/evals/075-results.md#warm-search-latency)
 covers warm searches and pagination across 20,018 documents.
 
 ## Project guide

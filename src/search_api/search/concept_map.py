@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from search_api.domain.search import QueryExpansion
 from search_api.search.normalizer import fold
 
-CONCEPT_MAP_VERSION = "2026-12-13.2"
+CONCEPT_MAP_VERSION = "2026-12-14.1"
 
 
 @dataclass(frozen=True)
@@ -25,6 +25,17 @@ class Concept:
     triggers: tuple[str, ...]  # purpose phrases an advisor types
     evidence: tuple[str, ...]  # what documents serving that purpose are called
 
+
+# A pay stub can prove income. An income tax return is not a pay stub.
+_WAGE_RECORDS = (
+    "payslip",
+    "pay slip",
+    "salary slip",
+    "payroll slip",
+    "remuneration slip",
+    "pay stub",
+    "paystub",
+)
 
 CONCEPTS: tuple[Concept, ...] = (
     Concept(
@@ -35,6 +46,12 @@ CONCEPTS: tuple[Concept, ...] = (
             "proof of residence",
             "residence proof",
             "proof of residency",
+            "proof of domicile",
+            "evidence of residence",
+            "evidence of residency",
+            "residence verification",
+            "verification of residence",
+            "verification of residency",
             "address verification",
             "verification of address",
             "evidence of address",
@@ -99,9 +116,7 @@ CONCEPTS: tuple[Concept, ...] = (
             "proof of earnings",
         ),
         evidence=(
-            "payslip",
-            "pay slip",
-            "salary slip",
+            *_WAGE_RECORDS,
             "tax return",
             "pension statement",
             "employment contract",
@@ -128,15 +143,7 @@ CONCEPTS: tuple[Concept, ...] = (
             "proof of salary",
             "salary evidence",
         ),
-        evidence=(
-            "payslip",
-            "pay slip",
-            "salary slip",
-            "payroll slip",
-            "remuneration slip",
-            "pay stub",
-            "paystub",
-        ),
+        evidence=_WAGE_RECORDS,
     ),
     Concept(
         name="pension statements",

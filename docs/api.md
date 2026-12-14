@@ -407,7 +407,10 @@ passage, including its title. The excerpt is limited to 35 words and 300 charact
 A purpose narrowed by extra words still requires lexical evidence for that context.
 
 **Ranking** uses reciprocal rank fusion (k=60) over the keyword and semantic lists.
-Cosine similarities below 0.67 drop out before fusion. The strongest document scores 0.7
+With no keyword results, semantic matches need a cosine similarity of at least 0.67.
+When keywords match, that threshold still applies to the same records. A passage
+must reach 0.75 to add a different document ([benchmark](evals/075-results.md)).
+The strongest document scores 0.7
 when a document appears in both lists and 0.4 otherwise. Other documents score in proportion
 to their fused rank (D-036, D-064). Equal scores list clients first, then the newest. A new document is searchable as soon as its
 `POST` returns.
@@ -482,7 +485,9 @@ inheritance`, `trust deed`, …), at half the weight of the query's own words. T
 `q` stay required (`proof of income 2023` → only the 2023 tax return), except words that only say
 "a document" (`docs`, `documents`, `copy`, `scan`, …: `ID docs` finds the passport and licence).
 Payroll queries such as `pay slips` include common spellings such as `payslip`
-and `salary slip`. Home address phrases include residential leases. A generic lease
+and `salary slip`. A `pay stub` or `paystub` also matches `proof of income`.
+Searches for `proof of domicile` and `evidence of residence` can find utility bills.
+Home address phrases include residential leases. A generic lease
 alone no longer qualifies through that expansion. Direct lease searches still work.
 Words that already name the evidence (`id card`, `lease agreement`) stay precise. For example,
 `utility bill` finds utility bills, not every proof of address. `matched_terms` lists `q` when the

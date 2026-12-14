@@ -1868,3 +1868,31 @@ The playground bundles the [Nevis wordmark](https://www.neviswealth.com/)
 and [favicon](https://cdn.neviswealth.com/assets/favicon/favicon-dark.svg)
 with colors from the same site. This keeps local demos offline. The assignment
 demo label distinguishes this playground from the Nevis product.
+
+### D-108 Recognize residence checks and wage evidence
+
+Accepted 2026-12-14 for TASK-075. Treat explicit evidence and verification phrases
+for residence or residency, plus “proof of domicile”, as address requests.
+Share the list of wage records between income and payroll purposes. The original
+income list omitted pay stubs and some payslip variants. Keep the relationship
+directional so a pay stub search stays specific. Expanding “residence” alone
+would also broaden requests for residence permits. Revisit when new document
+types or tax residence queries require separate evidence.
+
+### D-109 Require stronger similarity for additional documents
+
+Accepted 2026-12-14 for TASK-075. [ADR 0012](adr/0012-semantic-evidence.md)
+updates the single cutoff in D-036. Retain 0.67 for corroboration and searches
+without keyword hits. Adding another document through vectors alone requires
+0.75 when lexical results exist. A [comparison](evals/075-results.md) with 0.70
+still returned a permit for a household evidence query. Revisit if independent
+examples show lost secondary matches or the embedding model changes.
+
+### D-110 Show three results for the shared address example
+
+Accepted 2026-12-14 for TASK-075. The demo can contain multiple valid bills.
+Request three results and identify the March bill by title and content, as the
+assignment check already does. A one-result example hid the seeded bill. Giving
+one fixture a ranking bonus would bias other searches. The reviewer can also
+search by the exact title. Revisit if shared uploads regularly displace the
+example beyond the first three results.
