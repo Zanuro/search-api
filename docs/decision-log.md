@@ -1924,3 +1924,20 @@ a Clients filter. If a new search fails, keep its text for retry and remove
 unrelated hits. On pagination, move focus to the results because a short
 last page can otherwise appear entirely above the viewport. Revisit if the
 playground adds search as you type.
+
+### D-113 Replace pending searches and preserve the result list on mobile
+
+Accepted 2026-12-14 for TASK-078. A new search can interrupt a pending
+search, page change or comparison. The browser cancels the old request and
+only the current operation can restore the controls. Waiting for the first
+request used to discard the next submission. The server may still finish a
+cancelled read. Writes and authentication keep their existing protection
+against overlapping submissions.
+
+Keep the submitted query visible and flag edits until the user submits or
+reverts them. Use the response length and next cursor to label the page.
+A total would require additional work across the ranked result set. On
+mobile, keep the list mounted and return focus and scroll position to the
+selected row. Refetching could change the order and lose expanded evidence.
+Revisit if the API adds totals or the playground introduces separate routes
+for record details.

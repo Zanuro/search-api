@@ -56,7 +56,7 @@ function row(title, subtitle, symbol, fn, end = icon("arrow")) {
 }
 const fullName = c => c.first_name + " " + c.last_name;
 const date = d => new Date(d).toLocaleDateString("en-GB", {dateStyle:"medium"});
-let key = "", busy = false, last;
+let key = "", busy = null, last;
 let activeSearch, displayedQuery;
 function notice(message = "", error = false) {
   const box = $(modal.open ? "error" : "notice");
@@ -100,20 +100,25 @@ function syncAccess() {
 }
 async function run(work) {
   if (busy) return;
-  busy = true;
+  const operation = new AbortController();
+  busy = operation;
   activeSearch = null;
   notice();
   document.body.setAttribute("aria-busy","true");
   $("save").disabled = true;
   $("type").disabled = true;
   try { await work(); }
-  catch (error) { if (error !== activeSearch?.signal.reason) notice(error.message, true); }
+  catch (error) { if (!operation.signal.aborted) notice(error.message, true); }
   finally {
-    busy = false;
-    $("save").disabled = false;
-    $("type").disabled = false;
-    document.body.removeAttribute("aria-busy");
-    syncAccess();
+    // A replacement search owns the controls as soon as it starts.
+    if (busy === operation) {
+      busy = null;
+      $("save").disabled = false;
+      $("type").disabled = false;
+      document.body.removeAttribute("aria-busy");
+      delete $("search").dataset.searching;
+      syncAccess();
+    }
   }
 }
 function field(name, label, type, max, required = true) {
@@ -189,9 +194,19 @@ function examplesButton() {
     $("query").focus();
   }, "link", "back");
 }
+let resultOrigin;
+function fromResults(event, action) {
+  resultOrigin = {button:event.currentTarget, top:window.scrollY};
+  authorized(action);
+}
+function renderResults(...nodes) {
+  resultOrigin = null;
+  detail.querySelector(".back-to-results")?.remove();
+  results.replaceChildren(...nodes);
+}
 function suggest(title, list, back) {
   displayedQuery = null;
-  results.replaceChildren(heading(title, back ? examplesButton() : ""),
+  renderResults(heading(title, back ? examplesButton() : ""),
     ...list.map(({q, description, symbol}) => row(q, description, symbol, () => {
       $("query").value = q;
       $("type").value = "";
@@ -199,7 +214,8 @@ function suggest(title, list, back) {
     })));
 }
 function searchRequest(params) {
-  activeSearch = new AbortController();
+  activeSearch = busy;
+  $("search").dataset.searching = "true";
   return request("/search?" + params,"GET",undefined,{signal:activeSearch.signal});
 }
 function examples() {
@@ -247,7 +263,7 @@ function resultCard(hit) {
   const c = hit.client, d = hit.document;
   const title = c ? fullName(c) : d.title;
   const blurb = c ? c.email : d.owner_name;
-  const open = () => authorized(() => c ? openClient(c.id) : openDocument(d.id));
+  const open = event => fromResults(event, () => c ? openClient(c.id) : openDocument(d.id));
   const card = el("article","hit",row(title,blurb,c ? "user" : "file",open));
   if (d) card.append(el("p","abstract",d.summary));
   card.append(explain(hit));
@@ -288,6 +304,16 @@ async function compareDocuments(q) {
   ]);
   $("cancel").textContent = "Back to results";
 }
+const draftHint = el("p","draft","Search again to update results.");
+draftHint.setAttribute("role","status");
+function syncDraft() {
+  draftHint.hidden = $("query").value === displayedQuery;
+}
+function resultCount(count, cursor, paged) {
+  if (cursor) return "Showing " + count + " · More available";
+  const label = count === 1 ? "1 result" : count + " results";
+  return paged ? label + " on this page" : label;
+}
 async function search(q, type, pages = []) {
   const params = new URLSearchParams({q,limit:"5"});
   if (type) params.set("type",type);
@@ -296,10 +322,11 @@ async function search(q, type, pages = []) {
   displayedQuery = q;
   const caption = el("div","query-caption",el("p","caption","For “" + q + "”" + (type ? " · " + type + "s" : "")));
   if (type !== "client" && !degraded) {
-    caption.append(button("Compare documents",()=>authorized(()=>compareDocuments(q)),"link","sparkle"));
+    caption.append(button("Compare documents",event=>fromResults(event,()=>compareDocuments(q)),"link","sparkle"));
   }
-  results.replaceChildren(heading("Results",examplesButton()),
-    caption);
+  syncDraft();
+  const title = resultCount(hits.length,cursor,pages.length > 0);
+  renderResults(heading(title,examplesButton()),caption,draftHint);
   if (degraded) results.append(el("p","basis","Semantic search is unavailable. Showing keyword matches."));
   if (!hits.length) results.append(el("p","empty","No matches. Try a name, email domain or document topic."));
   results.append(...hits.map(resultCard));
@@ -312,17 +339,24 @@ async function search(q, type, pages = []) {
 function submitQuery() {
   const q = $("query").value, type = $("type").value;
   if (!q) return examples();
+  if (busy && busy === activeSearch) {
+    activeSearch.abort();
+    busy = null;
+  }
   authorized(async () => {
+    const {signal} = busy;
+    draftHint.hidden = true;
     try { await search(q,type); }
     catch (error) {
       // A failed new query must not leave the previous query's hits on screen.
-      if (displayedQuery) examples();
+      if (!signal.aborted && displayedQuery) suggest("Example searches", EXAMPLES);
       throw error;
     }
   });
 }
 $("query").oninput = () => {
   if (!$("query").value.trim()) examples();
+  else if (displayedQuery) syncDraft();
 };
 $("type").onchange = () => {
   if (!displayedQuery) return;
@@ -331,7 +365,17 @@ $("type").onchange = () => {
 };
 $("search").onsubmit = e => {e.preventDefault(); submitQuery();};
 function panel(title, ...nodes) {
-  detail.replaceChildren(heading(title, button("Generator",generator,"link","sparkle")), ...nodes);
+  const header = heading(title, button("Generator",generator,"link","sparkle"));
+  detail.replaceChildren(header, ...nodes);
+  if (resultOrigin) {
+    const {button:source, top} = resultOrigin;
+    const back = button("Back to results", () => {
+      source.focus({preventScroll:true});
+      window.scrollTo(0,top);
+    }, "link back-to-results", "back");
+    header.after(back);
+    back.focus({preventScroll:true});
+  }
   if (matchMedia("(max-width: 760px)").matches) detail.scrollIntoView({block:"start"});
 }
 function identity(client) {
@@ -609,6 +653,7 @@ $("new").onclick = () => authorized(() => {
     const {value:c} = await request("/clients","POST", data);
     closeModal();
     $("query").value = c.email;
+    syncDraft();
     $("type").value = "";
     notice("Client created.");
     await openClient(c.id);

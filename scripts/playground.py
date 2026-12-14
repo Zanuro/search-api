@@ -463,12 +463,14 @@ def change_result_type(page: Page) -> None:
     expect(results).to_contain_text("Page 1")
     kind.select_option("client")
     expect(results).to_contain_text("Jane Doe")
+    expect(results.get_by_role("heading")).to_have_text("1 result")
     expect(results).not_to_contain_text("Payslip October")
     expect(results.locator(".pagination")).to_have_count(0)
     expect(results.get_by_role("button", name="Compare documents")).to_have_count(0)
     kind.select_option("document")
     expect(results).to_contain_text("Payslip October")
     expect(results.locator("article strong")).to_have_count(5)
+    expect(results.get_by_role("heading")).to_have_text("5 results")
     expect(results.locator("article strong").filter(has_text="Jane Doe")).to_have_count(0)
     query.clear()
     expect(kind).to_have_value("document")
@@ -487,6 +489,7 @@ def retry_search(page: Page) -> None:
     query.fill("address proof")
     query.press("Enter")
     expect(page.locator("#notice")).to_contain_text("No response")
+    expect(page.locator("#search button")).to_have_accessible_name("Search")
     expect(results).not_to_contain_text("John Doe")
     expect(query).to_have_value("address proof")
     page.get_by_role("button", name="Search", exact=True).click()
@@ -522,16 +525,53 @@ def return_to_examples(page: Page) -> None:
     expect(results).to_contain_text("Example searches")
 
 
+def mobile_return(page: Page) -> None:
+    page.set_viewport_size({"width": 375, "height": 667})
+    query = page.locator("#query")
+    query.fill("income")
+    query.press("Enter")
+    results = page.locator("#results")
+    expect(results).to_contain_text("Page 1")
+    hit = results.locator("article").filter(has_text="Payslip October")
+    hit.locator("summary").click()
+    row = hit.get_by_role("button")
+    row.evaluate("button => button.scrollIntoView({block: 'center'})")
+    position = page.evaluate("window.scrollY")
+    row.click()
+    detail = page.locator("#detail")
+    expect(detail.locator("h3")).to_have_text("Payslip October")
+    back = detail.get_by_role("button", name="Back to results")
+    expect(back).to_be_in_viewport()
+    back.click()
+    expect(row).to_be_focused()
+    expect(hit.locator("details")).to_have_attribute("open", "")
+    assert abs(page.evaluate("window.scrollY") - position) <= 1
+    results.get_by_role("button", name="Next").click()
+    expect(results).to_contain_text("Page 2")
+    row = results.locator("article .row").first
+    row.click()
+    expect(back).to_be_in_viewport()
+    back.click()
+    expect(row).to_be_focused()
+    expect(results).to_contain_text("Page 2")
+    query.clear()
+    expect(back).to_be_hidden()
+    page.set_viewport_size({"width": 1280, "height": 850})
+
+
 def mobile_paging(page: Page) -> None:
     page.set_viewport_size({"width": 320, "height": 640})
     query = page.locator("#query")
     query.fill("income")
     query.press("Enter")
     results = page.locator("#results")
+    expect(results.get_by_role("heading")).to_have_text("Showing 5 · More available")
     # Six income hits put one result on the second page.
     for button, number in [("Next", 2), ("Previous", 1)]:
         results.get_by_role("button", name=button).click()
         expect(results).to_contain_text(f"Page {number}")
+        label = "1 result on this page" if number == 2 else "Showing 5 · More available"
+        expect(results.get_by_role("heading")).to_have_text(label)
         expect(results.locator("article").first).to_be_in_viewport()
         expect(results).to_be_focused()
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
@@ -551,6 +591,7 @@ def edge_cases(page: Page) -> None:
     query.fill("quantum chromodynamics")
     query.press("Enter")
     expect(page.locator("#results")).to_contain_text("No matches")
+    expect(page.locator("#results h2")).to_have_text("0 results")
     query.clear()
     results = page.locator("#results")
     expect(results).to_contain_text("Example searches")
@@ -558,6 +599,66 @@ def edge_cases(page: Page) -> None:
     expect(results).not_to_contain_text("No matches")
     query.press("Enter")
     assert query.evaluate("input => input.validity.valid")
+    expect(page.locator("#notice")).to_be_hidden()
+
+
+def edited_search(page: Page) -> None:
+    query = page.locator("#query")
+    results = page.locator("#results")
+    hint = results.get_by_text("Search again to update results.")
+    query.fill("Doe")
+    query.press("Enter")
+    expect(results).to_contain_text("John Doe")
+    query.fill("address proof")
+    expect(hint).to_be_visible()
+    expect(results).to_contain_text("For “Doe”")
+    query.fill("Doe")
+    expect(hint).to_be_hidden()
+    query.fill("address proof")
+    query.press("Enter")
+    expect(results).to_contain_text("Electricity bill March 2024")
+    expect(hint).to_be_hidden()
+
+
+def search_feedback(page: Page) -> None:
+    page.set_viewport_size({"width": 320, "height": 640})
+    query = page.locator("#query")
+    button = page.locator("#search button")
+    pending: list[Route] = []
+    page.route("**/search?q=delayed&*", pending.append, times=1)
+    query.fill("delayed")
+    with page.expect_request("**/search?q=delayed&*"):
+        button.click()
+    expect(button).to_have_accessible_name("Searching…")
+    expect(button.locator(".spinner")).to_be_visible()
+    assert page.evaluate("document.body.scrollWidth <= innerWidth")
+    query.fill("address proof")
+    with page.expect_event("requestfailed", predicate=lambda r: "q=delayed&" in r.url):
+        button.click()
+        pending[0].fulfill(json=[])
+    expect(button).to_have_accessible_name("Search")
+    expect(page.locator("#results")).to_contain_text("Electricity bill March 2024")
+    expect(button.locator(".spinner")).to_be_hidden()
+    page.set_viewport_size({"width": 1280, "height": 850})
+
+
+def replace_pending_search(page: Page) -> None:
+    query = page.locator("#query")
+    results = page.locator("#results")
+    query.fill("income")
+    query.press("Enter")
+    expect(results).to_contain_text("Page 1")
+    pending: list[Route] = []
+    page.route("**/search?q=delayed&*", pending.append, times=1)
+    query.fill("delayed")
+    with page.expect_request("**/search?q=delayed&*"):
+        query.press("Enter")
+    query.fill("NevisWealth")
+    query.press("Enter")
+    expect(results).to_contain_text("John Doe")
+    pending[0].fulfill(json=[])
+    expect(results).to_contain_text("NevisWealth")
+    expect(results).not_to_contain_text("No matches")
     expect(page.locator("#notice")).to_be_hidden()
 
 
@@ -574,6 +675,7 @@ def clear_pending_search(page: Page) -> None:
     query.fill("slow search")
     query.press("Enter")
     expect(query).to_have_value("next draft")
+    expect(page.locator("#search button")).to_have_accessible_name("Search")
     expect(page.locator("body")).not_to_have_attribute("aria-busy", "true")
     expect(results).to_contain_text("Example searches")
     expect(page.locator("#notice")).to_be_hidden()
@@ -600,6 +702,7 @@ if __name__ == "__main__":
         swagger(page)
         public_pdf_samples(page)
         searches(page)
+        mobile_return(page)
         search_by_owner(page)
         review_evidence(page)
         snippet_safety(page)
@@ -614,6 +717,9 @@ if __name__ == "__main__":
         return_to_examples(page)
         mobile_paging(page)
         edge_cases(page)
+        edited_search(page)
+        search_feedback(page)
+        replace_pending_search(page)
         clear_pending_search(page)
         disconnect(page)
         browser.close()

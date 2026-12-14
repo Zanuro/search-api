@@ -468,3 +468,6 @@ TASK-076 — Publish the evaluation and benchmark evidence
 
 TASK-077 — Keep playground results in sync with the search controls
 - Clearing a search restores examples and cancels outstanding reads. Filter changes, mobile pagination, keyboard focus and retry after network failure are covered by the Chromium walkthrough.
+
+TASK-078 — Improve search feedback and mobile navigation
+- The latest submission replaces an outstanding search. A spinner, draft reminder and page counts clarify the displayed results. Mobile users can return to the same row with their match details expanded.
