@@ -1,0 +1,385 @@
+{
+  "day": "2026-12-14",
+  "label": "TASK-075 phrases evidence",
+  "dataset": "evals/datasets/search_evidence.json",
+  "dataset_version": 1,
+  "targets": [
+    {
+      "metric": "document_recall_at_5",
+      "label": "Document recall@5",
+      "minimum": 0.9,
+      "actual": 1.0,
+      "met": true
+    },
+    {
+      "metric": "mrr",
+      "label": "MRR",
+      "minimum": 0.7,
+      "actual": 0.8833333333333334,
+      "met": true
+    },
+    {
+      "metric": "client_top_1",
+      "label": "Client top-1 accuracy",
+      "minimum": 0.9,
+      "actual": null,
+      "met": null
+    }
+  ],
+  "summary": {
+    "queries": 13,
+    "queries_passed": 9,
+    "document_recall_at_5": 1.0,
+    "mrr": 0.8833333333333334,
+    "client_top_1": null,
+    "client_queries": 0,
+    "document_queries": 10,
+    "ranked_queries": 10,
+    "empty_queries": 3,
+    "exhaustive_queries": 10,
+    "precision_at_5": 0.8666666666666666,
+    "exhaustive_recall_at_5": 1.0,
+    "empty_accuracy": 1.0
+  },
+  "results": [
+    {
+      "id": "shared",
+      "q": "address proof",
+      "kind": "document",
+      "top": [
+        "second",
+        "bill",
+        "policy",
+        "water"
+      ],
+      "ranks": {
+        "bill": 2,
+        "second": 1,
+        "water": 4
+      },
+      "checks": [
+        {
+          "name": "expect_top3_include",
+          "expected": [
+            "bill"
+          ],
+          "passed": true
+        },
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "bill",
+            "second",
+            "water"
+          ],
+          "passed": false
+        }
+      ],
+      "precision_at_5": 0.75,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": false
+    },
+    {
+      "id": "specific",
+      "q": "electricity bill March 2024",
+      "kind": "document",
+      "top": [
+        "bill",
+        "second",
+        "permit",
+        "wages"
+      ],
+      "ranks": {
+        "bill": 1,
+        "second": 2
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "bill"
+          ],
+          "passed": true
+        },
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "bill",
+            "second"
+          ],
+          "passed": false
+        }
+      ],
+      "precision_at_5": 0.5,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": false
+    },
+    {
+      "id": "evidence",
+      "q": "evidence of residency",
+      "kind": "document",
+      "top": [
+        "permit",
+        "bill",
+        "water",
+        "second"
+      ],
+      "ranks": {
+        "bill": 2,
+        "second": 4,
+        "water": 3
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "bill",
+            "second",
+            "water"
+          ],
+          "passed": false
+        }
+      ],
+      "precision_at_5": 0.75,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 0.5,
+      "passed": false
+    },
+    {
+      "id": "verify",
+      "q": "verification of residence 2025",
+      "kind": "document",
+      "top": [
+        "water"
+      ],
+      "ranks": {
+        "water": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "water"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "owner",
+      "q": "Ines Lowe residence verification",
+      "kind": "document",
+      "top": [
+        "ines",
+        "permit",
+        "water"
+      ],
+      "ranks": {
+        "water": 3
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "water"
+          ],
+          "passed": false
+        }
+      ],
+      "precision_at_5": 0.6666666666666666,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "passed": false
+    },
+    {
+      "id": "absent",
+      "q": "proof of domicile 2023",
+      "kind": "document",
+      "top": [],
+      "ranks": {},
+      "checks": [
+        {
+          "name": "expect_empty",
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": null,
+      "reciprocal_rank": null,
+      "passed": true
+    },
+    {
+      "id": "permit",
+      "q": "residence permit",
+      "kind": "document",
+      "top": [
+        "permit"
+      ],
+      "ranks": {
+        "permit": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "permit"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "tax",
+      "q": "tax residence verification",
+      "kind": "document",
+      "top": [],
+      "ranks": {},
+      "checks": [
+        {
+          "name": "expect_empty",
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": null,
+      "reciprocal_rank": null,
+      "passed": true
+    },
+    {
+      "id": "income",
+      "q": "income verification",
+      "kind": "document",
+      "top": [
+        "payroll",
+        "wages",
+        "stub"
+      ],
+      "ranks": {
+        "stub": 3,
+        "payroll": 1,
+        "wages": 2
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "stub",
+            "payroll",
+            "wages"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "pay-period",
+      "q": "proof of earnings 2024",
+      "kind": "document",
+      "top": [
+        "wages",
+        "payroll"
+      ],
+      "ranks": {
+        "payroll": 2,
+        "wages": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "payroll",
+            "wages"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "owner-income",
+      "q": "Ines Lowe evidence of income 2025",
+      "kind": "document",
+      "top": [
+        "stub",
+        "ines"
+      ],
+      "ranks": {
+        "stub": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "stub"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "absent-pay",
+      "q": "proof of income 2021",
+      "kind": "document",
+      "top": [],
+      "ranks": {},
+      "checks": [
+        {
+          "name": "expect_empty",
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": null,
+      "reciprocal_rank": null,
+      "passed": true
+    },
+    {
+      "id": "software",
+      "q": "payroll software",
+      "kind": "document",
+      "top": [
+        "policy"
+      ],
+      "ranks": {
+        "policy": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "policy"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    }
+  ]
+}

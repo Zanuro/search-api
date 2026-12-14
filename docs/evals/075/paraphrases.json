@@ -1,0 +1,382 @@
+{
+  "day": "2026-12-14",
+  "label": "TASK-075 stronger paraphrases",
+  "dataset": "evals/datasets/search_paraphrases.json",
+  "dataset_version": 1,
+  "targets": [
+    {
+      "metric": "document_recall_at_5",
+      "label": "Document recall@5",
+      "minimum": 0.9,
+      "actual": 1.0,
+      "met": true
+    },
+    {
+      "metric": "mrr",
+      "label": "MRR",
+      "minimum": 0.7,
+      "actual": 1.0,
+      "met": true
+    },
+    {
+      "metric": "client_top_1",
+      "label": "Client top-1 accuracy",
+      "minimum": 0.9,
+      "actual": null,
+      "met": null
+    }
+  ],
+  "summary": {
+    "queries": 12,
+    "queries_passed": 12,
+    "document_recall_at_5": 1.0,
+    "mrr": 1.0,
+    "client_top_1": null,
+    "client_queries": 0,
+    "document_queries": 12,
+    "ranked_queries": 12,
+    "empty_queries": 0,
+    "exhaustive_queries": 0,
+    "precision_at_5": null,
+    "exhaustive_recall_at_5": null,
+    "empty_accuracy": null
+  },
+  "results": [
+    {
+      "id": "address-1",
+      "q": "address proof",
+      "kind": "document",
+      "top": [
+        "electricity",
+        "short-bill",
+        "utility"
+      ],
+      "ranks": {
+        "utility": 3,
+        "short-bill": 2,
+        "electricity": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top5",
+          "expected": [
+            "utility",
+            "short-bill",
+            "electricity"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "address-2",
+      "q": "proof of residence",
+      "kind": "document",
+      "top": [
+        "electricity",
+        "short-bill",
+        "utility"
+      ],
+      "ranks": {
+        "utility": 3,
+        "short-bill": 2,
+        "electricity": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top5",
+          "expected": [
+            "utility",
+            "short-bill",
+            "electricity"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "address-3",
+      "q": "proof of residency",
+      "kind": "document",
+      "top": [
+        "electricity",
+        "short-bill",
+        "utility"
+      ],
+      "ranks": {
+        "utility": 3,
+        "short-bill": 2,
+        "electricity": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top5",
+          "expected": [
+            "utility",
+            "short-bill",
+            "electricity"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "address-4",
+      "q": "proof of where I live",
+      "kind": "document",
+      "top": [
+        "electricity",
+        "short-bill",
+        "utility"
+      ],
+      "ranks": {
+        "utility": 3,
+        "short-bill": 2,
+        "electricity": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top5",
+          "expected": [
+            "utility",
+            "short-bill",
+            "electricity"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "address-5",
+      "q": "proof of domicile",
+      "kind": "document",
+      "top": [
+        "electricity",
+        "short-bill",
+        "utility"
+      ],
+      "ranks": {
+        "utility": 3,
+        "short-bill": 2,
+        "electricity": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top5",
+          "expected": [
+            "utility",
+            "short-bill",
+            "electricity"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "address-6",
+      "q": "evidence of residence",
+      "kind": "document",
+      "top": [
+        "electricity",
+        "short-bill",
+        "utility"
+      ],
+      "ranks": {
+        "utility": 3,
+        "short-bill": 2,
+        "electricity": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top5",
+          "expected": [
+            "utility",
+            "short-bill",
+            "electricity"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "address-7",
+      "q": "verification of residency",
+      "kind": "document",
+      "top": [
+        "electricity",
+        "short-bill",
+        "utility"
+      ],
+      "ranks": {
+        "utility": 3,
+        "short-bill": 2,
+        "electricity": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top5",
+          "expected": [
+            "utility",
+            "short-bill",
+            "electricity"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "address-8",
+      "q": "residence verification",
+      "kind": "document",
+      "top": [
+        "electricity",
+        "short-bill",
+        "utility"
+      ],
+      "ranks": {
+        "utility": 3,
+        "short-bill": 2,
+        "electricity": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top5",
+          "expected": [
+            "utility",
+            "short-bill",
+            "electricity"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "income-1",
+      "q": "pay stub",
+      "kind": "document",
+      "top": [
+        "pay-stub"
+      ],
+      "ranks": {
+        "pay-stub": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top5",
+          "expected": [
+            "pay-stub"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "income-2",
+      "q": "proof of income",
+      "kind": "document",
+      "top": [
+        "pay-stub"
+      ],
+      "ranks": {
+        "pay-stub": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top5",
+          "expected": [
+            "pay-stub"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "identity-1",
+      "q": "identity proof",
+      "kind": "document",
+      "top": [
+        "passport"
+      ],
+      "ranks": {
+        "passport": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top5",
+          "expected": [
+            "passport"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "identity-2",
+      "q": "photo identification",
+      "kind": "document",
+      "top": [
+        "passport"
+      ],
+      "ranks": {
+        "passport": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top5",
+          "expected": [
+            "passport"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    }
+  ]
+}

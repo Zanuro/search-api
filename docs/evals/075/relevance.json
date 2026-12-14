@@ -1,0 +1,517 @@
+{
+  "day": "2026-12-14",
+  "label": "TASK-075 stronger relevance",
+  "dataset": "evals/datasets/search_relevance.json",
+  "dataset_version": 2,
+  "targets": [
+    {
+      "metric": "document_recall_at_5",
+      "label": "Document recall@5",
+      "minimum": 0.9,
+      "actual": null,
+      "met": null
+    },
+    {
+      "metric": "mrr",
+      "label": "MRR",
+      "minimum": 0.7,
+      "actual": 1.0,
+      "met": true
+    },
+    {
+      "metric": "client_top_1",
+      "label": "Client top-1 accuracy",
+      "minimum": 0.9,
+      "actual": null,
+      "met": null
+    }
+  ],
+  "summary": {
+    "queries": 20,
+    "queries_passed": 20,
+    "document_recall_at_5": null,
+    "mrr": 1.0,
+    "client_top_1": null,
+    "client_queries": 0,
+    "document_queries": 0,
+    "ranked_queries": 16,
+    "empty_queries": 4,
+    "exhaustive_queries": 16,
+    "precision_at_5": 1.0,
+    "exhaustive_recall_at_5": 1.0,
+    "empty_accuracy": 1.0
+  },
+  "results": [
+    {
+      "id": "r-01",
+      "q": "García bank statement",
+      "kind": "any",
+      "top": [
+        "mg_bank"
+      ],
+      "ranks": {
+        "mg_bank": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "mg_bank"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "r-02",
+      "q": "pension statement for Jane Doe",
+      "kind": "any",
+      "top": [
+        "jn_pension"
+      ],
+      "ranks": {
+        "jn_pension": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "jn_pension"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "r-03",
+      "q": "Emma Brown salary slip",
+      "kind": "any",
+      "top": [
+        "eb_payslip",
+        "emma_brown"
+      ],
+      "ranks": {
+        "eb_payslip": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "eb_payslip"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "r-04",
+      "q": "John risk tolerance",
+      "kind": "any",
+      "top": [
+        "jd_kyc"
+      ],
+      "ranks": {
+        "jd_kyc": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "jd_kyc"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "r-05",
+      "q": "Liam O'Connor rental contract",
+      "kind": "any",
+      "top": [
+        "lo_lease",
+        "liam_oconnor"
+      ],
+      "ranks": {
+        "lo_lease": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "lo_lease"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "r-06",
+      "q": "Sofia Rossi sale agreement",
+      "kind": "any",
+      "top": [
+        "sr_sale",
+        "sofia_rossi"
+      ],
+      "ranks": {
+        "sr_sale": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "sr_sale"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "r-07",
+      "q": "evidence of employment",
+      "kind": "any",
+      "top": [
+        "eb_payslip"
+      ],
+      "ranks": {
+        "eb_payslip": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "eb_payslip"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "r-08",
+      "q": "employment verification",
+      "kind": "any",
+      "top": [
+        "eb_payslip"
+      ],
+      "ranks": {
+        "eb_payslip": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "eb_payslip"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "r-09",
+      "q": "wealth evidence",
+      "kind": "any",
+      "top": [
+        "sr_sale",
+        "sr_inheritance"
+      ],
+      "ranks": {
+        "sr_sale": 1,
+        "sr_inheritance": 2
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "sr_sale",
+            "sr_inheritance"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "r-10",
+      "q": "real estate documents",
+      "kind": "any",
+      "top": [
+        "sr_sale",
+        "lo_lease"
+      ],
+      "ranks": {
+        "sr_sale": 1,
+        "lo_lease": 2
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "sr_sale",
+            "lo_lease"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "r-11",
+      "q": "property paperwork",
+      "kind": "any",
+      "top": [
+        "sr_sale",
+        "lo_lease"
+      ],
+      "ranks": {
+        "sr_sale": 1,
+        "lo_lease": 2
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "sr_sale",
+            "lo_lease"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "r-12",
+      "q": "Madrid business owner",
+      "kind": "any",
+      "top": [
+        "maria_garcia"
+      ],
+      "ranks": {
+        "maria_garcia": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "maria_garcia"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "r-13",
+      "q": "owner of bakeries",
+      "kind": "any",
+      "top": [
+        "maria_garcia"
+      ],
+      "ranks": {
+        "maria_garcia": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "maria_garcia"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "r-14",
+      "q": "vineyard inheritance",
+      "kind": "any",
+      "top": [
+        "sr_inheritance",
+        "sofia_rossi"
+      ],
+      "ranks": {
+        "sofia_rossi": 2,
+        "sr_inheritance": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "sofia_rossi",
+            "sr_inheritance"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "r-15",
+      "q": "portfolio review",
+      "kind": "any",
+      "top": [
+        "jn_dividends"
+      ],
+      "ranks": {
+        "jn_dividends": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "jn_dividends"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "r-16",
+      "q": "driving licence",
+      "kind": "any",
+      "top": [
+        "nw_driving"
+      ],
+      "ranks": {
+        "nw_driving": 1
+      },
+      "checks": [
+        {
+          "name": "expect_exact_top5",
+          "expected": [
+            "nw_driving"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": 1.0,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "r-17",
+      "q": "quantum property documents",
+      "kind": "any",
+      "top": [],
+      "ranks": {},
+      "checks": [
+        {
+          "name": "expect_empty",
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": null,
+      "reciprocal_rank": null,
+      "passed": true
+    },
+    {
+      "id": "r-18",
+      "q": "employment contract for astronauts",
+      "kind": "any",
+      "top": [],
+      "ranks": {},
+      "checks": [
+        {
+          "name": "expect_empty",
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": null,
+      "reciprocal_rank": null,
+      "passed": true
+    },
+    {
+      "id": "r-19",
+      "q": "bicycle shop owner",
+      "kind": "any",
+      "top": [],
+      "ranks": {},
+      "checks": [
+        {
+          "name": "expect_empty",
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": null,
+      "reciprocal_rank": null,
+      "passed": true
+    },
+    {
+      "id": "r-20",
+      "q": "Nadia Zhou proof of residency",
+      "kind": "any",
+      "top": [],
+      "ranks": {},
+      "checks": [
+        {
+          "name": "expect_empty",
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": null,
+      "reciprocal_rank": null,
+      "passed": true
+    }
+  ]
+}

@@ -1,0 +1,1016 @@
+{
+  "day": "2026-12-14",
+  "label": "TASK-075 stronger extended",
+  "dataset": "evals/datasets/search_extended.json",
+  "dataset_version": 1,
+  "targets": [
+    {
+      "metric": "document_recall_at_5",
+      "label": "Document recall@5",
+      "minimum": 0.9,
+      "actual": 0.9736842105263158,
+      "met": true
+    },
+    {
+      "metric": "mrr",
+      "label": "MRR",
+      "minimum": 0.7,
+      "actual": 0.9571428571428572,
+      "met": true
+    },
+    {
+      "metric": "client_top_1",
+      "label": "Client top-1 accuracy",
+      "minimum": 0.9,
+      "actual": 0.9333333333333333,
+      "met": true
+    }
+  ],
+  "summary": {
+    "queries": 40,
+    "queries_passed": 40,
+    "document_recall_at_5": 0.9736842105263158,
+    "mrr": 0.9571428571428572,
+    "client_top_1": 0.9333333333333333,
+    "client_queries": 15,
+    "document_queries": 19,
+    "ranked_queries": 35,
+    "empty_queries": 5,
+    "exhaustive_queries": 0,
+    "precision_at_5": null,
+    "exhaustive_recall_at_5": null,
+    "empty_accuracy": 1.0
+  },
+  "results": [
+    {
+      "id": "x-client-first-name",
+      "q": "Akira",
+      "kind": "client",
+      "top": [
+        "akira_tanaka",
+        "at_trust"
+      ],
+      "ranks": {
+        "akira_tanaka": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "akira_tanaka"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-client-partial-first",
+      "q": "Emm",
+      "kind": "client",
+      "top": [
+        "emma_brown"
+      ],
+      "ranks": {
+        "emma_brown": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "emma_brown"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-client-typo-last",
+      "q": "Rosi",
+      "kind": "client",
+      "top": [
+        "sofia_rossi"
+      ],
+      "ranks": {
+        "sofia_rossi": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "sofia_rossi"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-client-typo-first",
+      "q": "Sophia Rossi",
+      "kind": "client",
+      "top": [
+        "sofia_rossi"
+      ],
+      "ranks": {
+        "sofia_rossi": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "sofia_rossi"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-client-typo-full",
+      "q": "Maria Garsia",
+      "kind": "client",
+      "top": [
+        "maria_garcia"
+      ],
+      "ranks": {
+        "maria_garcia": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "maria_garcia"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-client-apostrophe",
+      "q": "OConnor",
+      "kind": "client",
+      "top": [
+        "liam_oconnor"
+      ],
+      "ranks": {
+        "liam_oconnor": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "liam_oconnor"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-client-email-local",
+      "q": "a.tanaka",
+      "kind": "client",
+      "top": [
+        "akira_tanaka"
+      ],
+      "ranks": {
+        "akira_tanaka": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "akira_tanaka"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-client-email-full",
+      "q": "emma.brown@gmail.com",
+      "kind": "client",
+      "top": [
+        "emma_brown"
+      ],
+      "ranks": {
+        "emma_brown": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "emma_brown"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-client-domain-company",
+      "q": "rossiwines",
+      "kind": "client",
+      "top": [
+        "sofia_rossi"
+      ],
+      "ranks": {
+        "sofia_rossi": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "sofia_rossi"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-client-domain-full",
+      "q": "wealthy-ventures.com",
+      "kind": "client",
+      "top": [
+        "noah_wealth"
+      ],
+      "ranks": {
+        "noah_wealth": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "noah_wealth"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-client-topic-fintech",
+      "q": "fintech",
+      "kind": "client",
+      "top": [
+        "nw_cap_table",
+        "noah_wealth"
+      ],
+      "ranks": {
+        "noah_wealth": 2
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "noah_wealth"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 0.5,
+      "passed": true
+    },
+    {
+      "id": "x-client-topic-bakery",
+      "q": "bakery owner",
+      "kind": "client",
+      "top": [
+        "maria_garcia"
+      ],
+      "ranks": {
+        "maria_garcia": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "maria_garcia"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-client-topic-teacher",
+      "q": "retired teacher",
+      "kind": "client",
+      "top": [
+        "jane_doe"
+      ],
+      "ranks": {
+        "jane_doe": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "jane_doe"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-client-topic-architect",
+      "q": "architect",
+      "kind": "client",
+      "top": [
+        "liam_oconnor"
+      ],
+      "ranks": {
+        "liam_oconnor": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "liam_oconnor"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-client-topic-angel",
+      "q": "angel investor",
+      "kind": "client",
+      "top": [
+        "noah_wealth",
+        "nw_cap_table"
+      ],
+      "ranks": {
+        "noah_wealth": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "noah_wealth"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-doc-utility",
+      "q": "utility bill",
+      "kind": "document",
+      "top": [
+        "jd_utility"
+      ],
+      "ranks": {
+        "jd_utility": 1,
+        "mg_water": null
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "jd_utility",
+            "mg_water"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 0.5,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-doc-address",
+      "q": "proof of address",
+      "kind": "document",
+      "top": [
+        "jd_utility",
+        "mg_bank",
+        "lo_lease",
+        "mg_water"
+      ],
+      "ranks": {
+        "jd_utility": 1,
+        "mg_water": 4,
+        "mg_bank": 2,
+        "lo_lease": 3
+      },
+      "checks": [
+        {
+          "name": "expect_any_top5",
+          "expected": [
+            "jd_utility",
+            "mg_water",
+            "mg_bank",
+            "lo_lease"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-doc-photo-id",
+      "q": "photo ID",
+      "kind": "document",
+      "top": [
+        "nw_driving",
+        "jd_passport"
+      ],
+      "ranks": {
+        "jd_passport": 2,
+        "nw_driving": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "jd_passport",
+            "nw_driving"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-doc-passport",
+      "q": "passport copy",
+      "kind": "document",
+      "top": [
+        "jd_passport"
+      ],
+      "ranks": {
+        "jd_passport": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "jd_passport"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-doc-salary",
+      "q": "salary evidence",
+      "kind": "document",
+      "top": [
+        "eb_payslip"
+      ],
+      "ranks": {
+        "eb_payslip": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "eb_payslip"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-doc-pay-slip",
+      "q": "pay slip",
+      "kind": "document",
+      "top": [
+        "eb_payslip"
+      ],
+      "ranks": {
+        "eb_payslip": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "eb_payslip"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-doc-origin-funds",
+      "q": "origin of funds",
+      "kind": "document",
+      "top": [
+        "sr_sale",
+        "sr_inheritance"
+      ],
+      "ranks": {
+        "sr_inheritance": 2,
+        "sr_sale": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top5",
+          "expected": [
+            "sr_inheritance",
+            "sr_sale"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-doc-proof-wealth",
+      "q": "proof of wealth",
+      "kind": "document",
+      "top": [
+        "sr_sale",
+        "sr_inheritance"
+      ],
+      "ranks": {
+        "sr_inheritance": 2,
+        "sr_sale": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top5",
+          "expected": [
+            "sr_inheritance",
+            "sr_sale"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-doc-tax-return",
+      "q": "tax return",
+      "kind": "document",
+      "top": [
+        "mg_tax"
+      ],
+      "ranks": {
+        "mg_tax": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "mg_tax"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-doc-tax-documents",
+      "q": "tax documents",
+      "kind": "document",
+      "top": [
+        "mg_tax"
+      ],
+      "ranks": {
+        "mg_tax": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "mg_tax"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-doc-employment",
+      "q": "proof of employment",
+      "kind": "document",
+      "top": [
+        "eb_payslip"
+      ],
+      "ranks": {
+        "eb_payslip": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "eb_payslip"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-doc-property",
+      "q": "property documents",
+      "kind": "document",
+      "top": [
+        "sr_sale",
+        "lo_lease"
+      ],
+      "ranks": {
+        "lo_lease": 2,
+        "sr_sale": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top5",
+          "expected": [
+            "lo_lease",
+            "sr_sale"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-doc-rental",
+      "q": "rental contract",
+      "kind": "document",
+      "top": [
+        "lo_lease"
+      ],
+      "ranks": {
+        "lo_lease": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "lo_lease"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-doc-title-trust",
+      "q": "Trust deed draft",
+      "kind": "document",
+      "top": [
+        "at_trust",
+        "at_meeting"
+      ],
+      "ranks": {
+        "at_trust": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "at_trust"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-doc-title-inheritance",
+      "q": "Certificate of inheritance",
+      "kind": "document",
+      "top": [
+        "sr_inheritance"
+      ],
+      "ranks": {
+        "sr_inheritance": 1
+      },
+      "checks": [
+        {
+          "name": "expect_top",
+          "expected": [
+            "sr_inheritance"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-mixed-doe-passport",
+      "q": "John Doe passport",
+      "kind": "document",
+      "top": [
+        "jd_passport",
+        "john_doe"
+      ],
+      "ranks": {
+        "jd_passport": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "jd_passport"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-mixed-garcia-address",
+      "q": "Maria Garcia proof of address",
+      "kind": "document",
+      "top": [
+        "maria_garcia",
+        "mg_bank",
+        "mg_water"
+      ],
+      "ranks": {
+        "mg_bank": 2,
+        "mg_water": 3
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "mg_bank",
+            "mg_water"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 0.5,
+      "passed": true
+    },
+    {
+      "id": "x-mixed-brown-tax",
+      "q": "Emma Brown tax",
+      "kind": "document",
+      "top": [
+        "emma_brown",
+        "eb_payslip",
+        "eb_rsu"
+      ],
+      "ranks": {
+        "eb_rsu": 3,
+        "eb_payslip": 2
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "eb_rsu",
+            "eb_payslip"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 0.5,
+      "passed": true
+    },
+    {
+      "id": "x-mixed-tanaka-trust",
+      "q": "Tanaka trust",
+      "kind": "any",
+      "top": [
+        "akira_tanaka",
+        "at_trust",
+        "at_meeting"
+      ],
+      "ranks": {
+        "akira_tanaka": 1,
+        "at_trust": 2
+      },
+      "checks": [
+        {
+          "name": "expect_top3_include",
+          "expected": [
+            "akira_tanaka",
+            "at_trust"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-mixed-jane-pension",
+      "q": "Jane pension",
+      "kind": "document",
+      "top": [
+        "jn_pension"
+      ],
+      "ranks": {
+        "jn_pension": 1
+      },
+      "checks": [
+        {
+          "name": "expect_any_top3",
+          "expected": [
+            "jn_pension"
+          ],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "passed": true
+    },
+    {
+      "id": "x-neg-crypto",
+      "q": "cryptocurrency wallet",
+      "kind": "any",
+      "top": [],
+      "ranks": {},
+      "checks": [
+        {
+          "name": "expect_empty",
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": null,
+      "reciprocal_rank": null,
+      "passed": true
+    },
+    {
+      "id": "x-neg-unknown-person",
+      "q": "Olivia Schmidt",
+      "kind": "any",
+      "top": [],
+      "ranks": {},
+      "checks": [
+        {
+          "name": "expect_empty",
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": null,
+      "reciprocal_rank": null,
+      "passed": true
+    },
+    {
+      "id": "x-neg-marriage",
+      "q": "marriage certificate",
+      "kind": "any",
+      "top": [],
+      "ranks": {},
+      "checks": [
+        {
+          "name": "expect_empty",
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": null,
+      "reciprocal_rank": null,
+      "passed": true
+    },
+    {
+      "id": "x-neg-car-insurance",
+      "q": "car insurance policy",
+      "kind": "any",
+      "top": [],
+      "ranks": {},
+      "checks": [
+        {
+          "name": "expect_empty",
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": null,
+      "reciprocal_rank": null,
+      "passed": true
+    },
+    {
+      "id": "x-neg-domain",
+      "q": "yahoo.com",
+      "kind": "any",
+      "top": [],
+      "ranks": {},
+      "checks": [
+        {
+          "name": "expect_empty",
+          "expected": [],
+          "passed": true
+        }
+      ],
+      "precision_at_5": null,
+      "recall_at_5": null,
+      "reciprocal_rank": null,
+      "passed": true
+    }
+  ]
+}
