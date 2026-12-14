@@ -8,7 +8,13 @@ Run `make seed`, then open the [local playground](http://localhost:8000/).
 Use fictional data and skip the sign-in step on the default local setup.
 Clear the search box to return to the examples. The type filter and the
 open detail panel stay in place. Changing the type reruns a displayed search
-from page one. If you have edited the query, press Enter to submit the draft.
+from page one. The reminder below the query caption marks unsent edits.
+Press Enter or select **Search** to submit them, even while the previous
+search is running.
+
+The heading counts results on the current page. **More available** means
+there is another page. On mobile, open a record and choose **Back to results**
+to return to the same row without losing expanded match details.
 
 | Clip | Steps and expected result |
 |---|---|

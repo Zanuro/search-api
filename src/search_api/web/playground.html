@@ -27,7 +27,10 @@
       <select aria-label="Result type" id="type">
         <option value="">All types</option><option value="client">Clients</option><option value="document">Documents</option>
       </select>
-      <button class="primary">Search <span data-icon="enter"></span></button>
+      <button class="primary" aria-live="polite">
+        <span class="idle">Search <span data-icon="enter"></span></span>
+        <span class="working">Searching… <span class="spinner" aria-hidden="true"></span></span>
+      </button>
     </form>
     <noscript>Enable JavaScript to use the playground, or open the API docs.</noscript>
     <div id="notice" role="status" hidden></div>

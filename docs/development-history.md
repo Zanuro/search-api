@@ -2,6 +2,15 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-078
+
+**2026-12-14 · Improve search feedback and mobile navigation.** Submitting
+a search while “Searching…” is visible replaces the pending request.
+The results heading reports the current page size and flags more hits.
+Editing a submitted query shows a reminder. On mobile, **Back to results**
+restores the selected row, expanded evidence and scroll position.
+Run `make test-playground` to exercise these paths in Chromium.
+
 ## TASK-077
 
 **2026-12-14 · Reset search results on clear.** Clearing the playground query

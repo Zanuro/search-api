@@ -51,14 +51,21 @@ h4 {font-size:14px;margin:18px 0 5px}
 #search input {min-width:0;flex:1;padding:8px 0;border:none;outline:0;font-size:16px}
 input::placeholder {color:#676761}
 #search select {background:white;border:none;border-left:1px solid var(--line);font-size:14px;padding:5px 14px}
-#search button {height:46px;padding:0 24px;gap:16px;font-size:15px}
+#search button {width:136px;height:46px;padding:0 10px;font-size:15px}
+#search button>span {display:flex;align-items:center;gap:10px}
+#search:not([data-searching]) .working,#search[data-searching] .idle {display:none}
+.spinner {width:16px;height:16px;border:2px solid #ffffff63;border-top-color:white;border-radius:50%}
+@keyframes spin {to {transform:rotate(360deg)}}
+@media (prefers-reduced-motion:no-preference) {.spinner {animation:spin .75s linear infinite}}
 #search button svg {opacity:.78}
+#search[data-searching] button {pointer-events:auto;cursor:pointer;opacity:1}
 .columns {display:grid;grid-template-columns:1.35fr 1fr;gap:22px;align-items:start}
 .card,dialog {min-width:0;border:1px solid var(--line);border-radius:16px;box-shadow:0 2px 4px #14141304;background:white}
 .card {padding:22px 24px;scroll-margin:12px}
 #results {padding-bottom:11px}
 #results .heading {margin-bottom:6px}
 .caption {font-size:14px;margin:4px 0 12px}
+.draft {margin:0 0 12px;padding:8px 12px;border-radius:8px;background:var(--light);color:var(--accent);font-size:14px}
 .empty {padding:45px 10px;text-align:center}
 .row {border:none;border-top:1px solid #ececec;box-shadow:none;border-radius:0;text-align:left;width:100%;min-width:0;padding:13px 0;gap:14px;font-weight:400}
 .heading+.row {border:none}
@@ -103,6 +110,8 @@ mark {background:#fdf4d0;color:#845201;border-radius:3px}
 .content {background:#f7f6f0;padding:14px;border-radius:9px;max-height:300px;overflow:auto}
 .pagination {justify-content:center;gap:16px;margin:12px 0}
 #detail .row {gap:10px}
+button.back-to-results {display:none}
+@media (max-width:760px) {button.back-to-results {display:flex;min-height:44px}}
 #detail .heading:not(:first-child) h2 {font-size:15px}
 footer {padding-top:22px;gap:14px;color:var(--sub)}
 .mono {padding:3px 7px;background:#ececec;border-radius:5px}
