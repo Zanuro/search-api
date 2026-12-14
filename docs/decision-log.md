@@ -1906,3 +1906,21 @@ keeps the original labels and SHA-256 digests so readers can reconstruct and
 verify every run without duplicating ranked lists. Keep hosted observations
 separate from local measurements and omit credentials and deployment logs.
 Revisit the format if the report schema or serialization changes.
+
+### D-112 Reset the playground locally when the search box is cleared
+
+Accepted 2026-12-14 for TASK-077. Clearing the field restores the existing
+examples immediately and cancels outstanding search or comparison reads.
+Waiting for another submission left the previous query visible. Fetching
+on each edit would spend extra reads and change the explicit search flow.
+Keep the selected type and the detail panel in place. Enter on an empty
+field stays local. Explicitly submitting spaces still demonstrates the
+API's 422 response.
+
+A type change refreshes the displayed query from page one only if the
+field still holds that query. Otherwise preserve the draft without sending
+it. This costs a read per filter change and avoids showing documents under
+a Clients filter. If a new search fails, keep its text for retry and remove
+unrelated hits. On pagination, move focus to the results because a short
+last page can otherwise appear entirely above the viewport. Revisit if the
+playground adds search as you type.

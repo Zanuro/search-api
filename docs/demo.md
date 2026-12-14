@@ -6,6 +6,9 @@
 
 Run `make seed`, then open the [local playground](http://localhost:8000/).
 Use fictional data and skip the sign-in step on the default local setup.
+Clear the search box to return to the examples. The type filter and the
+open detail panel stay in place. Changing the type reruns a displayed search
+from page one. If you have edited the query, press Enter to submit the draft.
 
 | Clip | Steps and expected result |
 |---|---|

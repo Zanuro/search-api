@@ -57,25 +57,29 @@ function row(title, subtitle, symbol, fn, end = icon("arrow")) {
 const fullName = c => c.first_name + " " + c.last_name;
 const date = d => new Date(d).toLocaleDateString("en-GB", {dateStyle:"medium"});
 let key = "", busy = false, last;
+let activeSearch, displayedQuery;
 function notice(message = "", error = false) {
   const box = $(modal.open ? "error" : "notice");
   box.hidden = !message;
   box.className = error ? "problem" : "success";
   box.textContent = message;
 }
-async function request(path, method = "GET", data, token = key) {
+async function request(path, method = "GET", data, {token = key, signal} = {}) {
   const start = performance.now();
   const headers = token ? {"X-API-Key": token} : {};
   const multipart = data instanceof FormData;
   if (data && !multipart) headers["Content-Type"] = "application/json";
+  const timeout = AbortSignal.timeout(60000);
   let response;
   try {
     response = await fetch(path, {method, headers, body: multipart ? data : JSON.stringify(data),
-      redirect:"error", cache:"no-store", signal: AbortSignal.timeout(60000)});
+      redirect:"error", cache:"no-store", signal: signal ? AbortSignal.any([signal,timeout]) : timeout});
   } catch {
+    signal?.throwIfAborted();
     throw Error("No response. Check your connection and verify any changes before retrying.");
   }
   const value = response.status === 204 ? null : await response.json().catch(() => null);
+  signal?.throwIfAborted();
   const elapsed = Math.round(performance.now() - start);
   const cursor = response.headers.get("X-Next-Cursor");
   last = {method, path, status: response.status, elapsed, cursor, body:value};
@@ -97,14 +101,17 @@ function syncAccess() {
 async function run(work) {
   if (busy) return;
   busy = true;
+  activeSearch = null;
   notice();
   document.body.setAttribute("aria-busy","true");
   $("save").disabled = true;
+  $("type").disabled = true;
   try { await work(); }
-  catch (error) { notice(error.message, true); }
+  catch (error) { if (error !== activeSearch?.signal.reason) notice(error.message, true); }
   finally {
     busy = false;
     $("save").disabled = false;
+    $("type").disabled = false;
     document.body.removeAttribute("aria-busy");
     syncAccess();
   }
@@ -146,7 +153,7 @@ function connect(after) {
     el("p", "", "Enter your reviewer key. It stays in this tab until you disconnect or reload."),
     field("token","API key","password",512)
   ], "Connect", async ({token}) => {
-    await request("/search?q=%40%40%40&type=client&limit=1","GET",undefined,token.trim());
+    await request("/search?q=%40%40%40&type=client&limit=1","GET",undefined,{token:token.trim()});
     key = token.trim();
     closeModal();
     if (after) await after();
@@ -175,15 +182,31 @@ const EXAMPLES = [
   {q:"employee shares vesting", description:"Search by meaning across documents", symbol:"sparkle"},
   {q:"bakery owner", description:"Find a client by their occupation", symbol:"text"}
 ];
+function examplesButton() {
+  return button("Examples", () => {
+    $("query").value = "";
+    examples();
+    $("query").focus();
+  }, "link", "back");
+}
 function suggest(title, list, back) {
-  results.replaceChildren(heading(title, back ? button("Examples",examples,"link","back") : ""),
+  displayedQuery = null;
+  results.replaceChildren(heading(title, back ? examplesButton() : ""),
     ...list.map(({q, description, symbol}) => row(q, description, symbol, () => {
       $("query").value = q;
       $("type").value = "";
       submitQuery();
     })));
 }
+function searchRequest(params) {
+  activeSearch = new AbortController();
+  return request("/search?" + params,"GET",undefined,{signal:activeSearch.signal});
+}
 function examples() {
+  if (activeSearch) {
+    activeSearch.abort();
+    notice();
+  }
   suggest("Example searches", EXAMPLES);
 }
 function navigation(container, pages, cursor, load) {
@@ -248,12 +271,12 @@ function comparisonColumn(mode, title, hits, other) {
 }
 async function compareDocuments(q) {
   const params = new URLSearchParams({q,type:"document",limit:"5"});
-  const hybrid = await request("/search?"+params+"&mode=hybrid");
+  const hybrid = await searchRequest(params+"&mode=hybrid");
   if (hybrid.degraded) {
     notice("Semantic search is unavailable. Try comparing again later.",true);
     return;
   }
-  const keywords = await request("/search?"+params+"&mode=keyword");
+  const keywords = await searchRequest(params+"&mode=keyword");
   const grid = el("div","",
     comparisonColumn("keyword","Keyword",keywords.value,hybrid.value),
     comparisonColumn("hybrid","Hybrid",hybrid.value,keywords.value));
@@ -269,22 +292,43 @@ async function search(q, type, pages = []) {
   const params = new URLSearchParams({q,limit:"5"});
   if (type) params.set("type",type);
   if (pages.length) params.set("cursor",pages.at(-1));
-  const {value:hits,cursor,degraded} = await request("/search?" + params);
+  const {value:hits,cursor,degraded} = await searchRequest(params);
+  displayedQuery = q;
   const caption = el("div","query-caption",el("p","caption","For “" + q + "”" + (type ? " · " + type + "s" : "")));
   if (type !== "client" && !degraded) {
     caption.append(button("Compare documents",()=>authorized(()=>compareDocuments(q)),"link","sparkle"));
   }
-  results.replaceChildren(heading("Results",button("Examples",examples,"link","back")),
+  results.replaceChildren(heading("Results",examplesButton()),
     caption);
   if (degraded) results.append(el("p","basis","Semantic search is unavailable. Showing keyword matches."));
   if (!hits.length) results.append(el("p","empty","No matches. Try a name, email domain or document topic."));
   results.append(...hits.map(resultCard));
-  navigation(results,pages,cursor,history => search(q,type,history));
+  navigation(results,pages,cursor, async history => {
+    await search(q,type,history);
+    results.focus({preventScroll:true});
+    results.scrollIntoView({block:"start"});
+  });
 }
 function submitQuery() {
   const q = $("query").value, type = $("type").value;
-  authorized(() => search(q,type));
+  if (!q) return examples();
+  authorized(async () => {
+    try { await search(q,type); }
+    catch (error) {
+      // A failed new query must not leave the previous query's hits on screen.
+      if (displayedQuery) examples();
+      throw error;
+    }
+  });
 }
+$("query").oninput = () => {
+  if (!$("query").value.trim()) examples();
+};
+$("type").onchange = () => {
+  if (!displayedQuery) return;
+  if ($("query").value === displayedQuery) submitQuery();
+  else examples();
+};
 $("search").onsubmit = e => {e.preventDefault(); submitQuery();};
 function panel(title, ...nodes) {
   detail.replaceChildren(heading(title, button("Generator",generator,"link","sparkle")), ...nodes);

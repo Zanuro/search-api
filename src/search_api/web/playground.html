@@ -23,7 +23,7 @@
     </section>
     <form id="search" role="search">
       <span data-icon="search"></span>
-      <input id="query" type="search" placeholder="Search names, emails, or document content" aria-label="Search query" autocomplete="off" required maxlength="200">
+      <input id="query" type="search" placeholder="Search names, emails, or document content" aria-label="Search query" autocomplete="off" maxlength="200">
       <select aria-label="Result type" id="type">
         <option value="">All types</option><option value="client">Clients</option><option value="document">Documents</option>
       </select>
@@ -33,7 +33,7 @@
     <div id="notice" role="status" hidden></div>
     <div id="imports"></div>
     <div class="columns">
-      <section id="results" class="card" aria-label="Search results"></section>
+      <section id="results" class="card" tabindex="-1" aria-label="Search results"></section>
       <section id="detail" data-evidence="{{evidence}}" class="card" aria-label="Record details"></section>
     </div>
     <footer><span class="mono">v{{version}}</span><span id="activity" aria-live="polite">Ready for your first request</span><button class="link" id="inspect" hidden>View JSON</button></footer>

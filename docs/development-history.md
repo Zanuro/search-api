@@ -2,6 +2,17 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-077
+
+**2026-12-14 · Reset search results on clear.** Clearing the playground query
+restores the examples and cancels pending search and comparison requests.
+Submitting an empty field no longer opens a validation prompt. Run
+`make test-playground` to check misses, pagination, validation errors and
+a delayed response that arrives after typing resumes. The same browser
+checks cover retrying a failed request, returning to Examples, changing
+filters without submitting drafts and keeping paged results visible at
+320 pixels wide.
+
 ## TASK-076
 
 **2026-12-14 · Publish the evaluation and benchmark evidence.** The
