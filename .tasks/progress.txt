@@ -465,3 +465,6 @@ TASK-075 — Improve residence and income queries and the shared address example
 
 TASK-076 — Publish the evaluation and benchmark evidence
 - Indexed eight search suites, 28 runs, the hosted comparison and the scale measurements. Identical results share a report, with original labels and checksums preserved.
+
+TASK-077 — Keep playground results in sync with the search controls
+- Clearing a search restores examples and cancels outstanding reads. Filter changes, mobile pagination, keyboard focus and retry after network failure are covered by the Chromium walkthrough.

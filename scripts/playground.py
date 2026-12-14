@@ -454,21 +454,132 @@ def compare_documents(page: Page) -> None:
     page.unroute("**/search?*mode=hybrid*", degraded)
 
 
+def change_result_type(page: Page) -> None:
+    query = page.locator("#query")
+    results = page.locator("#results")
+    kind = page.get_by_label("Result type")
+    query.fill("income")
+    query.press("Enter")
+    expect(results).to_contain_text("Page 1")
+    kind.select_option("client")
+    expect(results).to_contain_text("Jane Doe")
+    expect(results).not_to_contain_text("Payslip October")
+    expect(results.locator(".pagination")).to_have_count(0)
+    expect(results.get_by_role("button", name="Compare documents")).to_have_count(0)
+    kind.select_option("document")
+    expect(results).to_contain_text("Payslip October")
+    expect(results.locator("article strong")).to_have_count(5)
+    expect(results.locator("article strong").filter(has_text="Jane Doe")).to_have_count(0)
+    query.clear()
+    expect(kind).to_have_value("document")
+    kind.select_option("")
+    expect(results).to_contain_text("Example searches")
+
+
+def retry_search(page: Page) -> None:
+    query = page.locator("#query")
+    results = page.locator("#results")
+    kind = page.get_by_label("Result type")
+    query.fill("Doe")
+    query.press("Enter")
+    expect(results).to_contain_text("John Doe")
+    page.route("**/search?*", lambda route: route.abort(), times=1)
+    query.fill("address proof")
+    query.press("Enter")
+    expect(page.locator("#notice")).to_contain_text("No response")
+    expect(results).not_to_contain_text("John Doe")
+    expect(query).to_have_value("address proof")
+    page.get_by_role("button", name="Search", exact=True).click()
+    expect(results).to_contain_text("Electricity bill March 2024")
+    expect(page.locator("#notice")).to_be_hidden()
+    requests = []
+
+    def record_search(request: Request) -> None:
+        if "/search?" in request.url:
+            requests.append(request.url)
+
+    page.on("request", record_search)
+    query.fill("unfinished draft")
+    kind.select_option("client")
+    expect(query).to_have_value("unfinished draft")
+    expect(results).to_contain_text("Example searches")
+    kind.select_option("")
+    query.clear()
+    query.press("Enter")
+    page.remove_listener("request", record_search)
+    assert not requests, requests
+
+
+def return_to_examples(page: Page) -> None:
+    query = page.locator("#query")
+    results = page.locator("#results")
+    query.fill("Doe")
+    query.press("Enter")
+    expect(results).to_contain_text("John Doe")
+    results.get_by_role("button", name="Examples", exact=True).click()
+    expect(query).to_have_value("")
+    expect(query).to_be_focused()
+    expect(results).to_contain_text("Example searches")
+
+
+def mobile_paging(page: Page) -> None:
+    page.set_viewport_size({"width": 320, "height": 640})
+    query = page.locator("#query")
+    query.fill("income")
+    query.press("Enter")
+    results = page.locator("#results")
+    # Six income hits put one result on the second page.
+    for button, number in [("Next", 2), ("Previous", 1)]:
+        results.get_by_role("button", name=button).click()
+        expect(results).to_contain_text(f"Page {number}")
+        expect(results.locator("article").first).to_be_in_viewport()
+        expect(results).to_be_focused()
+        assert page.evaluate("document.body.scrollWidth <= innerWidth")
+    query.press("Escape")
+    expect(results).to_contain_text("Example searches")
+    expect(results.locator(".pagination")).to_have_count(0)
+    page.set_viewport_size({"width": 1280, "height": 850})
+
+
 def edge_cases(page: Page) -> None:
     query = page.locator("#query")
     query.fill("   ")
     query.press("Enter")
     expect(page.locator("#notice")).to_contain_text("422")
+    query.clear()
+    expect(page.locator("#notice")).to_be_hidden()
     query.fill("quantum chromodynamics")
     query.press("Enter")
     expect(page.locator("#results")).to_contain_text("No matches")
-    # Six hits for `income` (five documents and Jane Doe's description) page past the limit of 5.
-    query.fill("income")
+    query.clear()
+    results = page.locator("#results")
+    expect(results).to_contain_text("Example searches")
+    expect(results).not_to_contain_text("quantum chromodynamics")
+    expect(results).not_to_contain_text("No matches")
     query.press("Enter")
-    page.get_by_text("Next", exact=True).click()
-    expect(page.locator("#results")).to_contain_text("Page 2")
-    page.get_by_text("Previous", exact=True).click()
-    expect(page.locator("#results")).to_contain_text("Page 1")
+    assert query.evaluate("input => input.validity.valid")
+    expect(page.locator("#notice")).to_be_hidden()
+
+
+def clear_pending_search(page: Page) -> None:
+    query = page.locator("#query")
+    results = page.locator("#results")
+
+    def delayed_search(route: Route) -> None:
+        query.clear()
+        query.fill("next draft")
+        route.fulfill(json=[])
+
+    page.route("**/search?*", delayed_search, times=1)
+    query.fill("slow search")
+    query.press("Enter")
+    expect(query).to_have_value("next draft")
+    expect(page.locator("body")).not_to_have_attribute("aria-busy", "true")
+    expect(results).to_contain_text("Example searches")
+    expect(page.locator("#notice")).to_be_hidden()
+
+
+def disconnect(page: Page) -> None:
     page.set_viewport_size({"width": 390, "height": 844})
     # Deleting the last client left the generator open: its controls must fit the phone too.
     page.get_by_label("Documents", exact=True).select_option("5")
@@ -498,7 +609,13 @@ if __name__ == "__main__":
         pdf_samples(page)
         manual(page)
         compare_documents(page)
+        change_result_type(page)
+        retry_search(page)
+        return_to_examples(page)
+        mobile_paging(page)
         edge_cases(page)
+        clear_pending_search(page)
+        disconnect(page)
         browser.close()
         assert not errors, errors
         print("Browser checks passed on desktop and mobile layouts.")
