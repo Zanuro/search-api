@@ -1,5 +1,15 @@
 # Assignment and hosting review
 
+## Current status
+
+All [13 requirements](SCOPE.md#requirement-checklist) have supporting evidence.
+The [search archive](evals/075/README.md) records 182/182 passing cases across
+eight suites after tuning. These are known examples. Relevance on new portfolios
+remains unmeasured. Use the [demo guide](demo.md) for the latest playground
+controls and the [API reference](api.md) for upload and search behavior.
+
+The reviews below describe the revisions tested at the time.
+
 ## Residence and income follow-up · TASK-075
 
 The [recheck](evals/075-results.md) reproduced five missed paraphrases.
@@ -161,13 +171,13 @@ repository access to a reviewer remains an owner action.
 | R2 | Met | Created a document under that client. The 201 response supplied a parseable timestamp and summary. [Tests](../tests/unit/test_create_document_api.py) |
 | R3 | Met | [Live OpenAPI](https://nevis-search-api.vercel.app/openapi.json) requires `q` and returns an array. The Rossi example included both result types. |
 | R4 | Met | Live searches by domain, accented name and description matched the expected fields. `NevisWealth` ranked John Doe first. |
-| R5 | Met | `address proof` ranked the electricity bill first. `employee shares vesting` found the RSU grant. [Ranking evidence](evals/2026-12-12-search-no-tags.md), [current report](evals/061-hybrid-golden.md) |
+| R5 | Met | `address proof` ranked the electricity bill first. `employee shares vesting` found the RSU grant. [Ranking evidence](evals/2026-12-12-search-no-tags.md), [latest golden replay](evals/075/golden.json) |
 | R6 | Met | Local requests exercised 201, 404, 409 and 422. Live requests returned 401 without a valid key. The [unit suite](../tests/unit/) covers 503 without disrupting the hosted database. API 0.4 adds 429 for a spent key budget and 500 for a non-connection database error (D-058, D-069). |
 | R7 | Met | Swagger and the keyed search scheme loaded. The two POST operations and search matched the [API reference](api.md). |
 | R8 | Met | A clean keyless clone ran Compose and seeded 8 clients and 18 documents. A repeat added zero. [Interrupted imports now recover](development-history.md#task-024). [Offline build evidence](development-history.md#task-020) |
 | R9 | Met | Formatting, lint and types passed. The original 483 unit tests grew to 545 locally and in Docker. The [regression](development-history.md#task-024) also passed 127 database and four integration tests. TASK-048 passed 829 unit and 167 database tests. |
 | R10 | Met | All nine [search excerpts](examples.md) matched local and hosted responses, including result order, empty results and validation errors. |
-| R11 | Optional, met | Stored and returned summaries agreed for a semantic hit. The demo uses extractive summaries. Both Groq checks skipped in the keyless run and passed in a [separate keyed run](development-history.md#task-024). |
+| R11 | Optional, met | Stored and returned summaries agreed for a semantic hit. That run used extractive summaries. Both Groq checks skipped in the keyless run and passed in a [separate keyed run](development-history.md#task-024). |
 | R12 | Bonus, met | Vercel reported the [reviewer API](https://nevis-search-api.vercel.app/docs) ready. The original five checks passed, as did all eight [current live checks](../tests/live/test_smoke.py) in TASK-024. |
 | R13 | Met | The [decision log](decision-log.md) and [ADRs](adr/README.md) cover search, storage, hosting, authentication and alternatives. |
 

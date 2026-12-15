@@ -27,7 +27,7 @@ PRD 006 item 3. `src/search_api/evals/` (about 1.6k lines: golden runner, metric
 - Follow `.agents/docs/task-verification-playbook.md` for the `Verified:` block.
 
 ## Blocked by
-- [ ] TASK-035
+- [x] TASK-035
 
 ## User stories addressed
 - User stories #4

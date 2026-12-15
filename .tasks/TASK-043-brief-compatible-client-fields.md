@@ -4,8 +4,8 @@
 ../.prds/006-audit-fixes.md
 
 ## Status
-- [x] Todo
-- [x] In Progress
+- [ ] Todo
+- [ ] In Progress
 - [x] Done
 
 ## What to build
@@ -26,7 +26,7 @@ Audit findings N3 and N4. `social_links` accepts only http(s) URLs (`domain/clie
 - Follow `.agents/docs/task-verification-playbook.md` for the `Verified:` block.
 
 ## Blocked by
-- [ ] TASK-042
+- [x] TASK-042
 
 ## User stories addressed
 - User stories #1

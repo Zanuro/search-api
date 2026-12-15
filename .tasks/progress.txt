@@ -471,3 +471,28 @@ TASK-077 — Keep playground results in sync with the search controls
 
 TASK-078 — Improve search feedback and mobile navigation
 - The latest submission replaces an outstanding search. A spinner, draft reminder and page counts clarify the displayed results. Mobile users can return to the same row with their match details expanded.
+
+## 2026-12-15 — Earlier completions missing from this log
+
+See docs/development-history.md for the original verification of each task.
+
+TASK-035 — Distinguished database outages from SQL errors
+TASK-036 — Moved evaluation tooling outside the runtime
+TASK-037 — Centralized key checks in middleware
+TASK-038 — Restricted identifier fragments to word starts
+TASK-039 — Unified search cursors
+TASK-040 — Simplified search fakes
+TASK-041 — Ranked client identifiers above documents
+TASK-042 — Kept keyword search available during embedding outages
+TASK-043 — Aligned optional client fields with the brief
+TASK-044 — Added per-key budgets and a document cap
+TASK-045 — Ran search channels concurrently
+TASK-046 — Expanded the concept map and evaluated held-out queries
+TASK-047 — Parallelized document summarization and embedding
+TASK-048 — Reviewed submission evidence and reviewer access
+TASK-049 — Compared embedding models
+TASK-050 — Extended the search suites and recorded Opus judgments
+TASK-051 — Expanded the fictional sample generator
+
+## 2026-12-15 — TASK-079 — Show the architecture and reconcile project records
+- Added the README diagram, checked the API against the live schema and corrected the guides, task states and dependency checkboxes.

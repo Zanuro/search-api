@@ -17,7 +17,7 @@ flowchart TD
     space -->|No| full["409 · Make room before retrying"]
     space -->|Yes| fork["Process the document in parallel"]
     fork --> body["Body only"]
-    body --> summary["Local Qwen or hosted GPT-OSS, with sentence selection as fallback"]
+    body --> summary["Select sentences or try Qwen or GPT-OSS with local fallback"]
     fork --> split["Title + 200-word passages with 40 words of overlap"]
     split --> bge["BGE Small makes one 384-number vector per passage"]
     bge -->|Unavailable| failed["503 · Nothing saved"]
@@ -27,7 +27,8 @@ flowchart TD
 ```
 
 The [upload service](../src/search_api/documents/service.py) checks the total
-number of stored documents across all clients, including on keyless installs.
+number of published documents and unfinished jobs with fewer than three failures
+across all clients, including on keyless installs.
 The [default cap](api.md#rate-limits-and-the-document-cap) is a soft limit.
 Two simultaneous uploads can both see 499. Deleting a document frees space.
 A minute reset only restores the request budget.
@@ -134,29 +135,19 @@ the seeded RSU grant letter.
 
 ## Overview
 
-```
-HTTP (FastAPI, problem+json errors, optional X-API-Key)            web/
-   │   RequestGuard (key, body caps) ─► KeyRateLimit ─► RequestCounter ─► Postgres rate_limit_windows
-   │
-   ├── POST /clients ───────────────► ClientService ──► ClientRepository ─┐
-   ├── POST /clients/{id}/documents ► DocumentService                     │
-   │        ├─ Chunker (pure) ─► Embedder port (fastembed | Fake)         │   Postgres
-   │        ├─ Summarizer port (Ollama | Groq | extractive | Fake)         ├── clients
-   │        └─► DocumentRepository ───────────────────────────────────────┤   documents (+tsvector)
-   └── GET /search ─► SearchService                                       │   document_chunks (+vector)
-            ├─ QueryNormalizer + ConceptMap expansion (pure)              │   schema_migrations
-            ├─ candidates: ClientSearchRepo (trgm/substring/FTS) ─────────┤
-            │              DocumentSearchRepo lexical (FTS) ──────────────┤
-            │              DocumentSearchRepo semantic (pgvector) ────────┘
-            └─ Ranker: RRF fusion, floor, cross-type merge (pure)
-```
+The [system diagram](../README.md#architecture) shows the main paths through FastAPI
+and PostgreSQL. The [application factory](../src/search_api/factory.py) builds the
+services from `Settings`. The document service, import worker and search service
+share an embedder. Both upload paths use the same [summary settings](adr/0010-summary-profiles.md).
+Unit tests can select in-memory adapters with `SEARCH_API_USE_FAKES`.
 
-Composition root: one factory builds services from `Settings` (`SEARCH_API_` env prefix), picking
-real or Fake adapters (`SEARCH_API_USE_FAKES`, presence of `SEARCH_API_GROQ_API_KEY`).
-
-A JSON document upload checks the client and the document cap first, then summarises and embeds at the
-same time. If either fails the other is cancelled. The document and its chunks are written in one
-transaction (D-071).
+| Request | Code path |
+|---|---|
+| Keyed data access | [Request guard](../src/search_api/web/auth.py) checks the key, then [rate limiting](../src/search_api/web/rate_limit.py) charges the read or write budget. |
+| Client records | [Client service](../src/search_api/clients/service.py) reads and writes through the client repository. |
+| JSON and small files | [Document service](../src/search_api/documents/service.py) runs summarization and embedding concurrently, then commits the document and passages together. |
+| Large files | [Upload routes](../src/search_api/web/uploads.py) queue extracted text. The [worker](../src/search_api/uploads/jobs.py) saves batches before publishing. |
+| Search | [Search service](../src/search_api/search/service.py) retrieves candidates from PostgreSQL. The [ranker](../src/search_api/search/ranker.py) combines them in Python. |
 
 ## Package layout
 
@@ -186,7 +177,7 @@ evals/                 eval tooling, outside the runtime package (D-059)
   benchmark.py         `make eval-scorers`; holdout.py: `make eval-holdout`
 ```
 
-The runtime image and the Vercel bundle copy only `src/search_api`, so they carry no eval code.
+The runtime image and Vercel bundle exclude the evaluation package.
 `evals` imports `search_api`, never the reverse (`tests/unit/test_package_boundary.py`).
 
 ## Data model
@@ -201,6 +192,9 @@ The runtime image and the Vercel bundle copy only `src/search_api`, so they carr
   When an unscoped vector query finds no passage at the 0.67 floor, PostgreSQL retries
   with exact distances for up to 25,000 stored passages. Above that size it skips the
   retry entirely. Searches scoped by owner or year use exact distances within that filter. See the [failure and measured trade-off](evals/064-scale.md).
+- [File imports](../migrations/0012_imports.sql) use `import_parts` for temporary bytes,
+  `import_jobs` for text, leases and progress, and `import_chunks` for staged vectors.
+  Search reads only published records. Deleting a client also clears its pending imports.
 - `rate_limit_windows(key_fingerprint, bucket, window_start, hits)`, primary key on the first
   three. One upsert per keyed request also deletes that key's older windows for the bucket, so
   the table holds about two rows per used key (D-069).
@@ -222,18 +216,19 @@ per client repository and perform the same cascade without yielding.
    A generated tag cannot supply a missing year. The pool probes each connection on
    checkout to replace stale sessions (D-087).
 2. Skip the excluded type when `type` is set. Take up to 200 client candidates and up to 120 per document channel; client-only search skips the document channels and the model. The client, keyword and semantic (embed, then nearest) channels run at once, each on its own pooled connection; a failure in one cancels the others (D-066).
-3. Score clients by exact match, substring, trigram similarity and description full-text search.
+3. Score clients by exact match, word starts, trigram similarity and description full-text search.
+   An exact multiword name or email suppresses suggestions based solely on a typo.
 4. Expand document terms with the concept map, then retrieve the nearest embedded passages.
    Keep the best passage per document. The cosine floor is 0.67 for agreement or when the
    keyword list is empty. Adding a new document to a nonempty keyword list requires 0.75
    ([ADR 0012](adr/0012-semantic-evidence.md)). Fuse the lexical
    and semantic rankings using [RRF](adr/0001-hybrid-document-search.md) (k=60). Scale the
-   best document to 0.7 when both channels agree and to 0.4 otherwise, below every client name
-   or email match (D-036, D-064). When the model fails, the semantic channel is skipped, the
+   best document to 0.7 when both channels agree and to 0.4 otherwise, below exact and word-start
+   client matches (D-036, D-064). When the model fails, the semantic channel is skipped, the
    page is marked `X-Search-Degraded: semantic` and documents rank on keywords alone (D-065).
 5. Merge by score, prefer clients on ties, then prefer newer records, keeping the best 200.
 6. Page through that window, whatever the `type`: the cursor is an offset bound to the query,
-   type, ordered hit ids and degraded state, and a changed window is a 422 ([ranked pages](adr/0009-pagination.md),
+   type, mode, ordered hit ids and degraded state, and a changed window is a 422 ([ranked pages](adr/0009-pagination.md),
    D-062). Return up to `limit` hits with `matched_fields`, `matched_terms` and a highlight for
    documents.
 

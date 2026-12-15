@@ -26,7 +26,7 @@ Search-lab experiment E3. Queries such as `ID`, `identification`, `evidence of a
 - Follow `.agents/docs/task-verification-playbook.md` for the `Verified:` block.
 
 ## Blocked by
-- [ ] TASK-045
+- [x] TASK-045
 
 ## User stories addressed
 - User stories #2

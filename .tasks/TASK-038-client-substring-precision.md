@@ -28,7 +28,7 @@ PRD 006 item 1, refining D-006. The substring tier (`search/postgres.py` `LIKE '
 - Follow `.agents/docs/task-verification-playbook.md` for the `Verified:` block.
 
 ## Blocked by
-- [ ] TASK-037
+- [x] TASK-037
 
 ## User stories addressed
 - User stories #1, 2

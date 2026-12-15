@@ -3,7 +3,33 @@
 Find clients by name, email or description, and find documents by what they prove.
 For example, `address proof` finds a utility bill even when those words never appear together.
 
-[Run locally](#quick-start) · [Try sample PDFs](#try-sample-pdfs) · [Upload a file](#upload-a-file) · [Watch the demos](#demos) · [Try the hosted API](#reviewer-access) · [See JSON examples](#examples) · [Architecture diagrams](docs/architecture.md#upload-and-search-diagrams) · [Run tests](#run-tests) · [Evaluations and benchmarks](#evaluations-and-benchmarks) · [Explore the code](#project-guide)
+[Run locally](#quick-start) · [Try sample PDFs](#try-sample-pdfs) · [Upload a file](#upload-a-file) · [Watch the demos](#demos) · [Try the hosted API](#reviewer-access) · [See JSON examples](#examples) · [Architecture](#architecture) · [Run tests](#run-tests) · [Evaluations and benchmarks](#evaluations-and-benchmarks) · [Explore the code](#project-guide)
+
+## Architecture
+
+```mermaid
+flowchart TD
+    caller["Playground · Swagger UI<br/>or API clients"] --> api["FastAPI"]
+    api --> clients["Client records<br/>Read and write"]
+    api --> ingest["Index documents<br/>JSON and small files"]
+    api --> worker["Import large files<br/>Background worker"]
+    api --> search["Hybrid search<br/>Keywords and vectors"]
+    clients <--> db[("PostgreSQL<br/>pg_trgm · full-text search<br/>pgvector")]
+    ingest --> db
+    worker <--> db
+    search <--> db
+```
+
+FastAPI runs locally in Docker or on Vercel with Neon Postgres. Search combines
+client matches with documents found by keywords and similar passages. The same
+local BGE model embeds passages and queries. At upload, the API
+selects sentences for the summary by default. You can enable local Qwen or
+hosted GPT-OSS on Groq instead.
+
+For large files, a worker in the API saves progress in PostgreSQL. Search sees
+the document only after the worker publishes it with all its passages.
+
+[Follow a text upload](docs/architecture.md#what-gets-summarized-and-stored) · [Trace a file import](docs/architecture.md#file-imports) · [See how search works](docs/architecture.md#what-runs-on-each-search)
 
 ## Quick start
 
@@ -193,9 +219,7 @@ or [browse all evaluation reports](docs/evals/README.md).
 
 ## Design and trade-offs
 
-[Follow an upload and a search through the diagrams](docs/architecture.md#upload-and-search-diagrams).
-See where summaries come from, how the API reuses stored vectors and what
-happens if the local model fails. Each running API instance keeps the last 128
+By default, each running API instance keeps the last 128
 distinct query embeddings in memory. Repeated searches and subsequent pages can
 skip inference while still reading current data from PostgreSQL.
 
@@ -209,9 +233,13 @@ Check the original to confirm which period it covers.
 
 ## Project guide
 
+All 13 [assignment requirements](docs/SCOPE.md#requirement-checklist) are covered.
+See the [completed work](docs/development-history.md) or run `make next-task` for the
+current task count and any open work.
+
 | Follow a request | Start here |
 |---|---|
-| Create a client or add a document | [Client routes](src/search_api/web/clients.py) · [Document routes](src/search_api/web/documents.py) · [Storage](migrations/) |
+| Create a client or add a document | [Client routes](src/search_api/web/clients.py) · [Document routes](src/search_api/web/documents.py) · [File imports](src/search_api/web/uploads.py) · [Storage](migrations/) |
 | Understand a search result | [Search route](src/search_api/web/search.py) · [Retrieval](src/search_api/search/service.py) · [Ranking](src/search_api/search/ranker.py) |
 | Check behavior | [HTTP journeys](tests/e2e/test_journeys.py) · [Playwright checks](scripts/playground.py) · [Video scenarios](scripts/record_demos.py) · [Seed data](evals/datasets/search_golden.json) |
 
