@@ -2,6 +2,16 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-082
+
+**2026-12-15 · Prepare for an advisor meeting.** Open María García and
+choose **Meeting prep**. Check possible evidence gaps, select a date or
+amount to read the source, then return to the same entry. The
+[demo guide](demo.md#meeting-prep) explains the extraction limits.
+Run `make test-playground` for client isolation, PDF citations and meeting
+prep. Run `make test-readme` for diagram rendering, links and the offline
+playlist. Three new [walkthroughs](../README.md#demos) show these flows.
+
 ## TASK-081
 
 **2026-12-15 · Jump to a PDF passage.** New PDF imports retain page offsets

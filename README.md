@@ -3,7 +3,7 @@
 Find clients by name, email or description, and find documents by what they prove.
 For example, `address proof` finds a utility bill even when those words never appear together.
 
-[Run locally](#quick-start) · [Try sample PDFs](#try-sample-pdfs) · [Upload a file](#upload-a-file) · [Watch the demos](#demos) · [Try the hosted API](#reviewer-access) · [See JSON examples](#examples) · [Architecture](#architecture) · [Run tests](#run-tests) · [Evaluations and benchmarks](#evaluations-and-benchmarks) · [Explore the code](#project-guide)
+[Run locally](#quick-start) · [Prepare for a meeting](#prepare-for-a-meeting) · [Try sample PDFs](#try-sample-pdfs) · [Upload a file](#upload-a-file) · [Watch the demos](#demos) · [Try the hosted API](#reviewer-access) · [See JSON examples](#examples) · [Architecture](#architecture) · [Run tests](#run-tests) · [Evaluations and benchmarks](#evaluations-and-benchmarks) · [Explore the code](#project-guide)
 
 ## Architecture
 
@@ -78,6 +78,21 @@ For future restarts, set `SEARCH_API_LOCAL_QWEN=true` in your local `.env`.
 Upload a **new** document and check for `"summary_source": "llm"`. Reseeding keeps
 existing summaries. See [setup, fallback and troubleshooting](docs/development.md#local-qwen-summaries).
 
+## Prepare for a meeting
+
+In the [local playground](http://localhost:8000/), search for `Maria Garcia`,
+open **María García** and check the email and client overview. Choose **Meeting prep**.
+
+- Review the documents on file. Select **EUR 12,400** to see the closing balance
+  in the bank statement. **Back to meeting prep** returns to the same entry.
+- Select **June 2024** to check the statement date in the title.
+- Check **Evidence to follow up**. If the list is incomplete, choose **Load more**
+  until you have checked all pages. Switch to **Evidence** to see the supporting phrases.
+
+The browser looks for phrases in stored titles and text. A category without a
+match is a question for the meeting. It does not establish that a document
+is missing. [See the matching rules and limits](docs/demo.md#meeting-prep).
+
 ## Try sample PDFs
 
 Open **Sample generator → PDF samples** [locally](http://localhost:8000/#pdf-samples)
@@ -121,8 +136,8 @@ See [limits and curl examples](docs/api.md#file-imports) and
 ## Demos
 
 **Start with [Create and find a document](docs/demos/local-start.mp4)** for the local workflow.
-All ten captioned MP4s show Playwright driving Chromium against a real local API and
-PostgreSQL. The PDF generator clip shows the updated design. Earlier clips use the previous colors.
+All thirteen captioned MP4s show Playwright driving Chromium against a real local API and
+PostgreSQL. Earlier clips may show a previous version of the interface.
 The recordings use disposable data. No hosted credentials are needed to watch.
 
 After cloning, open [docs/demos/index.html](docs/demos/index.html) in a browser to play
@@ -131,6 +146,9 @@ the whole collection offline. On GitHub, use the individual links below and choo
 
 | Watch | Time | What to check |
 |---|---:|---|
+| [Meeting prep](docs/demos/meeting-prep.mp4) | 17s | Check María’s evidence gaps and verify the closing balance in her statement. |
+| [Search one client](docs/demos/client-search.mp4) | 17s | Compare both modes within John’s profile and clear the client filter. |
+| [PDF citations](docs/demos/pdf-citations.mp4) | 18s | Jump to page 21 and check the reference and amount due. |
 | [Local happy path](docs/demos/local-start.mp4) | 29s | Create Mina Holt, add a bill, find it by purpose and remove the sample. |
 | [Generate a PDF sample](docs/demos/pdf-samples.mp4) | 20s | Download a payslip, import three files and check the last bill. |
 | [Upload a 21-page PDF](docs/demos/file-upload.mp4) | 26s | Drop a statement into the form, watch indexing, find the page 21 reference and clean up. |
@@ -202,6 +220,7 @@ See [more examples, including hosted curl](docs/examples.md) and [the API refere
 
 | Command | What it verifies | Requirements |
 |---|---|---|
+| `make test-readme` | Playwright checks the diagrams, offline playlist and documentation links | Make, npm and uv |
 | `make docker-test` | Formatting, lint, types and unit tests | Docker Compose and Make |
 | `make test-e2e-local` | HTTP requests, expected errors, stored data, search and cleanup | Docker Compose, Make and uv |
 | `make test-playground` | Playwright in Chromium, including Swagger, desktop and mobile layouts | Docker Compose, Make and uv |

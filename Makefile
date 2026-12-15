@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup qwen up down seed reindex serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration test-live test-e2e test-e2e-local test-playground record-demos deploy benchmark benchmark-imports eval eval-embeddings eval-scorers eval-holdout eval-judge docker-test next-task run-tasks
+.PHONY: help setup qwen up down seed reindex serve migrate db-up db-down db-psql check format lint typecheck test test-unit test-db test-integration test-live test-e2e test-e2e-local test-playground test-readme record-demos deploy benchmark benchmark-imports eval eval-embeddings eval-scorers eval-holdout eval-judge docker-test next-task run-tasks
 
 PY_PATHS := src api tests evals
 TEST_DB_PORT ?= 55433
@@ -120,6 +120,12 @@ record-demos: ## Record verified MP4 walkthroughs with Playwright and FFmpeg on 
 	command -v ffmpeg >/dev/null
 	bash scripts/demo-local.sh record-local
 	bash scripts/demo-local.sh record
+
+test-readme: ## Check Markdown links, diagrams and the offline playlist in Chromium
+	uv run --locked pytest tests/unit/test_doc_links.py tests/unit/test_demo_links.py -q
+	npm install --prefix build/readme --no-save --ignore-scripts --no-audit --no-fund mermaid@11.17.2
+	uv run --no-project --with playwright==1.66.0 python -m playwright install chromium --only-shell
+	uv run --no-project --with playwright==1.66.0 python scripts/check_readme.py
 
 test-playground: ## Run Chromium against a fresh disposable stack
 	bash scripts/demo-local.sh browser

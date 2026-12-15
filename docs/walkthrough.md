@@ -797,6 +797,11 @@ checklist looks for whole phrases from five purposes in the loaded titles and co
 It can miss paraphrases or include a document that only mentions a requested item.
 **Load more** extends the review when a client has more documents.
 
+Choose [Meeting prep](demo.md#meeting-prep) to see possible gaps after the
+last page. Open **EUR 12,400** to verify María’s closing balance and return to
+the same document list. **Search this client’s documents** restricts both
+search modes to her UUID even if another client shares her name.
+
 ### Before you start (2 minutes beforehand)
 
 - Open https://nevis-search-api.vercel.app/health. Expect `{"status":"ok","database":"ok"}`.

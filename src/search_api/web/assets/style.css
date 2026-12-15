@@ -168,7 +168,9 @@ pre {white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;max-height:55vh;ov
 button.link:disabled {color:var(--sub);cursor:not-allowed;text-decoration:none}
 
 /* Client review shares the same paged inventory as the document list. */
-.profile-actions {flex-wrap:wrap;margin:18px 0 12px}
+.profile-actions {flex-wrap:wrap;margin:12px 0}
+.profile-tabs {margin-bottom:14px}
+.profile-tabs button {flex:1 0 auto}
 .switches {display:flex;gap:3px;background:#f7f6f0;border-radius:10px;padding:4px}
 .switches button {padding:5px 10px;font-size:13px;border:none;min-height:32px;color:var(--sub);background:transparent;box-shadow:none}
 .switches button[aria-pressed=true] {color:var(--ink);background:white;box-shadow:0 1px 5px #14141314;border-radius:7px}
@@ -211,3 +213,17 @@ dialog .drop {display:grid;position:relative;cursor:pointer;justify-items:center
 .pdf-title svg {width:14px;height:14px;color:var(--sub)}
 .pdf-download {min-width:36px;min-height:36px;justify-content:center;border-radius:8px;color:var(--accent)}
 .pdf-download:hover {background:var(--light)}
+
+/* Advisor review, grouped by the document behind each value. */
+.prep .caption,.follow-up p {font-size:13px}
+.follow-up {padding:13px 15px;border-radius:10px;background:#f7f6f0}
+.follow-up h4 {margin:0 0 5px}
+.follow-up ul {display:flex;flex-wrap:wrap;gap:6px;padding:0;list-style:none;margin:8px 0}
+.follow-up li {font-size:12px;color:#754c0e;background:#fdf0cd;padding:3px 7px;border-radius:6px}
+.prep-doc {border-top:1px solid var(--line);padding:9px 0 12px}
+.prep-doc button.link {font-size:14px;text-align:left;overflow-wrap:anywhere;justify-content:start}
+.facts {display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:5px}
+.facts small {min-width:50px}
+.fact {font-size:13px;min-height:32px;padding:5px 9px;border-radius:7px;box-shadow:none;background:var(--light);color:var(--accent);border:1px solid transparent;overflow-wrap:anywhere}
+.fact:hover {border-color:var(--accent)}
+@media(max-width:400px) {.switches button {padding:5px 7px}.switches {max-width:100%;flex-wrap:wrap}}

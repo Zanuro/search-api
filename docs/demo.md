@@ -1,6 +1,6 @@
 # Assignment demo paths
 
-[Run locally](../README.md#quick-start) · [Watch the ten videos](../README.md#demos) · [API reference](api.md) · [Troubleshooting](development.md#local-troubleshooting)
+[Run locally](../README.md#quick-start) · [Watch the thirteen videos](../README.md#demos) · [API reference](api.md) · [Troubleshooting](development.md#local-troubleshooting)
 
 ## Replay the local paths
 
@@ -19,6 +19,9 @@ to return to the same row without losing expanded match details.
 | Clip | Steps and expected result |
 |---|---|
 | [Create and find a document](demos/local-start.mp4) | Choose **New client** and save Mina Holt with `mina.holt@example.org`. Add **March account notice** with the text `Utility bill for 12 Cedar Way. Balance due EUR 48 on 6 April 2026.` Select **Documents** and search `Mina Holt address proof`. Expand **Why this matched**. The body supplies the evidence. Use **View client** to remove your temporary client, then search her email under **Clients**. |
+| [Prepare for a meeting](demos/meeting-prep.mp4) | Open María García, choose **Meeting prep** and select **EUR 12,400**. Check “Closing balance” in the highlighted source, then return to the same entry. |
+| [Search one client](demos/client-search.mp4) | Select **NevisWealth**, open John Doe, check his email and choose **Search this client’s documents**. Search `proof of address`. Both comparison columns stay within John’s files. Choose **All clients** to see María’s documents too. |
+| [Check a PDF citation](demos/pdf-citations.mp4) | Create the PDF sample, search for `bill HARBOUR2021` and choose **Page 21**. Verify the reference and USD 114 in the highlighted passage. Delete the temporary sample client. |
 | [Generate a PDF sample](demos/pdf-samples.mp4) | Open [PDF samples](../README.md#try-sample-pdfs), download the payslip and choose **Create PDF sample**. When the electricity bills open, choose **HARBOUR2021** and expand **Why this matched**. Check **View client** for all three records and remove your own sample. |
 | [Upload a 21-page PDF](demos/file-upload.mp4) | Create a fictional client, choose **Add document**, drop the [sample PDF](samples/harbour-statements.pdf) into the form and save. Look for the indexing status, then the summary. Search for `HARBOUR2021` under **Documents** and open **Why this matched**. Remove the temporary client and repeat the search. |
 | [Exact names and years](demos/precise-search.mp4) | Select **Clients** and try `Doe`, then `John Doe`. Expect two clients, then one. Switch to **Documents**. Try `Maria Garcia 2024 tax filing` and change 2024 to 2023. Only the second search returns a filing. |
@@ -27,14 +30,36 @@ to return to the same row without losing expanded match details.
 Use the [offline playlist](demos/index.html) from a local checkout. The other five clips
 use a temporary key to demonstrate the protected workspace, including 401 recovery.
 
+## Meeting prep
+
+Open a client and choose **Meeting prep** to review their name, email,
+description and documents. The view uses the same four-document pages as
+**Documents** and **Evidence**. It runs in the browser without another model
+call. Select a document title to open it, or a date or amount to highlight the
+exact text. **Back to meeting prep** restores the loaded pages and keyboard focus.
+
+The five checks cover address, identity, income, employment and source of wealth.
+A category appears for follow-up only after the last page, when no title or body
+contains one of the reviewed evidence phrases. A mention can refer to a requested
+document. A paraphrase may go undetected. Check the original before deciding what
+to request. Pending imports appear after publication and reopening the client.
+
+Each document shows up to three distinct date matches and three distinct
+amounts, in body order then title order. These include ISO dates, English month
+and year expressions, selected tax or expiry years and amounts with a leading
+currency code or symbol. The preview can miss other formats. It does not
+validate dates, infer currency, total balances or decide which figures are current.
+
 ## Reproduce the videos
 
 Run `make record-demos` from the repository root with Docker Compose supporting
 `!override`, Make, uv and FFmpeg with libx264. The command installs Chromium,
-then records five keyless paths and five protected paths on separate disposable
+then records eight keyless paths and five protected paths on separate disposable
 stacks. The [Playwright script](../scripts/record_demos.py) adds a pointer and captions.
 It checks the UI and HTTP responses before replacing each group of MP4 files in
 [demos/](demos/). Both stacks are removed on exit. Generated names and IDs vary.
+To record just the three advisor workflows, run
+`bash scripts/demo-local.sh record-local client-search pdf-citations meeting-prep`.
 To reproduce the PDF generator clip, run `bash scripts/demo-local.sh record-local pdf-samples`.
 For the manual PDF upload, run `bash scripts/demo-local.sh record-local file-upload`.
 The recording verifies a real HTTP 202, a successful status check, the last-page

@@ -175,6 +175,109 @@ def generate(page: Page) -> None:
     note(page, "200 · EMPTY", "The deleted client no longer appears in search.", 2100)
 
 
+def client_search(page: Page) -> None:
+    note(page, "CLIENT SEARCH", "Start with a client record and check the email.")
+    click(page.get_by_text("NevisWealth", exact=True))
+    click(page.locator("#results").get_by_text("John Doe", exact=True))
+    expect(page.locator(".identity")).to_contain_text("john.doe@neviswealth.com")
+    note(
+        page,
+        "JOHN DOE",
+        "Use the selected record to limit the search to John\u2019s documents.",
+        2100,
+    )
+    click(page.get_by_role("button", name="Search this client"))
+    expect(page.locator("#scope")).to_contain_text("john.doe@neviswealth.com")
+    search(page, "proof of address")
+    results = page.locator("#results")
+    expect(results).to_contain_text("Electricity bill March 2024")
+    expect(results).not_to_contain_text("María García")
+    note(
+        page,
+        "ONE CLIENT",
+        "The search includes John\u2019s bill. Compare the two search modes.",
+        2200,
+    )
+    click(page.get_by_role("button", name="Compare documents"))
+    for mode in ("keyword", "hybrid"):
+        column = page.locator(f"#comparison .{mode}")
+        expect(column).to_contain_text("Electricity bill March 2024")
+        expect(column).not_to_contain_text("María García")
+    note(page, "COMPARE", "Both columns keep the same client ID.", 2400)
+    click(page.locator("#cancel"))
+    click(page.get_by_role("button", name="All clients", exact=True))
+    expect(results).to_contain_text("María García")
+    note(
+        page, "ALL CLIENTS", "Clearing the filter brings other clients\u2019 documents back.", 2500
+    )
+
+
+def pdf_citations(page: Page) -> None:
+    note(page, "PDF CITATIONS", "Create a sample client with a 21-page set of electricity bills.")
+    click(page.get_by_role("button", name="PDF samples", exact=True))
+    click(page.get_by_role("button", name="Create PDF sample"))
+    expect(page.locator(".content")).to_contain_text("HARBOUR2021", timeout=40000)
+    note(
+        page, "SOURCE TEXT", "The file opens at the first bill. Find one specific reference.", 2200
+    )
+    search(page, "bill HARBOUR2021")
+    hit = page.locator("#results article").first
+    link = hit.get_by_role("button", name="Page 21", exact=True)
+    expect(link).to_be_visible()
+    note(page, "PAGE 21", "Every page mentions a bill. Only the last one has this reference.", 2400)
+    click(link)
+    mark = page.locator("#detail .content mark")
+    expect(mark).to_contain_text("HARBOUR2021")
+    mark.evaluate("node => node.scrollIntoView({block:'center'})")
+    expect(mark).to_be_in_viewport()
+    note(
+        page,
+        "CHECK THE SOURCE",
+        "The highlighted passage shows the reference and USD 114 due.",
+        3200,
+    )
+    click(page.get_by_text("View client", exact=True))
+    expect(page.locator(".identity")).to_contain_text("Nora Reed")
+    click(page.locator("#detail .remove"))
+    click(page.locator("#save"))
+    expect(page.locator("#notice")).to_contain_text("Deleted")
+    note(page, "CLEANUP", "The sample client and three files have been removed.")
+
+
+def meeting_prep(page: Page) -> None:
+    note(page, "MEETING PREP", "Find María García before her portfolio review.")
+    search(page, "Maria Garcia")
+    click(page.locator("#results .row").filter(has_text="maria.garcia@"))
+    panel = page.locator("#detail")
+    expect(panel).to_contain_text("bakeries")
+    note(
+        page,
+        "CLIENT OVERVIEW",
+        "Check María\u2019s email and her plans for the bakery profits.",
+        2200,
+    )
+    click(panel.get_by_role("button", name="Meeting prep"))
+    prep = panel.get_by_role("region", name="Meeting prep")
+    expect(prep).to_contain_text("3 documents checked")
+    expect(prep).to_contain_text("Proof of identity")
+    prep.evaluate("node => node.scrollIntoView({block:'center'})")
+    note(
+        page,
+        "FOLLOW UP",
+        "Three categories have no phrase matches. Verify any gaps with María.",
+        3000,
+    )
+    balance = prep.get_by_role("button", name="EUR 12,400", exact=True)
+    note(page, "DOCUMENTS", "Open the amount on the June statement to check what it means.", 2200)
+    click(balance)
+    expect(panel.locator(".content mark")).to_have_text("EUR 12,400")
+    expect(panel.locator(".content")).to_contain_text("Closing balance")
+    note(page, "ORIGINAL TEXT", "The statement identifies EUR 12,400 as the closing balance.", 2900)
+    click(panel.get_by_role("button", name="Back to meeting prep"))
+    expect(balance).to_be_focused()
+    note(page, "RETURN", "Continue the review from the same document.", 2000)
+
+
 def advisor_review(page: Page) -> None:
     login(page)
     note(page, "OWNER + PURPOSE", "Find proof of address for one client, even without accents.")
@@ -481,6 +584,9 @@ def swagger(page: Page) -> None:
 
 LOCAL_SCENES = {
     "local-start": local_start,
+    "client-search": client_search,
+    "pdf-citations": pdf_citations,
+    "meeting-prep": meeting_prep,
     "file-upload": file_upload,
     "pdf-samples": pdf_samples,
     "precise-search": precise_search,
@@ -519,11 +625,19 @@ def record(browser: Browser, name: str, journey: Callable[[Page], None], folder:
         if key := os.environ["DEMO_LOCAL_KEY"]:
             assert key not in page.content()
         assert ("GET", "/search", 200) in responses
-        if name in {"precise-search", "swagger", "search", "advisor-review", "edge-cases"}:
+        if name in {
+            "precise-search",
+            "swagger",
+            "search",
+            "advisor-review",
+            "edge-cases",
+            "client-search",
+            "meeting-prep",
+        }:
             assert all(method == "GET" for method, _, _ in responses)
         if name == "swagger":
             assert [s for _, p, s in responses if p == "/search"] == [422, 200]
-        if name in {"search", "advisor-review"}:
+        if name in {"search", "advisor-review", "meeting-prep"}:
             assert any(
                 m == "GET" and p.endswith("/documents") and s == 200 for m, p, s in responses
             )
@@ -537,13 +651,13 @@ def record(browser: Browser, name: str, journey: Callable[[Page], None], folder:
             ]
             assert len(uploads) == (3 if name == "sample-data" else 1)
             assert ("DELETE", uploads[0].removesuffix("/documents"), 204) in responses
-        if name == "pdf-samples":
+        if name in {"pdf-samples", "pdf-citations"}:
             assert [s for m, p, s in responses if m == "POST" and p.endswith("/upload")] == [
                 201,
                 201,
                 202,
             ]
-        if name in {"file-upload", "pdf-samples"}:
+        if name in {"file-upload", "pdf-samples", "pdf-citations"}:
             assert any(m == "GET" and p.endswith("/status") and s == 200 for m, p, s in responses)
             assert any(
                 m == "DELETE" and p.startswith("/clients/") and s == 204 for m, p, s in responses

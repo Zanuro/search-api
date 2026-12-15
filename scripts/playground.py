@@ -312,13 +312,26 @@ def pdf_samples(page: Page) -> None:
         expect(hit).to_contain_text("Nora Reed")
         number = 21 if reference == "HARBOUR2021" else 1
         expect(hit.get_by_role("button", name=f"Page {number}", exact=True)).to_be_visible()
+    page.get_by_role("button", name="Search this client").click()
+    query.fill("bill HARBOUR2021")
+    query.press("Enter")
+    expect(page.locator("#results .caption")).to_contain_text("bill HARBOUR2021")
+    page.get_by_role("button", name="Compare documents").click()
+    for channel in ("keyword", "hybrid"):
+        expect(page.locator(f"#comparison .{channel} button").first).to_contain_text("Page 21")
+    page.locator("#cancel").click()
+    page.set_viewport_size({"width": 375, "height": 812})
     page.get_by_role("button", name="Page 21", exact=True).first.click()
     expect(page.locator("#detail h4").last).to_have_text("Content · Page 21")
     mark = page.locator("#detail .content mark")
     expect(mark).to_contain_text("HARBOUR2021")
     expect(mark).to_be_in_viewport()
     assert page.locator("#detail .content").evaluate("el => el.scrollTop > 0")
+    page.set_viewport_size({"width": 1280, "height": 850})
     page.get_by_text("View client", exact=True).click()
+    page.get_by_role("button", name="Meeting prep").click()
+    bills = page.locator(".prep-doc").filter(has_text="Electricity bills")
+    expect(bills.locator(".fact")).to_have_count(6)
     page.locator("#detail .remove").click()
     page.locator("#save").click()
     expect(page.locator("#notice")).to_contain_text("Deleted")
@@ -339,12 +352,25 @@ def manual(page: Page) -> None:
     page.locator("#save").click()
     page.get_by_text("Add document", exact=True).click()
     page.get_by_label("Title", exact=True).fill("Nora receipt")
-    page.get_by_label("Content", exact=True).fill("Paid EUR 90. <b>Plain text</b>")
+    page.get_by_label("Content", exact=True).fill(
+        "🧾 Paid EUR 90 on 2026-04-06. <b>Plain text</b> Reference 123456."
+    )
     page.locator("#save").click()
     expect(page.locator(".content")).to_contain_text("<b>Plain text</b>")
+    page.get_by_role("button", name="View client", exact=True).click()
+    page.get_by_role("button", name="Meeting prep").click()
+    prep = page.get_by_role("region", name="Meeting prep")
+    expect(prep.locator(".fact")).to_have_text(["2026-04-06", "EUR 90"])
+    prep.get_by_role("button", name="EUR 90").click()
+    expect(page.locator(".content mark")).to_have_text("EUR 90")
+    expect(page.locator(".content b")).to_have_count(0)
     page.locator("#detail .remove").click()
     page.locator("#save").click()
     expect(page.locator("#detail")).to_contain_text("No documents yet")
+    page.get_by_role("button", name="Meeting prep").click()
+    expect(prep).to_contain_text("No documents yet")
+    expect(prep.locator("li")).to_have_count(5)
+    expect(prep.locator(".fact")).to_have_count(0)
     page.get_by_text("Add document", exact=True).click()
     picker = page.locator('input[type="file"]')
     picker.set_input_files(
@@ -391,9 +417,17 @@ def review_evidence(page: Page) -> None:
     panel.get_by_role("button", name="Evidence", exact=True).click()
     expect(panel).to_contain_text("1 document checked")
     expect(panel).not_to_contain_text("No matching evidence")
+    panel.get_by_role("button", name="Meeting prep").click()
+    prep = panel.get_by_role("region", name="Meeting prep")
+    expect(prep).to_contain_text("Partial review")
+    expect(prep).not_to_contain_text("Proof of identity")
     for n in (2, 3):
         panel.get_by_role("button", name="Load more").click()
         expect(panel).to_contain_text(f"{n} documents checked")
+    expect(prep).to_contain_text("Proof of identity")
+    expect(prep).to_contain_text("EUR 96.10")
+    expect(prep.get_by_role("button", name="2023", exact=True)).to_be_visible()
+    panel.get_by_role("button", name="Evidence", exact=True).click()
     page.unroute(path, single)
     address = panel.locator("details").filter(has_text="Proof of address")
     expect(address.locator("summary")).to_contain_text("2 matches")
@@ -405,9 +439,35 @@ def review_evidence(page: Page) -> None:
     expect(panel).to_contain_text("View client")
 
 
+def meeting_prep(page: Page) -> None:
+    panel = page.locator("#detail")
+    panel.get_by_role("button", name="View client", exact=True).click()
+    panel.get_by_role("button", name="Meeting prep").click()
+    expect(panel.locator(".identity")).to_contain_text("María García")
+    prep = panel.get_by_role("region", name="Meeting prep")
+    expect(prep).to_contain_text("3 documents checked")
+    expect(prep).to_contain_text("Bank statement June 2024")
+    expect(prep).to_contain_text("Proof of identity")
+    expect(prep).not_to_contain_text("Proof of address")
+    expect(prep).not_to_contain_text("Electricity bill March 2024")
+    amount = prep.get_by_role("button", name="EUR 12,400", exact=True)
+    amount.click()
+    expect(panel.locator(".content mark")).to_have_text("EUR 12,400")
+    panel.get_by_role("button", name="Back to meeting prep").click()
+    expect(amount).to_be_focused()
+    page.set_viewport_size({"width": 375, "height": 812})
+    assert page.evaluate("document.body.scrollWidth <= innerWidth")
+    prep.get_by_role("button", name="June 2024", exact=True).click()
+    expect(panel.locator("h3 mark")).to_have_text("June 2024")
+    panel.get_by_role("button", name="Back to meeting prep").click()
+    page.set_viewport_size({"width": 1280, "height": 850})
+    prep.get_by_role("button", name="Bank statement June 2024", exact=True).click()
+    expect(panel.locator(".content")).to_contain_text("EUR 12,400")
+
+
 def client_scope(page: Page) -> None:
     page.get_by_role("button", name="View client", exact=True).click()
-    page.get_by_role("button", name="Search this client’s documents").click()
+    page.get_by_role("button", name="Search this client").click()
     expect(page.locator("#scope")).to_contain_text("maria.garcia@")
     expect(page.locator("#type")).to_be_disabled()
     query = page.locator("#query")
@@ -430,6 +490,44 @@ def client_scope(page: Page) -> None:
     expect(page.locator("#scope")).to_be_hidden()
     expect(page.locator("#type")).to_be_enabled()
     expect(results).to_contain_text("Electricity bill March 2024")
+
+
+def same_name_clients(page: Page) -> None:
+    origin = f"http://127.0.0.1:{int(os.environ['DEMO_LOCAL_PORT'])}"
+    headers = {"X-API-Key": os.environ["DEMO_LOCAL_KEY"]}
+    owners = []
+    try:
+        for location in ("Cedar", "Maple"):
+            client = {"first_name": "Alex", "last_name": "Reed", "email": f"{location}@example.org"}
+            saved = page.request.post(origin + "/clients", headers=headers, data=client)
+            assert saved.status == 201
+            owners.append(saved.json()["id"])
+            doc = {"title": location + " statement", "content": "Utility bill for services."}
+            response = page.request.post(
+                f"{origin}/clients/{owners[-1]}/documents", headers=headers, data=doc
+            )
+            assert response.status == 201
+        query = page.locator("#query")
+        query.fill("Alex Reed")
+        query.press("Enter")
+        results = page.locator("#results")
+        results.get_by_text("Cedar@example.org", exact=True).click()
+        page.get_by_role("button", name="Search this client").click()
+        query.fill("proof of address")
+        query.press("Enter")
+        expect(results).to_contain_text("Cedar statement")
+        expect(results).not_to_contain_text("Maple statement")
+        page.get_by_role("button", name="Compare documents").click()
+        for mode in ("keyword", "hybrid"):
+            column = page.locator(f"#comparison .{mode}")
+            expect(column).to_contain_text("Cedar statement")
+            expect(column).not_to_contain_text("Maple statement")
+        page.locator("#cancel").click()
+        page.get_by_role("button", name="All clients", exact=True).click()
+        expect(results).to_contain_text("Maple statement")
+    finally:
+        for owner in owners:
+            assert page.request.delete(f"{origin}/clients/{owner}", headers=headers).status == 204
 
 
 def snippet_safety(page: Page) -> None:
@@ -742,7 +840,9 @@ if __name__ == "__main__":
         mobile_return(page)
         search_by_owner(page)
         review_evidence(page)
+        meeting_prep(page)
         client_scope(page)
+        same_name_clients(page)
         snippet_safety(page)
         generator_module(page)
         findable(page)
