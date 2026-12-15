@@ -358,7 +358,8 @@ curl -i localhost:8000/health
 | `cursor` | Optional. Pass the previous page’s `X-Next-Cursor` with the same `q`, `type`, `client_id` and `mode`. |
 
 When two clients have the same name, check their emails and use the selected
-client’s ID. An unknown ID returns `[]`. Both modes filter before ranking and
+client’s ID. The [worked example](advisor-workflows.md#make-the-same-request-over-http)
+selects an exact email before querying documents. An unknown ID returns `[]`. Both modes filter before ranking and
 treat the entire query as document text, including any names.
 
 ```sh

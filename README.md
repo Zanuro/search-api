@@ -3,7 +3,7 @@
 Find clients by name, email or description, and find documents by what they prove.
 For example, `address proof` finds a utility bill even when those words never appear together.
 
-[Run locally](#quick-start) · [Prepare for a meeting](#prepare-for-a-meeting) · [Try sample PDFs](#try-sample-pdfs) · [Upload a file](#upload-a-file) · [Watch the demos](#demos) · [Try the hosted API](#reviewer-access) · [See JSON examples](#examples) · [Architecture](#architecture) · [Run tests](#run-tests) · [Evaluations and benchmarks](#evaluations-and-benchmarks) · [Explore the code](#project-guide)
+[Run locally](#quick-start) · [Review one client](docs/advisor-workflows.md) · [Prepare for a meeting](#prepare-for-a-meeting) · [Try sample PDFs](#try-sample-pdfs) · [Upload a file](#upload-a-file) · [Watch the demos](#demos) · [Try the hosted API](#reviewer-access) · [See JSON examples](#examples) · [Architecture](#architecture) · [Run tests](#run-tests) · [Evaluations and benchmarks](#evaluations-and-benchmarks) · [Explore the code](#project-guide)
 
 ## Architecture
 
@@ -49,10 +49,12 @@ or `.env` file is needed. You can repeat the command safely.
 3. Choose **Examples** → **address proof**. Expand **Why this matched** on the
    electricity bill, then open it to compare the summary with the original text.
 
-To narrow a search to one person, open their profile, check the email and choose
-**Search this client’s documents**. Try `proof of address` for John Doe.
-Select **All clients** to repeat the search across the firm. In the API, pass
-the profile’s UUID as `client_id` on [GET /search](docs/api.md#get-search--search-clients-and-documents).
+**Searching for one client?** Open John Doe, check his email and choose
+**Search this client’s documents**. Enter `proof of address`. Both keyword
+and hybrid search limit results to the selected profile’s unique ID, even
+when [two clients share a name](docs/demos/namesake-search.mp4). **All clients**
+repeats the search across the workspace. This filter leaves permissions unchanged.
+[See how to choose a profile, pass `client_id` and check a source](docs/advisor-workflows.md).
 
 Prefer HTTP? In [local Swagger](http://localhost:8000/docs), expand **GET /search** →
 **Try it out**, choose either example under `q` and select **Execute**.
@@ -135,8 +137,9 @@ See [limits and curl examples](docs/api.md#file-imports) and
 
 ## Demos
 
-**Start with [Create and find a document](docs/demos/local-start.mp4)** for the local workflow.
-All thirteen captioned MP4s show Playwright driving Chromium against a real local API and
+**[Play all 16 demos in your browser](https://nevis-search-api.vercel.app/walkthroughs/index.html)** without an API key.
+Start with [Create and find a document](docs/demos/local-start.mp4) for the local workflow.
+All sixteen captioned MP4s show Playwright driving Chromium against a real local API and
 PostgreSQL. Earlier clips may show a previous version of the interface.
 The recordings use disposable data. No hosted credentials are needed to watch.
 
@@ -146,6 +149,9 @@ the whole collection offline. On GitHub, use the individual links below and choo
 
 | Watch | Time | What to check |
 |---|---:|---|
+| [Two clients named Alex Reed](docs/demos/namesake-search.mp4) | 16s | Choose by email and check which statement appears when you clear the filter. |
+| [Review a new payslip](docs/demos/evidence-update.mp4) | 24s | Watch five follow-ups become three and verify net pay in the source. |
+| [Check a bill for one client](docs/demos/scoped-pdf.mp4) | 21s | Compare both modes within Nora’s files, open page 21 and review her three documents. |
 | [Meeting prep](docs/demos/meeting-prep.mp4) | 17s | Check María’s evidence gaps and verify the closing balance in her statement. |
 | [Search one client](docs/demos/client-search.mp4) | 17s | Compare both modes within John’s profile and clear the client filter. |
 | [PDF citations](docs/demos/pdf-citations.mp4) | 18s | Jump to page 21 and check the reference and amount due. |
@@ -259,7 +265,8 @@ Check the original to confirm which period it covers.
 
 ## Project guide
 
-All 13 [assignment requirements](docs/SCOPE.md#requirement-checklist) are covered.
+The [assignment review](docs/requirements-review.md#current-status) maps the three required
+operations, optional summary and hosting bonus to [13 project checks](docs/SCOPE.md#requirement-checklist).
 See the [completed work](docs/development-history.md) or run `make next-task` for the
 current task count and any open work.
 

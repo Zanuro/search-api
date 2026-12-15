@@ -23,7 +23,7 @@ no trailing slash. The tests reject non-HTTPS and non-Vercel origins and do
 not follow redirects. Each GET has a 60-second timeout. The default test lane
 excludes the `live` marker.
 
-The eight checks cover public database readiness, Swagger with the header scheme,
+The first eight checks cover public database readiness, Swagger with the header scheme,
 separate 401 challenges for missing and invalid keys, both assignment examples,
 semantic search and an unrelated query. A clean demo returns no results for
 `quantum chromodynamics`. Check for added data before assuming a ranking failure.
@@ -36,6 +36,12 @@ budget. Together they spend 7 of the 30 writes. A reviewer clicking through
 Swagger with the same key in that minute shares the budget. The disposable stacks
 raise both budgets.
 
+The ninth check fetches the [public playlist](https://nevis-search-api.vercel.app/walkthroughs/index.html)
+without a key, compares the player with this checkout and requests the opening
+bytes of every video. A `206` response allows a browser to seek within a clip.
+These static requests spend no API budget. Use the same revision as the release
+when comparing the playlist.
+
 The suite starts with two searches for `employee shares vesting`. Both must find
 the seeded RSU grant in the first three results with no keyword match. The
 nonblank summaries must match the document fetched by ID. The reported first and
@@ -45,8 +51,9 @@ target is unchanged.
 ### Repeat the checks on a disposable stack
 
 Run this in Bash with ports 58121 and 58122 free. It generates a temporary key,
-uses loopback for all eight checks and removes only its own Compose project and
-volume. It does not read the live settings.
+uses loopback for the eight API checks and removes only its own Compose project
+and volume. It does not read the live settings. The hosted playlist check runs
+on Vercel. Locally, open [the player](demos/index.html) directly.
 
 ```bash
 (
@@ -176,6 +183,7 @@ and [current limits](api.md#rate-limits-and-the-document-cap).
 ## Release and rotate
 
 Run `make deploy` in a clean checkout. It archives the runtime files from HEAD,
+copies the committed player and MP4s from `docs/demos` to `public/walkthroughs`,
 exports locked runtime requirements and stages the pinned model from fastembed's
 cache or Hugging Face. It checks all five SHA-256 digests before touching Neon.
 `make migrate` applies pending SQL, then `make seed` with `SEED_MODEL_DIR` set to

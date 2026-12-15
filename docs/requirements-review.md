@@ -2,7 +2,25 @@
 
 ## Current status
 
-All [13 requirements](SCOPE.md#requirement-checklist) have supporting evidence.
+Rechecked the original PDF on 15 December 2026. All required operations and
+repository deliverables are implemented. The [13 project checks](SCOPE.md#requirement-checklist)
+also cover the optional summary, hosting bonus and design trade-offs.
+
+| What the brief asks for | How to verify it |
+|---|---|
+| Create a client | [POST /clients](api.md#post-clients--create-a-client) returns `201` with the ID, required name and email fields, description and social links. |
+| Add a document | [POST /clients/{id}/documents](api.md#post-clientsclient_iddocuments--add-a-document) returns `201` with the owner, title, content, timestamp and a stored summary. |
+| Search clients and documents | [GET /search](api.md#get-search--search-clients-and-documents) requires `q` and returns a JSON array. Try [both examples](../README.md#examples) on a fresh seed. |
+| Reproduce and inspect the solution | [Public repository](https://github.com/Zanuro/search-api), [Compose setup](../README.md#quick-start), [tests](../README.md#run-tests), [Swagger](https://nevis-search-api.vercel.app/docs) and [trade-offs](../README.md#design-and-trade-offs). |
+| Try the hosted bonus | [Watch the demos](https://nevis-search-api.vercel.app/walkthroughs/index.html) without a key. The [shared API](deployment.md#try-the-reviewer-api) needs a key supplied privately. Verifying a key does not confirm delivery to a reviewer. |
+
+The [advisor workflows](advisor-workflows.md) extend the brief with search by client ID,
+page citations and meeting preparation. Access is shared across the workspace.
+For the same-name case, verify the email and filter by the selected profile.
+The API uses the standard OpenAPI spelling `requestBody` and names the path
+parameter `client_id`. The [original sketch](assignment/openapi-original.yaml)
+uses `request_body` and `id`. The request URLs and required fields agree.
+
 The [search archive](evals/075/README.md) records 182/182 passing cases across
 eight suites after tuning. These are known examples. Relevance on new portfolios
 remains unmeasured. Use the [demo guide](demo.md) for the latest playground
@@ -48,8 +66,7 @@ These clients are separate from the default demo seed.
 **All required features and repository deliverables are present.** The three
 operations, required fields, response types and status codes match the attached
 assignment. The optional summary works offline. The hosted demo accepted the
-reviewer key in eight read-only checks. The repository is private, so reviewers
-also need repository access. This check did not send credentials or invitations.
+reviewer key in eight read-only checks. At the time of this check, the repository was private. This check did not send credentials or invitations.
 
 On a fresh Docker volume, `make seed` loaded 8 clients and 18 documents.
 Repeating it added zero. Both PDF examples ranked first. A new client was
@@ -160,8 +177,8 @@ No required feature was missing. The two compatibility caveats remain below.
 On the rebuilt local API a minimal client and a document returned 201, both
 Location URLs read back matching objects, the timestamp was timezone-aware and
 the document had an extractive summary. [All 18 queries passed](evals/2026-12-12-search-pages.md).
-The private reviewer key was verified separately. Delivery of credentials and
-repository access to a reviewer remains an owner action.
+The private reviewer key was verified separately. That check did not verify
+delivery of credentials or repository access.
 
 ## Evidence by requirement
 
@@ -178,7 +195,7 @@ repository access to a reviewer remains an owner action.
 | R9 | Met | Formatting, lint and types passed. The original 483 unit tests grew to 545 locally and in Docker. The [regression](development-history.md#task-024) also passed 127 database and four integration tests. TASK-048 passed 829 unit and 167 database tests. |
 | R10 | Met | All nine [search excerpts](examples.md) matched local and hosted responses, including result order, empty results and validation errors. |
 | R11 | Optional, met | Stored and returned summaries agreed for a semantic hit. That run used extractive summaries. Both Groq checks skipped in the keyless run and passed in a [separate keyed run](development-history.md#task-024). |
-| R12 | Bonus, met | Vercel reported the [reviewer API](https://nevis-search-api.vercel.app/docs) ready. The original five checks passed, as did all eight [current live checks](../tests/live/test_smoke.py) in TASK-024. |
+| R12 | Bonus, met | Vercel reported the [reviewer API](https://nevis-search-api.vercel.app/docs) ready. The original five checks passed, as did all eight [API checks](../tests/live/test_smoke.py) in TASK-024. |
 | R13 | Met | The [decision log](decision-log.md) and [ADRs](adr/README.md) cover search, storage, hosting, authentication and alternatives. |
 
 At the time of the review, a fresh `make eval` passed 18/18 queries. Document recall@5 was 1.00, mean reciprocal rank

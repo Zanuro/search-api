@@ -2,6 +2,17 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-083
+
+**2026-12-15 · Review one client’s documents.** The
+[advisor guide](advisor-workflows.md) connects client selection, PDF citations
+and meeting prep. Three new Playwright recordings check two clients with
+the same name, a new payslip and a PDF opened from a comparison.
+Run `make test-readme` for links, diagrams and all sixteen playlist entries.
+The release also publishes the player and videos at `/walkthroughs/index.html`.
+Run `make test-live` to check public playback requests alongside the protected API.
+See [recording instructions](demo.md#reproduce-the-videos) for the browser checks.
+
 ## TASK-082
 
 **2026-12-15 · Prepare for an advisor meeting.** Open María García and
