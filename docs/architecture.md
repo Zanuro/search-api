@@ -210,7 +210,9 @@ per client repository and perform the same cascade without yielding.
 ## Search pipeline (D-003, D-005, D-006, D-010, D-011, D-014)
 
 1. Normalise `q` (trim, collapse spaces, length 1–200).
-   For compound document queries, resolve an exact owner name and restrict both document
+   An explicit `client_id` restricts both document channels to one UUID and skips
+   name parsing and client results. Otherwise, for compound document queries,
+   resolve an exact owner name and restrict both document
    channels to those owners before ranking (D-084). Both channels require all explicit
    years in the indexed title or body before selecting the top candidates (D-096).
    A generated tag cannot supply a missing year. The pool probes each connection on
@@ -228,9 +230,11 @@ per client repository and perform the same cascade without yielding.
    page is marked `X-Search-Degraded: semantic` and documents rank on keywords alone (D-065).
 5. Merge by score, prefer clients on ties, then prefer newer records, keeping the best 200.
 6. Page through that window, whatever the `type`: the cursor is an offset bound to the query,
-   type, mode, ordered hit ids and degraded state, and a changed window is a 422 ([ranked pages](adr/0009-pagination.md),
+   type, client ID, mode, ordered hit ids and degraded state, and a changed window is a 422 ([ranked pages](adr/0009-pagination.md),
    D-062). Return up to `limit` hits with `matched_fields`, `matched_terms` and a highlight for
-   documents.
+   documents. For PDF content matches in the requested slice, stream the text and
+   page offsets in one query. Resolve the matching passage before enforcing the
+   page size in bytes. Citations have no effect on ranking ([D-115](decision-log.md#d-115-cite-passages-in-extracted-pdf-text)).
 
 ## External services
 

@@ -33,6 +33,9 @@ class LostWhileClientsWait:
     def __init__(self, observer: AsyncConnection) -> None:
         self._observer = observer
 
+    def pdf_texts(self, ids):
+        raise AssertionError("No PDF matches expected")
+
     async def find(
         self,
         query: str,

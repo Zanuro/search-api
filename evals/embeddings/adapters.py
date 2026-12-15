@@ -10,7 +10,7 @@
 
 import asyncio
 import time
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import AsyncIterator, Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
 from uuid import UUID
@@ -102,6 +102,9 @@ class FlooredDocuments:
     def __init__(self, inner: DocumentCandidateRepository, floor: float) -> None:
         self._inner = inner
         self._shift = SEMANTIC_FLOOR - floor
+
+    def pdf_texts(self, ids: list[UUID]) -> AsyncIterator[tuple[UUID, str, list[int]]]:
+        return self._inner.pdf_texts(ids)
 
     async def nearest(
         self,

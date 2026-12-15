@@ -61,8 +61,9 @@ class PostgresUploads:
         try:
             async with pooled_connection(self.pool) as db:
                 await db.execute(
-                    """INSERT INTO import_jobs(id,client_id,title,content,total)
-                    VALUES (%(id)s,%(client_id)s,%(title)s,%(content)s,%(total)s)""",
+                    """INSERT INTO import_jobs(id,client_id,title,content,total,pdf_page_starts)
+                    VALUES (%(id)s,%(client_id)s,%(title)s,%(content)s,%(total)s,
+                            %(pdf_page_starts)s)""",
                     job.model_dump(),
                 )
         except psycopg.errors.ForeignKeyViolation as exc:
@@ -127,7 +128,7 @@ class PostgresUploads:
             )
             if await lock.fetchone() is None:
                 return
-            await db.execute(_INSERT, doc.model_dump())
+            await db.execute(_INSERT, {**doc.model_dump(), "pdf_page_starts": doc.pdf_page_starts})
             await db.execute(
                 """INSERT INTO document_chunks(document_id,ordinal,text,embedding)
                 SELECT job_id,ordinal,text,embedding FROM import_chunks WHERE job_id=%s""",

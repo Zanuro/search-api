@@ -157,6 +157,11 @@ jobs and passage checkpoints. The API runs the worker. Poll the status URL for
 prompt recovery, since the [daily maintenance request](architecture.md#file-imports)
 can resume only one job per invocation.
 
+Apply [0013_pdf_pages](../migrations/0013_pdf_pages.sql) before running the build
+with PDF citations. Both tables default to empty page offsets so older workers
+can keep writing. Existing documents and jobs lack page information. Reindexing
+embeddings cannot reconstruct it. Upload the original PDF again for citations.
+
 Check the production target’s `commit` metadata in Vercel to identify the deployed
 revision. Several revisions can share one OpenAPI version.
 

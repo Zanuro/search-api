@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, StringConstraints
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 from pydantic_core import PydanticCustomError
 
 from search_api.domain.text import storable
@@ -44,6 +44,7 @@ class DocumentCreate(BaseModel):
 class FileText(DocumentCreate):
     """Files can contain more text than the original JSON request accepts."""
 
+    pdf_page_starts: list[int] = Field(default_factory=list, exclude=True)
     content: Annotated[
         str,
         StringConstraints(max_length=400_000),

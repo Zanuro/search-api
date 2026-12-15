@@ -92,6 +92,7 @@ small,.hint {font-size:13px;color:var(--sub)}
 .hit {border-top:1px solid var(--line);padding:12px 0}
 .hit .row {border:0;padding:2px 0}
 .hit .row small {white-space:normal}
+.citation {margin:4px 0 0 52px}
 .why,.abstract {margin:6px 0 0 52px;font-size:13px;overflow-wrap:anywhere}
 .abstract {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 summary {cursor:pointer;color:var(--accent);font-weight:550;padding:4px 0}
@@ -152,7 +153,7 @@ pre {white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;max-height:55vh;ov
   #search button {margin-left:auto;height:40px}
   .card {padding:17px 16px}
   .row {gap:10px}
-  .why,.abstract {margin-left:0}
+  .why,.abstract,.citation {margin-left:0}
   .row small {font-size:12px}
   .names {display:block}
   #activity {font-size:11px}

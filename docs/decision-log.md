@@ -1951,3 +1951,22 @@ outside that page. With an explicit UUID, names in the query are document
 text. Bind the cursor to the UUID even when the visible results coincide.
 An unknown UUID gives an empty result without an extra lookup. This filter
 provides no access control. Revisit when adding per-advisor permissions.
+
+### D-115 Cite passages in extracted PDF text
+
+Accepted 2026-12-15 for TASK-081. Save the character offset of each PDF page,
+including blanks, in the same transaction as the import job or document.
+Newlines alone cannot distinguish a page from a line. Keeping original files
+would change retention and storage requirements. Reconstructing page numbers
+from the old extracted text would be unreliable.
+
+Use an exact phrase when possible. For stemmed or separated words, choose a
+page with the most distinct highlighted words and center on the least frequent
+one. A semantic citation starts at the winning chunk’s first word. Limit each
+excerpt to a single page. Count Unicode code points so the browser can verify
+the excerpt against the stored text before highlighting it.
+
+One extra query streams only the requested PDF hits after ranking. This keeps
+full text out of the candidate lists and the API response. Revisit storing
+passage positions alongside the index if large PDF result pages make that read
+expensive, or if reviewers need a rendered file with original layout.

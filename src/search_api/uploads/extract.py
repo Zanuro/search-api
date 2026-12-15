@@ -30,6 +30,7 @@ def file_type(name: str) -> str:
 def extract(name: str, title: str | None, raw: bytes) -> tuple[FileText, bool]:
     kind = file_type(name)
     pages = 1
+    starts: list[int] = []
     if len(raw) > MAX_BYTES:
         raise UploadError(413, TOO_LARGE)
     if kind != "txt":
@@ -51,11 +52,11 @@ def extract(name: str, title: str | None, raw: bytes) -> tuple[FileText, bool]:
         if result.returncode != 0:
             raise UploadError(422, "Cannot read this file. Check its format and remove encryption.")
         count, _, body = result.stdout.partition(b"\n")
-        pages = int(count)
+        pages, *starts = map(int, count.split())
     else:
         body = raw
     try:
-        content = body.decode("utf-8-sig")
+        content = body.decode("utf-8" if starts else "utf-8-sig")
     except UnicodeDecodeError as exc:
         raise UploadError(422, "Text files must use UTF-8.") from exc
     words = len(content.split())
@@ -64,7 +65,11 @@ def extract(name: str, title: str | None, raw: bytes) -> tuple[FileText, bool]:
     if not content.strip():
         raise UploadError(422, "No readable text. Run OCR on scanned pages before uploading.")
     try:
-        doc = FileText(title=title or Path(name.replace("\\", "/")).stem, content=content)
+        doc = FileText(
+            title=title or Path(name.replace("\\", "/")).stem,
+            content=content,
+            pdf_page_starts=starts,
+        )
     except ValidationError as exc:
         raise UploadError(
             422, "Check the title (1-300 characters) and remove null characters."

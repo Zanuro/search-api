@@ -12,7 +12,7 @@ MAX_PAGES = 250
 WORD = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
 
-def pdf_text(raw: bytes) -> tuple[int, str]:
+def pdf_text(raw: bytes) -> tuple[list[int], str]:
     import pypdfium2 as pdf
 
     if not raw.startswith(b"%PDF-"):
@@ -21,6 +21,7 @@ def pdf_text(raw: bytes) -> tuple[int, str]:
         pages = len(document)
         if pages > MAX_PAGES:
             raise OverflowError
+        starts = []
         texts = []
         size = 0
         for page in document:
@@ -29,11 +30,12 @@ def pdf_text(raw: bytes) -> tuple[int, str]:
                 if textpage.count_chars() > MAX_CHARS - size:
                     raise OverflowError
                 text = textpage.get_text_bounded().replace("\r\n", "\n")
+                starts.append(size + len(texts))  # one newline between pages
                 size += len(text)
                 texts.append(text)
             finally:
                 page.close()
-        return pages, "\n".join(texts)
+        return starts, "\n".join(texts)
 
 
 def word_text(raw: bytes) -> tuple[int, str]:
@@ -65,9 +67,15 @@ if __name__ == "__main__":
         resource.setrlimit(resource.RLIMIT_CPU, (8, 8))
     raw = sys.stdin.buffer.read()
     try:
-        pages, text = pdf_text(raw) if sys.argv[1] == "pdf" else word_text(raw)
+        if sys.argv[1] == "pdf":
+            starts, text = pdf_text(raw)
+            pages = len(starts)
+        else:
+            pages, text = word_text(raw)
+            starts = []
         if pages > MAX_PAGES or len(text) > MAX_CHARS:
             raise OverflowError
     except OverflowError:
         sys.exit(2)
-    sys.stdout.buffer.write(f"{pages}\n{text}".encode())
+    header = " ".join(map(str, [pages, *starts]))
+    sys.stdout.buffer.write(f"{header}\n{text}".encode())

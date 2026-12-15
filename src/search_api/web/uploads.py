@@ -121,7 +121,7 @@ def build_upload_router(
             created = await service.create(client_id, doc)
             response.headers["Location"] = f"/documents/{created.id}"
             return created
-        job = Job.new(owner, doc.title, doc.content)
+        job = Job.new(owner, doc.title, doc.content, pdf_page_starts=doc.pdf_page_starts)
         await store.enqueue(job)
         background.add_task(worker.run, job.id)
         return JSONResponse(

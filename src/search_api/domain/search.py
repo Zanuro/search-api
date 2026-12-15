@@ -93,6 +93,7 @@ class DocumentSummary(BaseModel):
 
     id: UUID
     client_id: UUID
+    is_pdf: bool = Field(default=False, exclude=True)
     owner_name: str = Field(description="Display name only. Use client_id to identify the owner.")
     title: str
     summary: SummaryText
@@ -111,10 +112,20 @@ class DocumentCandidate(BaseModel):
     matched_terms: list[str] = Field(
         description="The query when it matched, then the concept-map phrases that matched."
     )
+    ordinal: int | None = None
     rank: Annotated[float, Field(ge=0)] = Field(
         description="Channel relevance (lexical rank or nonnegative cosine similarity)."
     )
     highlight: str = Field(description="Snippet with the matched words in `<mark>` tags.")
+
+
+class PdfSource(BaseModel):
+    """Exact slice of extracted content. Offsets count Unicode code points, end exclusive."""
+
+    page: int = Field(ge=1, description="Physical page number, starting at 1.")
+    excerpt: str = Field(min_length=1, max_length=300)
+    start: int = Field(ge=0)
+    end: int = Field(gt=0)
 
 
 class DocumentHit(BaseModel):
@@ -123,6 +134,8 @@ class DocumentHit(BaseModel):
     model_config = _HIT_CONFIG
 
     type: Literal["document"] = "document"
+    ordinal: int | None = Field(default=None, exclude=True)
+    source: PdfSource | None = Field(default=None, exclude_if=lambda value: value is None)
     score: Annotated[float, Field(ge=0, le=1, description="0-1, higher is better.")]
     matched_fields: list[DocumentField]
     matched_terms: list[str] = Field(

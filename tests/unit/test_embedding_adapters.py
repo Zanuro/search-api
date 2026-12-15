@@ -85,6 +85,9 @@ class FixedDocuments:
     def __init__(self, semantic: Sequence[DocumentCandidate], lexical: Sequence[DocumentCandidate]):
         self.semantic, self.lexical = list(semantic), list(lexical)
 
+    def pdf_texts(self, ids):
+        raise AssertionError("No PDF matches expected")
+
     async def nearest(
         self,
         vector: Vector,
