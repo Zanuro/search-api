@@ -150,28 +150,23 @@ The old variable no longer controls the limit. The database schema is unchanged.
 
 ## Deploying this version
 
-Production has served API **0.4.0** (`info.version` in
-[`/openapi.json`](https://nevis-search-api.vercel.app/openapi.json)) since 2026-12-12. It was
-deployed with `make deploy` from a clean checkout of `main` after TASK-048. The release:
+The [live schema](https://nevis-search-api.vercel.app/openapi.json) reported **0.5.0**
+on 15 December 2026. This version adds [file uploads and status checks](api.md#file-imports).
+Migration [0012_imports](../migrations/0012_imports.sql) stores temporary file parts,
+jobs and passage checkpoints. The API runs the worker. Poll the status URL for
+prompt recovery, since the [daily maintenance request](architecture.md#file-imports)
+can resume only one job per invocation.
 
-- applied `0010_rate_limit_windows`, the per-key budget table (D-069). The original
-  0.4.0 release used schema `0010`;
-- turned on the per-key budgets (updated in D-099) and the 500-document cap
-  (D-070). The defaults need no new variables. If a reviewer sample pushes the total over 500,
-  uploads answer `409` until some are deleted;
-- shipped the other 0.4 changes: an omitted `description` is `""` and a social link is any text
-  (D-068), client fragments must start a word (D-061), documents score at most 0.7 (D-064), and
-  search degrades to keywords with `X-Search-Degraded` when the model fails (D-065);
-- keeps 2 embedding threads on Vercel unless `SEARCH_API_EMBEDDING_THREADS` is set (D-071).
+Check the production target’s `commit` metadata in Vercel to identify the deployed
+revision. Several revisions can share one OpenAPI version.
 
-The live smoke tests passed 8/8 after the release. Each `make test-live` run spends 6 of the
-smoke key's 60 reads a minute. Later tasks that change only docs or eval tooling (such as
-TASK-050) need no redeploy.
+### Earlier releases
 
-The subsequent owner search release applied `0011_owner_lookup` on Neon. The
-playground changes in TASK-059 through TASK-062 use that schema unchanged.
-Verify the deployed revision from the Vercel production target’s `commit`
-metadata. The OpenAPI version alone cannot distinguish these releases.
+The 0.4.0 release after TASK-048 added per-key budgets and the workspace cap
+with migration `0010_rate_limit_windows`. It also changed client fields, word-start
+matching and search fallback. All eight live smoke checks passed on that release.
+Owner search later added `0011_owner_lookup`. See the [release history](development-history.md#task-048)
+and [current limits](api.md#rate-limits-and-the-document-cap).
 
 ## Release and rotate
 
@@ -280,10 +275,10 @@ runs the production deploy script or changes DNS. The project is removed on exit
 
 | Stage | Expected evidence |
 |---|---|
-| Conflict in a changed copy of the input | `r1` still active, last migration `0010_rate_limit_windows`, 2 fixture clients and 3 documents committed |
+| Conflict in a changed copy of the input | `r1` still active, all [migrations](../migrations/) applied, 2 fixture clients and 3 documents committed |
 | Retry with original data | Creates 6 clients and 15 documents. Repeat creates zero, verifies all 8 and 18 |
 | Alias moves to `r2` | First semantic check gets 401 with the current key. Probes identify an unintended key on `r2` and the retired key on `r1` |
-| Recovery checks | Refuse `r1` and separately simulate a candidate declaring only migrations through `0008`. Both leave `r2` active |
+| Recovery checks | Refuse `r1` and separately reject a candidate missing the latest migration. Both leave `r2` active |
 | Corrected `r3` | Previous `r2`, current key 200, both other keys 401, all checks pass. The ledger and full-row hashes match the completed import |
 
 One additional unrelated client and document bring totals to 9 clients, 19

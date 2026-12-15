@@ -209,11 +209,12 @@ The original sets have incomplete labels, so they retain their original checks.
 ### Limits of these scores
 
 - **The golden set was used for tuning** (concept map, floor, ceilings), so its 18/18 shows no
-  regression, not generalisation. The held-out (17 queries) and extended (40) sets are fairer.
+  regression, not generalisation. The previously held-out and extended sets also
+  informed later changes. See the [eight-suite replay](evals/075/README.md).
 - **Small samples.** One query moves held-out MRR by about 0.06, so the benchmark asked for about
   two queries (+0.10 MRR) before a switch. The multilingual set has 5–7 queries per language.
-- **Lenient labels.** The `any_top3`/`any_top5` checks pass on one listed key; nothing checks
-  precision or a noisy tail. Opus found 16 passing queries with a gap (TASK-050).
+- **Lenient labels.** The `any_top3`/`any_top5` checks pass on one listed key; those checks alone
+  miss irrelevant hits. The [strict suite](evals/065-strict.md) also measures precision. Opus found 16 passing queries with a gap (TASK-050).
 - **Floors tuned on golden.** Each model's best floor comes from 18 queries; e5-small's best
   floor is a single point (0.80).
 - **Regex scorers check presence, not meaning**, and miss valid paraphrases or date formats.

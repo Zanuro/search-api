@@ -61,6 +61,7 @@ per-advisor permissions, multilingual search and external job brokers.
 
 ## Time budget
 
-Brief: 10–14 h. Plan: PRD 001 ≈ 3 h · PRD 002 ≈ 5 h · PRD 003 ≈ 2 h · PRD 004 ≈ 2–3 h.
-If time runs short, cut in this order: D-009 enrichment (T015) → summary LLM (keep extractive) →
-deploy (keep compose).
+The original brief estimated 10–14 hours. The initial plan allowed about 3 hours for
+PRD 001, 5 for PRD 002, 2 for PRD 003 and 2–3 for PRD 004.
+All six [PRDs](../.prds/) are complete, including the optional summaries, tags and hosted demo.
+See the [development history](development-history.md) for subsequent work.

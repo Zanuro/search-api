@@ -66,8 +66,10 @@ The production entry point requires a key configuration.
 For protected data requests supply one `X-API-Key` header as in the [curl example](examples.md),
 or use **Authorize** at `/docs`. A missing, incorrect or repeated header adds
 a possible `401` response to every operation below except `GET /health`. The docs at
-`/docs`, `/redoc` and `/openapi.json` and the playground at `/` remain public. Any other path,
-including an unknown one, answers `401` without a valid key (D-060).
+`/docs`, `/redoc` and `/openapi.json` and the playground at `/` remain public, including assets under
+`/docs/assets/` and `/playground/`. The internal import maintenance route
+uses a separate [cron secret](deployment.md#set-up-a-deployment). Other paths,
+including unknown ones, require the reviewer key when authentication is enabled (D-060).
 
 ```http
 HTTP/1.1 401 Unauthorized
@@ -96,8 +98,7 @@ The two counters reset at the start of each clock minute. For example, after
 own budget. See [D-099](decision-log.md#d-099-minute-windows-for-reads-and-writes).
 
 The request over a budget gets a `429` before the route runs, and nothing is stored. `Retry-After`
-and `detail` give the seconds until the window ends. Every request counts, including rejected
-ones such as a `422`.
+and `detail` give the seconds until the window ends. Authenticated data requests count even when validation returns `422`.
 
 ```http
 HTTP/1.1 429 Too Many Requests
@@ -116,8 +117,8 @@ nearly full store, so the cap can be exceeded by the uploads in flight.
 
 ## Endpoints
 
-The table includes `401` and `429` responses for all eight operations protected by the
-`ApiKey` security scheme. Local servers with authentication disabled omit them.
+With authentication enabled, every operation below except `GET /health` uses
+the `ApiKey` scheme and can return `401` or `429`. Keyless local servers omit those responses.
 
 | Method | Path | Success | Errors |
 |---|---|---|---|
@@ -426,9 +427,10 @@ different data if someone edits the shared workspace between reads.
 and the keyword channel, concept map included (`address proof` still finds the utility bill), and
 adds the response header `X-Search-Degraded: semantic`. Without semantic matches no document
 appears in both lists, so documents score at most 0.4. The header is absent on a healthy
-search and for `type=client` or `mode=keyword`, which skip the model. Creating a document
-still fails with `503` while the model is down, because a document stored without vectors
-could never be found by meaning (D-065). A lost database connection is still a `503` and any
+search and for `type=client` or `mode=keyword`, which skip the model. JSON and small file uploads
+return `503` if embedding fails. [Queued imports](#file-imports) retry and enter
+`failed` after three embedding failures. Neither path publishes a document without
+vectors (D-065). A lost database connection is still a `503` and any
 other database error a `500` (D-058).
 
 ```bash

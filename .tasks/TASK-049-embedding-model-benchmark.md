@@ -68,7 +68,7 @@ cost on Vercel and Neon.
 - Follow `.agents/docs/task-verification-playbook.md`.
 
 ## Blocked by
-- [ ] TASK-047 (the owner asked for this to run in parallel; it touches no production code)
+- [x] TASK-047 (the owner asked for this to run in parallel; it touches no production code)
 
 ## User stories addressed
 - User stories #6 (matching is measured where it runs)

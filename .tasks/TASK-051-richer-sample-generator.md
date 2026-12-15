@@ -4,8 +4,8 @@
 ../.prds/006-audit-fixes.md
 
 ## Status
-- [x] Todo
-- [x] In Progress
+- [ ] Todo
+- [ ] In Progress
 - [x] Done
 
 ## What to build

@@ -44,7 +44,7 @@ curl "localhost:8000/clients/$CLIENT_ID/documents"  # newest first
 make db-psql        # select * from clients; select * from documents;
 ```
 
-Bodies must be JSON with `Content-Type: application/json` (`curl --json`, or `-H` with `-d`; D-026).
+Use `Content-Type: application/json` for these examples. [File uploads](api.md#file-imports) use multipart forms.
 
 ## Local troubleshooting
 
@@ -72,11 +72,13 @@ Bodies must be JSON with `Content-Type: application/json` (`curl --json`, or `-H
 |---|---|
 | `POST /clients` | `201` with the client and a `Location` header. Duplicate email returns `409`. |
 | `POST /clients/{client_id}/documents` | `201` with the indexed document and its summary. Unknown client returns `404`. |
+| `POST /clients/{client_id}/documents/upload` | [File imports](api.md#file-imports) return `201` when ready or `202` for a partial transfer or queued job. |
+| `GET /documents/{document_id}/status` | Check indexing progress after a file enters the queue. |
 | `DELETE /documents/{document_id}` | `204` removes one document and its search entries. |
 | `DELETE /clients/{client_id}` | `204` removes the client **and all their documents**. |
 | `GET /search?q=…` | `200` with ranked clients and documents. Filter by `type` or cap results with `limit`. Blank queries return `422`. |
 
-**API 0.3** adds [permanent deletion](api.md#permanent-deletion-in-api-03). Every configured key can delete records in this shared workspace. Unknown and previously deleted IDs return `404`. Test with `make test-e2e-local`.
+Every configured key can [permanently delete records](api.md#permanent-deletion-in-api-03) in this shared workspace. Unknown and previously deleted IDs return `404`. Test with `make test-e2e-local`.
 
 See [all operations and error bodies](api.md) or the [live schema](https://nevis-search-api.vercel.app/openapi.json).
 
@@ -148,7 +150,9 @@ documents keep their stored summaries and tags.
 personal data in that text. The API omits the title and client record. Default settings
 in [`.env.example`](../.env.example) use `SEARCH_API_SUMMARY_MODEL=openai/gpt-oss-20b`, a
 `SEARCH_API_SUMMARY_TIMEOUT_S` of 5 seconds and the first `SEARCH_API_SUMMARY_MAX_INPUT_CHARS`
-(12,000 characters). Check important facts against the original, especially for longer documents.
+(12,000 characters). For [long queued imports](architecture.md#file-imports), the worker
+selects sentences across sections before sending the bounded text. Check important
+facts against the original.
 
 ## Testing
 
@@ -160,6 +164,7 @@ make check          # format + lint + typecheck
 make test           # hermetic unit tests (no Docker, no network)
 make test-db        # repository + SQL tests on a throwaway Postgres (port 55433)
 make test-integration  # real embeddings + Postgres, also two fictional Groq uploads if keyed
+make benchmark-imports # compare immediate and queued file imports
 make benchmark      # isolated, warm search through 20,018 documents (several minutes)
 make eval EVAL_DATASET=evals/datasets/search_followup.json EVAL_OUT_DIR=build/followup
 make eval EVAL_DATASET=evals/datasets/search_independent.json EVAL_OUT_DIR=build/independent
@@ -173,7 +178,7 @@ make eval-embeddings # opt-in embedding model comparison (downloads models, see 
 make eval-judge     # opt in to Opus judging of fictional search and summary cases
 make docker-test    # check + unit tests in a clean container
 make test-playground # Playwright desktop and mobile checks on disposable data
-make record-demos    # record eight browser journeys with Playwright and FFmpeg
+make record-demos    # record ten browser journeys with Playwright and FFmpeg
 make test-e2e-local # disposable Docker stack including successful creates and pages
 make test-e2e       # verified reviewer alias, seeded reads and expected rejections
 make test-live      # read-only checks with SEARCH_API_LIVE_URL and SEARCH_API_LIVE_KEY
@@ -182,7 +187,7 @@ make test-live      # read-only checks with SEARCH_API_LIVE_URL and SEARCH_API_L
 On pull requests and pushes to main, the Playwright job installs Chromium's
 system dependencies and runs `make test-playground` against isolated Docker
 services with a temporary key. It checks Swagger, owner searches, the sample
-generator, manual writes, errors and a 390 px viewport. Run the same target
+generator, manual writes, errors and mobile layouts, including 320 px. Run the same target
 locally to reproduce a failure. No hosted credentials are needed.
 
 Outside Docker, fastembed downloads its weights on first use. To reuse an existing cache offline,
@@ -208,10 +213,10 @@ Compare labelled JSON reports under `build/judge/` or set `EVAL_OUT_DIR`.
 judges another query set; only files whose SHA-256 is listed in `evals/judge/cases.py` are sent
 (D-080). After editing a dataset, review it and update its digest, or the judge refuses it.
 
-Three query sets share the golden seed: golden (18 queries, used for tuning), held-out (17,
-TASK-046) and extended (40, TASK-050: client, document, client-plus-purpose and negative
-queries). Neither of the last two may be used to tune ranking; a fix for their failures needs a
-fresh held-out set. Every model tried and every metric is described in [Models tested](models.md).
+The judge accepts the golden, previously held-out and extended sets. All three
+now serve as regression tests. [Replay the eight search suites](evals/075-results.md#reproduce)
+to include strict relevance, separate portfolios, paraphrases and competing evidence.
+Use fresh examples to measure performance on unfamiliar data. See [models and metrics](models.md).
 
 ### Embedding model benchmark (opt-in)
 

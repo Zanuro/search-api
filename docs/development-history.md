@@ -2,6 +2,19 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-079
+
+**2026-12-15 · Review the documentation and task records.** The
+[README diagram](../README.md#architecture) links to the upload, worker and
+search flows. The [API reference](api.md#endpoints) and [deployment guide](deployment.md#deploying-this-version)
+reflect the 0.5.0 schema. The [walkthrough](walkthrough.md) distinguishes current
+behavior from earlier measurements. Nine completed tasks had conflicting status
+boxes and six had unchecked dependencies. The [progress log](../.tasks/progress.txt)
+now includes the missing TASK-035 through TASK-051 entries. Run `make next-task`
+to check the queue and `make test` to validate documentation links. Both README
+examples and all nine [search examples](examples.md) matched a fresh local seed.
+The HTTP, browser and [release recovery](deployment.md#rehearse-locally) checks passed.
+
 ## TASK-078
 
 **2026-12-14 · Improve search feedback and mobile navigation.** Submitting

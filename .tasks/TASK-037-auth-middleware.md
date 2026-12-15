@@ -26,7 +26,7 @@ PRD 006 item 5. `web/auth.py:54-82` subclasses `APIRoute` to check the key befor
 - Follow `.agents/docs/task-verification-playbook.md` for the `Verified:` block.
 
 ## Blocked by
-- [ ] TASK-036
+- [x] TASK-036
 
 ## User stories addressed
 - User stories #5

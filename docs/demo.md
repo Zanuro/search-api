@@ -86,7 +86,7 @@ generated document names its purpose and its kind, so each of these finds it.
 For an isolated browser check, run `make test-playground`. It installs
 Playwright Chromium through uv, creates a disposable Docker stack and runs
 desktop and mobile layout checks. It also blocks third-party requests while
-opening Swagger UI, checks all nine operations, opens the authorization dialog
+opening Swagger UI, checks all 11 operations, opens the authorization dialog
 and executes the health request. It imports the sample generator with fixed
 seeds (variety, one to five documents, no `example.org`, the write count), then
 saves samples covering every document kind and checks that search finds each by
