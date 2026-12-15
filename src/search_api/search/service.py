@@ -17,6 +17,7 @@ from search_api.domain.search import (
 )
 from search_api.embeddings import Embedder
 from search_api.search.candidates import ClientCandidateRepository, DocumentCandidateRepository
+from search_api.search.citations import citation
 from search_api.search.concept_map import expand
 from search_api.search.normalizer import explicit_years, is_searchable
 from search_api.search.ranker import merge, rank_clients, rank_documents
@@ -94,7 +95,19 @@ class SearchService:
         start = WindowPosition.parse(cursor, scope).offset if cursor is not None else 0
         if start and start >= len(hits):
             raise InvalidCursor
-        items = fit(hits[start:], limit)
+        window = hits[start : start + limit]
+        pdfs = {
+            hit.document.id: hit
+            for hit in window
+            if hit.type == "document" and hit.document.is_pdf and "content" in hit.matched_fields
+        }
+        if pdfs:
+            async for key, text, starts in self._documents.pdf_texts(list(pdfs)):
+                hit = pdfs[key]
+                hit.source = await asyncio.to_thread(
+                    citation, text, starts, hit.matched_terms, hit.highlight, hit.ordinal
+                )
+        items = fit(window, limit)
         end = start + len(items)
         next_cursor = WindowPosition(offset=end).token(scope) if end < len(hits) else None
         return SearchPage(items, next_cursor, degraded)

@@ -106,7 +106,9 @@ The public PDFs are fixed demo assets. Uploaded originals are discarded after pa
 2. Drop in the [21-page sample PDF](docs/samples/harbour-statements.pdf) and select
    **Save document**. You can continue searching as the worker indexes the file.
 3. Once ready, search for `HARBOUR2021`. That reference appears only on the final page.
-   Open the document to compare the extracted text with the summary. Delete your sample when done.
+   Choose **Page 21** to jump to the highlighted passage in the extracted text.
+   This works for PDFs imported with page tracking. Older uploads need to be
+   imported again for page citations. Delete your sample when done.
 
 You can also paste text or upload a text PDF, DOCX or UTF-8 TXT up to **25 MiB**.
 Scanned pages need OCR first. The API keeps extracted text and discards the original

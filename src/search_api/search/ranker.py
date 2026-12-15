@@ -95,6 +95,7 @@ def rank_documents(
             matched_fields=[f for f in DOCUMENT_FIELD_ORDER if f in candidate.matched_fields],
             matched_terms=candidate.matched_terms,
             highlight=candidate.highlight,
+            ordinal=candidate.ordinal,
             document=candidate.document,
         )
         for key, candidate in evidence.items()

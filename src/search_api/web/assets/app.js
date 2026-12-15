@@ -295,9 +295,10 @@ function resultCard(hit) {
   const c = hit.client, d = hit.document;
   const title = c ? fullName(c) : d.title;
   const blurb = c ? c.email : d.owner_name;
-  const open = event => fromResults(event, () => c ? openClient(c.id) : openDocument(d.id));
+  const open = event => fromResults(event, () => c ? openClient(c.id) : openDocument(d.id,undefined,hit.source));
   const card = el("article","hit",row(title,blurb,c ? "user" : "file",open));
   if (d) card.append(el("p","abstract",d.summary));
+  if (hit.source) card.append(button("Page "+hit.source.page,open,"link citation","file"));
   card.append(explain(hit));
   return card;
 }
@@ -308,11 +309,12 @@ function comparisonColumn(mode, title, hits, other) {
     const d = hit.document;
     const position = other.findIndex(item => item.document.id === d.id);
     const difference = position < 0 ? title+" only" : "In both";
-    const open = () => { closeModal(); authorized(()=>openDocument(d.id)); };
+    const open = () => { closeModal(); authorized(()=>openDocument(d.id,undefined,hit.source)); };
     const item = button("",open,"source");
     item.append(el("small",position < 0 ? "unique" : "","#"+(i+1)+" · "+difference),
       el("strong","",d.title),el("small","",d.owner_name),
       hit.matched_terms.length ? highlighted(hit.highlight) : el("p","passage",hit.highlight));
+    if (hit.source) item.append(el("small","","Page "+hit.source.page));
     column.append(item);
   }
   return column;
@@ -497,11 +499,21 @@ async function openClient(id) {
     button("Add document",()=>newDocument(c),"link","plus")),list,more,
     button("Delete client",()=>remove(c,true),"remove","delete"));
 }
-async function openDocument(id, matcher) {
+async function openDocument(id, matcher, source) {
   const {value:d} = await request("/documents/" + encodeURIComponent(id));
   const content = el("p","copy content",markedText(d.content,matcher));
+  let label = "Content";
+  if (source) {
+    // API offsets count Unicode code points. String.slice would count UTF-16 units.
+    const chars = Array.from(d.content);
+    const {start,end,excerpt,page} = source;
+    if (chars.slice(start,end).join("") === excerpt) {
+      content.replaceChildren(chars.slice(0,start).join(""),el("mark","",excerpt),chars.slice(end).join(""));
+      label += " · Page "+page;
+    }
+  }
   panel("Document", el("h3","",markedText(d.title,matcher)),el("small","",date(d.created_at)),
-    el("h4","","Summary"),el("p","copy",d.summary),el("h4","","Content"),content,
+    el("h4","","Summary"),el("p","copy",d.summary),el("h4","",label),content,
     button("View client",()=>authorized(()=>openClient(d.client_id)),"link","back"),
     button("Delete document",()=>remove(d,false),"remove","delete"));
   const match = content.querySelector("mark");

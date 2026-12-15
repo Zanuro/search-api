@@ -5,8 +5,10 @@ client query (`evals/datasets/search_golden.json`, PRD 002 stories 2-6) and the 
 queries (stories 7, 10, 11, 13, 14).
 """
 
+import asyncio
 import json
 from collections.abc import AsyncIterator
+from pathlib import Path
 
 import httpx
 import pytest
@@ -378,3 +380,31 @@ async def test_client_id_scopes_both_modes_to_one_owner_even_with_shared_names(a
         params = {"client_id": owner["id"], "q": "2025 proof of address", "mode": mode}
         hits = (await api.get("/search", params=params)).json()
         assert [h["document"]["id"] for h in hits] == [doc.json()["id"]]
+
+
+@pytest.mark.parametrize(
+    ("name", "ref", "page", "status"),
+    [
+        ("bank-statement.pdf", "CEDAR2841", 1, 201),
+        ("harbour-statements.pdf", "HARBOUR2021", 21, 202),
+    ],
+)
+async def test_pdf_citation_points_to_the_original_page(api, name, ref, page, status):
+    owner = (await api.get("/search?q=Jane&type=client")).json()[0]["client"]["id"]
+    raw = await asyncio.to_thread(Path("src/search_api/web/assets/samples", name).read_bytes)
+    saved = await api.post(f"/clients/{owner}/documents/upload", files={"file": (name, raw)})
+    assert saved.status_code == status
+    if status == 202:
+        assert (await api.get(saved.headers["location"])).json()["status"] == "ready"
+    doc = (await api.get("/documents/" + saved.json()["id"])).json()
+    for mode in ("keyword", "hybrid"):
+        params = {"q": ref.lower(), "mode": mode, "client_id": owner}
+        hit = (await api.get("/search", params=params)).json()[0]
+        source = hit["source"]
+        assert source["page"] == page
+        assert ref in source["excerpt"] == doc["content"][source["start"] : source["end"]]
+        assert "HARBOUR2020" not in source["excerpt"]
+    if page == 21:
+        params["q"] = "bill HARBOUR2021"
+        hit = (await api.get("/search", params=params)).json()[0]
+        assert hit["source"]["page"] == 21

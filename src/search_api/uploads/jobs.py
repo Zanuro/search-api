@@ -7,7 +7,7 @@ from time import monotonic
 from typing import Literal, Protocol
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from search_api.documents.chunker import chunk
 from search_api.documents.repository import Chunks
@@ -36,18 +36,22 @@ class Job(BaseModel):
     title: str
     content: str
     total: int
+    pdf_page_starts: list[int] = Field(default_factory=list)
     completed: int = 0
     lease: UUID | None = None
     failures: int = 0
 
     @classmethod
-    def new(cls, owner: UUID, title: str, content: str) -> "Job":
+    def new(
+        cls, owner: UUID, title: str, content: str, *, pdf_page_starts: list[int] | None = None
+    ) -> "Job":
         return cls(
             id=uuid4(),
             client_id=owner,
             title=title,
             content=content,
             total=len(chunk(title, content)),
+            pdf_page_starts=pdf_page_starts or [],
         )
 
     def progress(self) -> Progress:
@@ -155,6 +159,7 @@ class Worker:
             created_at=datetime.now(UTC),
             title=job.title,
             content=job.content,
+            pdf_page_starts=job.pdf_page_starts,
             summary=result.summary,
             summary_source=result.source,
             tags=result.tags,

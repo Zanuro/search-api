@@ -8,7 +8,7 @@ phrases and contexts, read by `phraseto_tsquery` / `plainto_tsquery` the same wa
 one query (`tsquery_or_agg`, `migrations/0006_tsquery_or_agg.sql`) so the GIN index still serves.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import AsyncIterator, Mapping, Sequence
 from uuid import UUID
 
 from psycopg.rows import dict_row
@@ -74,6 +74,7 @@ WITH query AS (
     SELECT public.tsquery_or_agg(match_query ORDER BY ordinal) AS evidence FROM expansion
 ), ranked AS (
     SELECT d.id, d.client_id, d.title, d.content, d.tags, d.summary, d.created_at, d.search_tsv,
+           cardinality(d.pdf_page_starts) > 0 AS is_pdf,
            d.search_tsv @@ query.whole AS query_hit,
            CASE WHEN d.search_tsv @@ query.whole
                 THEN ts_rank(d.search_tsv, query.whole) ELSE 0 END
@@ -109,6 +110,7 @@ WITH query AS (
 )
 SELECT owner.first_name || ' ' || owner.last_name AS owner_name,
        fields.id, fields.client_id, fields.title, fields.summary, fields.created_at, fields.rank,
+       fields.is_pdf,
        CASE WHEN fields.query_hit THEN ARRAY[%(query)s] ELSE '{}' END || fields.phrases
            AS matched_terms,
        fields.title_hit, fields.content_hit, fields.tags_hit,
@@ -130,12 +132,13 @@ ORDER BY fields.rank DESC, fields.created_at DESC, fields.id DESC
 # ORDER BY the bare cosine distance operator before deduplication so HNSW can serve it.
 _BEST = """
 ), best AS (
-    SELECT DISTINCT ON (document_id) document_id, text, distance
+    SELECT DISTINCT ON (document_id) document_id, text, distance, ordinal
     FROM nearest ORDER BY document_id, distance, ordinal
 )
 SELECT owner.first_name || ' ' || owner.last_name AS owner_name,
        d.id, d.client_id, d.title, d.summary, d.created_at,
        left(d.content, %(preview)s) AS content_preview,
+       cardinality(d.pdf_page_starts) > 0 AS is_pdf, best.ordinal,
        best.text, 1 - best.distance AS similarity
 FROM best JOIN documents d ON d.id = best.document_id
 JOIN clients owner ON owner.id = d.client_id
@@ -192,6 +195,13 @@ class PostgresDocumentCandidates:
     def __init__(self, pool: AsyncConnectionPool) -> None:
         self._pool = pool
 
+    async def pdf_texts(self, ids: list[UUID]) -> AsyncIterator[tuple[UUID, str, list[int]]]:
+        async with pooled_connection(self._pool) as conn, conn.cursor() as cursor:
+            async for key, text, starts in cursor.stream(
+                "SELECT id, content, pdf_page_starts FROM documents WHERE id = ANY(%s)", (ids,)
+            ):
+                yield key, text, starts
+
     async def nearest(
         self,
         vector: Vector,
@@ -220,7 +230,9 @@ class PostgresDocumentCandidates:
                 await cursor.execute(_EXACT_RETRY, {**params, "cap": EXACT_RETRY_MAX_CHUNKS})
                 rows = await cursor.fetchall() or rows
         return [
-            semantic_candidate(DocumentSummary.model_validate(row), row["text"], row["similarity"])
+            semantic_candidate(
+                DocumentSummary.model_validate(row), row["text"], row["similarity"], row["ordinal"]
+            )
             for row in rows
         ]
 

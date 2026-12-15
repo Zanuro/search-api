@@ -499,3 +499,6 @@ TASK-051 — Expanded the fictional sample generator
 
 ## 2026-12-15 — TASK-080 — Search one client’s documents
 - Added a UUID filter to both retrieval modes, paging and playground comparisons. Verified duplicate names with distinct owners.
+
+## 2026-12-15 — TASK-081 — Cite PDF passages
+- Preserved page boundaries in both import paths. Added exact excerpts to search and a playground jump to the matching passage.

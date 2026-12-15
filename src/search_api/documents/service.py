@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 from search_api.clients.service import ClientService
 from search_api.documents.chunker import chunk
 from search_api.documents.repository import Chunks, DocumentIndex, DocumentRepository
-from search_api.domain.documents import Document, DocumentCreate
+from search_api.domain.documents import Document, DocumentCreate, FileText
 from search_api.domain.errors import DocumentLimitReached, DocumentNotFound
 from search_api.domain.paging import DocumentPosition, Page, fit
 from search_api.embeddings import Embedder
@@ -52,6 +52,9 @@ class DocumentService:
             summary_source=result.source,
             tags=result.tags,
             **new_document.model_dump(),
+            pdf_page_starts=new_document.pdf_page_starts
+            if isinstance(new_document, FileText)
+            else [],
             id=uuid4(),
             client_id=owner,
             created_at=datetime.now(UTC),

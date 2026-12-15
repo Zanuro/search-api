@@ -15,9 +15,10 @@ from search_api.domain.paging import DocumentPosition
 CLIENT_FOREIGN_KEY = "documents_client_id_fkey"  # migrations/0003_documents.sql
 
 _INSERT = """
-INSERT INTO documents (id, client_id, title, content, created_at, summary, summary_source, tags)
+INSERT INTO documents (id, client_id, title, content, created_at, summary, summary_source, tags,
+                       pdf_page_starts)
 VALUES (%(id)s, %(client_id)s, %(title)s, %(content)s, %(created_at)s,
-        %(summary)s, %(summary_source)s, %(tags)s)
+        %(summary)s, %(summary_source)s, %(tags)s, %(pdf_page_starts)s)
 """
 
 _SELECT_BY_ID = """
@@ -50,7 +51,9 @@ class PostgresDocumentRepository:
     async def add(self, document: Document, chunks: Chunks = ()) -> None:
         try:
             async with pooled_connection(self._pool) as conn:
-                await conn.execute(_INSERT, document.model_dump())
+                await conn.execute(
+                    _INSERT, {**document.model_dump(), "pdf_page_starts": document.pdf_page_starts}
+                )
                 await _insert_chunks(conn, document.id, chunks)
         except psycopg.errors.ForeignKeyViolation as exc:
             if exc.diag.constraint_name != CLIENT_FOREIGN_KEY:

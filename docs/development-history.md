@@ -2,6 +2,15 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-081
+
+**2026-12-15 · Jump to a PDF passage.** New PDF imports retain page offsets
+through both immediate and queued indexing. Search for `bill HARBOUR2021`
+in the [sample](samples/harbour-statements.pdf) and select **Page 21**.
+The playground highlights the exact excerpt in the extracted text.
+Run `make test-db` and `make test-playground` for the two import paths
+and the jump to the last page.
+
 ## TASK-080
 
 **2026-12-15 · Search one client’s documents.** Check the email in a client

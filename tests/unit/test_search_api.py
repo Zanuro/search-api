@@ -431,6 +431,9 @@ class UnavailableClientCandidates:
 
 
 class UnavailableDocumentCandidates:
+    def pdf_texts(self, ids):
+        raise AssertionError("No PDF matches expected")
+
     async def nearest(self, vector, limit, *, owners=None, years=()):
         raise DatabaseUnavailable
 
@@ -611,6 +614,9 @@ class FailingNearest:
 
     def __init__(self, error: Exception) -> None:
         self.error = error
+
+    def pdf_texts(self, ids):
+        raise AssertionError("No PDF matches expected")
 
     async def nearest(self, vector, limit, *, owners=None, years=()):
         raise self.error

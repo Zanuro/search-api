@@ -308,7 +308,17 @@ def pdf_samples(page: Page) -> None:
         query.fill(reference)
         query.press("Enter")
         expect(page.locator("#results .caption")).to_contain_text(reference)
-        expect(page.locator("#results article").first).to_contain_text("Nora Reed")
+        hit = page.locator("#results article").first
+        expect(hit).to_contain_text("Nora Reed")
+        number = 21 if reference == "HARBOUR2021" else 1
+        expect(hit.get_by_role("button", name=f"Page {number}", exact=True)).to_be_visible()
+    page.get_by_role("button", name="Page 21", exact=True).first.click()
+    expect(page.locator("#detail h4").last).to_have_text("Content · Page 21")
+    mark = page.locator("#detail .content mark")
+    expect(mark).to_contain_text("HARBOUR2021")
+    expect(mark).to_be_in_viewport()
+    assert page.locator("#detail .content").evaluate("el => el.scrollTop > 0")
+    page.get_by_text("View client", exact=True).click()
     page.locator("#detail .remove").click()
     page.locator("#save").click()
     expect(page.locator("#notice")).to_contain_text("Deleted")

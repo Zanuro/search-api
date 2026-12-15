@@ -204,3 +204,28 @@ async def test_transient_model_failure_retries_without_publishing_partial_docume
         assert document and document.content == "Payment notice"
     assert await store.status(job.id) is None
     assert await store.status(uuid4()) is None
+
+
+@pytest.mark.parametrize("pages", [1, 21])
+async def test_pdf_search_cites_extracted_text_only(api, path, pages):
+    saved = await api.post(path, files={"file": ("evergreen.pdf", pdf(pages))})
+    if pages == 21:
+        await api.get(saved.headers["location"])
+    doc = (await api.get("/documents/" + saved.json()["id"])).json()
+    assert "pdf_page_starts" not in doc
+    [hit] = (await api.get("/search", params={"q": "Main Street", "mode": "keyword"})).json()
+    source = hit["source"]
+    assert source["page"] == 1
+    assert source["excerpt"] == doc["content"][source["start"] : source["end"]]
+    assert "12 Main Street" in source["excerpt"] and "\n" not in source["excerpt"]
+    [title] = (await api.get("/search?q=evergreen&mode=keyword")).json()
+    assert "source" not in title
+
+
+async def test_json_cannot_invent_pdf_citations(api, path):
+    await api.post(
+        path.removesuffix("/upload"),
+        json={"title": "Letter", "content": "Banknote", "pdf_page_starts": [0]},
+    )
+    [hit] = (await api.get("/search?q=banknote&mode=keyword")).json()
+    assert "source" not in hit

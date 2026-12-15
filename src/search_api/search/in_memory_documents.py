@@ -7,7 +7,7 @@ documents in a demo. Real matching (FTS, stemming, ranks, snippets) is Postgres-
 `tests/db`.
 """
 
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
 from datetime import datetime
 from uuid import UUID
 
@@ -43,6 +43,12 @@ class InMemoryDocumentCandidates:
             for c in candidates
         ]
 
+    async def pdf_texts(self, ids: list[UUID]) -> AsyncIterator[tuple[UUID, str, list[int]]]:
+        for key in ids:
+            doc = await self._documents.get(key)
+            if doc and doc.pdf_page_starts:
+                yield key, doc.content, doc.pdf_page_starts
+
     async def nearest(
         self,
         vector: Vector,
@@ -57,11 +63,12 @@ class InMemoryDocumentCandidates:
                 _summary(doc, self._documents.owner_name(doc.id)),
                 text,
                 sum(a * b for a, b in zip(vector, row, strict=True)),
+                ordinal,
             )
             for doc in self._documents.list_all()
             if owners is None or doc.client_id in owners
             if _has_years(doc, years)
-            for text, row in self._documents.chunks(doc.id)
+            for ordinal, (text, row) in enumerate(self._documents.chunks(doc.id))
         ]
         matches.sort(key=_rank_key, reverse=True)
         best = {}
@@ -104,6 +111,7 @@ def _rank_key(candidate: DocumentCandidate) -> tuple[float, datetime, UUID]:
 def _summary(document: Document, owner_name: str) -> DocumentSummary:
     return DocumentSummary(
         owner_name=owner_name,
+        is_pdf=bool(document.pdf_page_starts),
         content_preview=document.content[:CONTENT_PREVIEW_CHARS],
         **document.model_dump(),
     )

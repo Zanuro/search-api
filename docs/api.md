@@ -35,7 +35,7 @@ curl -iG localhost:8000/search -d q=Rossi -d limit=1 --data-urlencode "cursor=$C
 window of at most `X-Search-Window: 200` hits, and the cursor is a position in
 that window. If a write adds, removes or reorders a hit in the window, the
 cursor is rejected with 422; restart from page one. A cursor from another
-query, `type` or `mode` is rejected the same way. Narrow the query to look past 200 hits.
+query, `type`, `client_id` or `mode` is rejected the same way. Narrow the query to look past 200 hits.
 A window ranked without the embedding model (`X-Search-Degraded: semantic`) is
 another window: its cursor is rejected once the model is back, and the other
 way round (D-065).
@@ -54,8 +54,9 @@ or unobtainable database connection is a 503; a SQL, schema or data error is a 5
 - **Base URL**: `http://localhost:8000` after `make up`.
 - **Bodies** outside [file imports](#file-imports) are JSON sent with `Content-Type: application/json` (`curl --json …`). A form-encoded
   body (`curl -d`) is a `422` (D-026). Unknown fields are ignored.
-- **Ids** are UUIDv4 strings. A malformed id is a `404`, the same as an unknown one: either way no
-  such resource exists.
+- **Ids** are UUIDv4 strings. Malformed and unknown path IDs return `404`.
+  The optional search filter `client_id` returns `422` for malformed UUIDs and
+  an empty array for unknown UUIDs.
 - **Timestamps** (`created_at`) are UTC ISO-8601, e.g. `2026-12-11T09:30:00.123456Z`.
 - **Errors** are always `application/problem+json` (see [Errors](#errors)); never a stack trace.
 
@@ -416,6 +417,21 @@ shows up to two passages from the title, content and matching tags with the matc
 passage, including its title. The excerpt is limited to 35 words and 300 characters.
 A purpose narrowed by extra words still requires lexical evidence for that context.
 
+**PDF citations.** A document hit can include a `source` object. After uploading
+the [21-page sample](samples/harbour-statements.pdf), search for `HARBOUR2021`.
+The hit has `source.page` equal to 21 and the reference appears in `source.excerpt`.
+Page numbers start at 1 and count physical pages, including blank pages.
+The excerpt is plain text from a single page, up to 300 characters. The offsets
+count Unicode code points from zero in `GET /documents/{id}` → `content`.
+In Python, `content[source["start"]:source["end"]]` equals `source["excerpt"]`.
+In JavaScript, use `Array.from(content).slice(start, end).join("")`.
+
+Keyword hits cite a matching passage. Semantic-only hits cite the start of the
+closest passage, which may span several pages. The playground opens the
+extracted text at that excerpt. The API omits `source` for title-only and
+tag-only matches, other file types and hits without a verifiable passage.
+PDFs imported before page tracking require a new upload to include citations.
+
 **Ranking** uses reciprocal rank fusion (k=60) over the keyword and semantic lists.
 With no keyword results, semantic matches need a cosine similarity of at least 0.67.
 When keywords match, that threshold still applies to the same records. A passage
@@ -542,7 +558,7 @@ Every error is an RFC 9457 problem with `Content-Type: application/problem+json`
 |---|---|---|
 | `400` | `Bad Request` | Body decoding failed, for example invalid byte encoding |
 | `401` | `Unauthorized` | Missing or invalid API key when [authentication](#authentication) is enabled |
-| `404` | `Client not found` / `Document not found` / `Not Found` | Unknown or malformed id; unknown path |
+| `404` | `Client not found` / `Document not found` / `Not Found` | Unknown or malformed path ID, unknown path |
 | `405` | `Method Not Allowed` | Wrong method (`Allow` header lists the right ones) |
 | `409` | `Duplicate email` / `Document limit reached` | `POST /clients` with an email that exists, ignoring case; a document upload when the workspace is [full](#rate-limits-and-the-document-cap) |
 | `413` | `Request Entity Too Large` | JSON body exceeds 1 MiB or file limits exceeded |

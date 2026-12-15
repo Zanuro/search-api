@@ -37,6 +37,9 @@ class BrokenDocumentRepository:
 
 
 class BrokenDocumentCandidates:
+    def pdf_texts(self, ids):
+        raise AssertionError("No PDF matches expected")
+
     async def nearest(self, vector, limit, *, owners=None, years=()) -> list[DocumentCandidate]:
         raise psycopg.errors.UndefinedColumn(SQL_ERROR)
 

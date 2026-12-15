@@ -3,7 +3,7 @@
 Adapters: `in_memory` (tests, offline) and `postgres`.
 """
 
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
 from typing import Protocol
 from uuid import UUID
 
@@ -42,6 +42,10 @@ class ClientCandidateRepository(Protocol):
 
 
 class DocumentCandidateRepository(Protocol):
+    def pdf_texts(self, ids: list[UUID]) -> AsyncIterator[tuple[UUID, str, list[int]]]:
+        """Stream extracted text and page starts only for PDFs on the requested page."""
+        ...
+
     async def nearest(
         self,
         vector: Vector,
@@ -76,11 +80,12 @@ class DocumentCandidateRepository(Protocol):
 
 
 def semantic_candidate(
-    document: DocumentSummary, text: str, similarity: float
+    document: DocumentSummary, text: str, similarity: float, ordinal: int
 ) -> DocumentCandidate:
     # Similar passages provide context without claiming a literal term matched.
     return DocumentCandidate(
         document=document,
+        ordinal=ordinal,
         matched_fields=["content"],
         matched_terms=[],
         rank=max(similarity, 0.0),
