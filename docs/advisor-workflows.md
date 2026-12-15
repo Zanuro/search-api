@@ -4,7 +4,7 @@ An advisor has a meeting with Alex Reed. Two clients share that name, and both
 have a utility bill. How do you find the right bill, check the amount and see
 what else to ask about?
 
-[Open the playlist](demos/index.html) · [Run locally](../README.md#quick-start) · [Search API](api.md#get-search--search-clients-and-documents)
+[Watch online](https://nevis-search-api.vercel.app/walkthroughs/index.html) · [Offline playlist](demos/index.html) · [Run locally](../README.md#quick-start) · [Search API](api.md#get-search--search-clients-and-documents)
 
 ## Choose the right Alex Reed
 
@@ -74,6 +74,11 @@ open, choose **View client**, verify Nora Reed’s generated email and select
 - For an API check, compare `source.excerpt` with the slice of the document
   body at `source.start` through `source.end` (exclusive). The
   [offset examples](api.md#get-search--search-clients-and-documents) explain how to count Unicode characters.
+
+On the shared deployment, another client can have the same sample PDF.
+Check the email above the results. A name inside the PDF describes its
+contents and can differ from the profile that owns the upload. After cleanup,
+another client’s copy can still appear in a workspace search.
 
 A page link needs a verifiable passage. A title-only match, another file
 format or an older PDF without page data may have no link. The playground

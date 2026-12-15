@@ -33,7 +33,8 @@ to return to the same row without losing expanded match details.
 | [Exact names and years](demos/precise-search.mp4) | Select **Clients** and try `Doe`, then `John Doe`. Expect two clients, then one. Switch to **Documents**. Try `Maria Garcia 2024 tax filing` and change 2024 to 2023. Only the second search returns a filing. |
 | [Swagger retry](demos/swagger.mp4) | Open [Swagger](http://localhost:8000/docs) → **GET /search** → **Try it out**. Keep `NevisWealth` and set `cursor` to `old-page`. **Execute** returns 422 with a field error. Clear the cursor and retry to get John Doe and a 200 response. |
 
-Use the [offline playlist](demos/index.html) from a local checkout. The other five clips
+[Play the videos online](https://nevis-search-api.vercel.app/walkthroughs/index.html) or open the
+[offline playlist](demos/index.html) from a local checkout. The other five clips
 use a temporary key to demonstrate the protected workspace, including 401 recovery.
 
 ## Meeting prep
@@ -133,7 +134,7 @@ successful creates and deletes to keep the shared fixtures intact.
 
 | Run | Command | Scope |
 |---|---|---|
-| Smoke | `make test-live` | Eight GET checks on the configured deployment |
+| Smoke | `make test-live` | Nine read-only checks, including the public playlist and video ranges |
 | Hosted walkthrough | `make test-e2e` | 40 checks on the exact reviewer alias, including rejected POSTs |
 | Full local walkthrough | `make test-e2e-local` | The same 40 plus create, read, search, pagination, deletion and recovery on disposable Docker services |
 

@@ -9,6 +9,8 @@ Newest first. One section per completed task or PRD: what now works and how to v
 and meeting prep. Three new Playwright recordings check two clients with
 the same name, a new payslip and a PDF opened from a comparison.
 Run `make test-readme` for links, diagrams and all sixteen playlist entries.
+The release also publishes the player and videos at `/walkthroughs/index.html`.
+Run `make test-live` to check public playback requests alongside the protected API.
 See [recording instructions](demo.md#reproduce-the-videos) for the browser checks.
 
 ## TASK-082

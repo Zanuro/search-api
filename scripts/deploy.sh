@@ -27,6 +27,9 @@ trap 'rm -rf "$stage"' EXIT
 # Keep ignored local state, credentials and dev dependencies outside the upload.
 git archive "$commit" api/index.py vercel.json .vercelignore src/search_api | tar -xf - -C "$stage"
 mv "$stage/src/search_api" "$stage/search_api"
+# Publish only the offline player and committed recordings as static assets.
+mkdir -p "$stage/public/walkthroughs"
+git archive "$commit:docs/demos" index.html '*.mp4' | tar -xf - -C "$stage/public/walkthroughs"
 uv export --locked --no-dev --no-emit-project --no-hashes --no-annotate --no-header \
     > "$stage/requirements.txt"
 echo 3.12 > "$stage/.python-version"

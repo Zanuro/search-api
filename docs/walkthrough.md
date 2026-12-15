@@ -133,7 +133,7 @@ Source: `docs/SCOPE.md` (R1–R13) and `docs/requirements-review.md`.
 | R9 | Tests for core logic and edge cases | `tests/` | [Test lanes and recorded runs](#test-lanes) |
 | R10 | README with example queries and responses | `README.md`, `docs/examples.md` | nine examples matched live and local responses (TASK-020) |
 | R11 | Optional summary | `src/search_api/summaries/` | `tests/unit/test_summaries.py`, `tests/integration/test_groq.py` |
-| R12 | Deployed with credentials | Vercel + Neon, `api/index.py` | `tests/live/test_smoke.py` (8 checks) |
+| R12 | Deployed with credentials | Vercel + Neon, `api/index.py` | `tests/live/test_smoke.py` (9 checks) |
 | R13 | Trade-offs documented | `docs/decision-log.md`, `docs/adr/` | [Decision log](decision-log.md) and [ADR index](adr/README.md) |
 
 ### Scope assumptions (state these up front)
@@ -623,7 +623,7 @@ or the company already runs Elastic (D-024).
 | Integration | `make test-integration` | real ONNX model over golden data; real Groq when keyed | testdb + model; Groq optional | 2 passed, 2 Groq checks skipped keyless (TASK-048); 4 passed keyed (TASK-024) |
 | E2E local | `make test-e2e-local` | creates, paging, deletes and rejection paths | disposable Compose | 43 passed (TASK-079) |
 | E2E hosted | `make test-e2e` | reads and expected rejections on the reviewer alias | live deployment | 40 checks (`docs/demo.md`) |
-| Live smoke | `make test-live` | health, Swagger, 401s, both examples, semantic, no-match | live deployment, GET only | 8 checks (TASK-024) |
+| Live smoke | `make test-live` | health, Swagger, 401s, both examples, semantic, no-match, public playlist | live deployment, GET only | 9 checks |
 | Browser | `make test-playground` | Chromium, mobile result restoration, pending searches, Swagger with external requests blocked | disposable stack | [Demo paths](demo.md) |
 | Green gate | `make check && make test`, `make docker-test` | ruff format, ruff lint, `ty` types, unit tests | local + clean container; CI also runs database and browser checks | `.github/workflows/ci.yml` |
 
@@ -739,8 +739,8 @@ cases that accept one relevant hit from cases that check for missing or extra hi
 | Summaries | GPT-OSS 20B when a Groq key is configured, otherwise extractive |
 | Limits | 60 reads and 30 writes per minute per key, counted in Neon; soft cap of 500 documents (D-099, D-070) |
 | Embedding threads | 2 on Vercel unless `SEARCH_API_EMBEDDING_THREADS` is set (D-071) |
-| Release | `make deploy` (`scripts/deploy.sh`): clean tree → stage runtime and model → verify digests → `make migrate` → in-process `make seed` → `vercel deploy --prod` → verify alias → `make test-live` |
-| Migrations | Plain SQL files, each in its own transaction, recorded in `schema_migrations`; idempotent re-runs. [0012](../migrations/0012_imports.sql) adds import staging and recovery |
+| Release | `make deploy` (`scripts/deploy.sh`): clean tree → stage runtime, playlist and model → verify digests → `make migrate` → in-process `make seed` → `vercel deploy --prod` → verify alias → `make test-live` |
+| Migrations | Plain SQL files, each in its own transaction, recorded in `schema_migrations`; idempotent re-runs. [0012](../migrations/0012_imports.sql) adds import staging and recovery, [0013](../migrations/0013_pdf_pages.sql) adds PDF page offsets |
 | Rotation | add a second comma-separated key, deploy, distribute, remove the old one, deploy, confirm 401 |
 | Recovery | manual, fix forward by default; Instant Rollback could restore retired keys (D-046) |
 

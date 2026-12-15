@@ -1,5 +1,7 @@
 """Read-only checks on the explicitly configured reviewer deployment."""
 
+from pathlib import Path
+
 import httpx
 import pytest
 from pydantic import Field, SecretStr, ValidationError, field_validator
@@ -73,3 +75,18 @@ def test_address_ranking(api, live):
 
 def test_unrelated_search_is_empty(api, live):
     checks.unrelated(api, live.key)
+
+
+def test_public_walkthroughs_match_the_release(api):
+    gallery = Path("docs/demos")
+    index = api.get("/walkthroughs/index.html")
+    assert index.status_code == 200
+    # Vercel can append a toolbar script to the complete preview page.
+    assert index.content.startswith((gallery / "index.html").read_bytes())
+    for clip in sorted(gallery.glob("*.mp4")):
+        response = api.get(f"/walkthroughs/{clip.name}", headers={"Range": "bytes=0-31"})
+        assert response.status_code == 206, clip.name
+        assert response.headers["content-type"].startswith("video/mp4"), clip.name
+        assert response.headers["content-range"] == f"bytes 0-31/{clip.stat().st_size}", clip.name
+        with clip.open("rb") as stream:
+            assert response.content == stream.read(32), clip.name

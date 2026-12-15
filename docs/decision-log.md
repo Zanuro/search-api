@@ -1998,3 +1998,15 @@ The standard seed has clients with a shared surname. Adding two identical
 full names there would change the ranking examples for every reviewer.
 Keep these records local to the scenario. Revisit if the shared evaluation
 dataset needs a permanent same-name case.
+
+### D-118 Publish the walkthroughs as static files
+
+The reviewer can watch the same captioned clips online or from a checkout.
+Package only the committed player and MP4s. Vercel serves the static files
+without a key, so seeking through a recording spends no API read budget.
+Keeping videos out of FastAPI also avoids using a function for each range
+request. The recordings use fictional data on disposable stacks.
+
+A link to a GitHub file can require a separate download. A second video host
+would need its own publishing process. Revisit this choice if media size or
+bandwidth makes bundling the playlist with each release impractical.

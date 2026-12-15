@@ -137,7 +137,8 @@ See [limits and curl examples](docs/api.md#file-imports) and
 
 ## Demos
 
-**Start with [Create and find a document](docs/demos/local-start.mp4)** for the local workflow.
+**[Play all 16 demos in your browser](https://nevis-search-api.vercel.app/walkthroughs/index.html)** without an API key.
+Start with [Create and find a document](docs/demos/local-start.mp4) for the local workflow.
 All sixteen captioned MP4s show Playwright driving Chromium against a real local API and
 PostgreSQL. Earlier clips may show a previous version of the interface.
 The recordings use disposable data. No hosted credentials are needed to watch.
@@ -264,7 +265,8 @@ Check the original to confirm which period it covers.
 
 ## Project guide
 
-All 13 [assignment requirements](docs/SCOPE.md#requirement-checklist) are covered.
+The [assignment review](docs/requirements-review.md#current-status) maps the three required
+operations, optional summary and hosting bonus to [13 project checks](docs/SCOPE.md#requirement-checklist).
 See the [completed work](docs/development-history.md) or run `make next-task` for the
 current task count and any open work.
 
