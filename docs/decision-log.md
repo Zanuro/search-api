@@ -1970,3 +1970,19 @@ One extra query streams only the requested PDF hits after ranking. This keeps
 full text out of the candidate lists and the API response. Revisit storing
 passage positions alongside the index if large PDF result pages make that read
 expensive, or if reviewers need a rendered file with original layout.
+
+### D-116 Build meeting prep from the open client’s documents
+
+Accepted 2026-12-15 for TASK-082. Reuse the profile’s document pages, client
+identity and five reviewed evidence categories. A separate summary endpoint
+would introduce another representation to keep in sync. Generating meeting
+notes with a model would add latency and send client data for another round
+of processing. This read-only view works with local and hosted summaries.
+
+Flag possible gaps only after the last page. Show a short selection of dates
+and currency amounts from the original text or title, without interpreting
+a figure as a current balance. Keep the matching field, offset and literal
+value. Fetch the source on demand and check the value before highlighting it.
+Browser string indices stay local to this view. PDF search offsets continue
+to use the API’s Unicode code point convention. Revisit if advisors need
+exhaustive extraction, validated deadlines or a shared report.

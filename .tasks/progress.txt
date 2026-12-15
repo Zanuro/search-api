@@ -502,3 +502,6 @@ TASK-051 — Expanded the fictional sample generator
 
 ## 2026-12-15 — TASK-081 — Cite PDF passages
 - Preserved page boundaries in both import paths. Added exact excerpts to search and a playground jump to the matching passage.
+
+## 2026-12-15 — TASK-082 — Advisor meeting preparation
+- Added a client meeting view with evidence gaps and links to dates and amounts. Extended Playwright coverage and recorded three captioned demos.

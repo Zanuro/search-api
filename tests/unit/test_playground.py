@@ -63,7 +63,7 @@ async def test_sample_generator_is_a_module_served_with_the_page(api):
 async def test_playground_scripts_insert_data_as_text_and_use_no_example_org(api):
     """Data reaches the DOM only through text APIs (CSP and D-068: links are never rendered as
     markup), and generated emails use fictional firm or personal domains, not example.org."""
-    for asset in ["app.js", "sample.js"]:
+    for asset in ["app.js", "sample.js", "meeting.js"]:
         source = (await api.get("/playground/" + asset)).text
         assert source, asset
         for sink in ["innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("]:

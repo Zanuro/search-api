@@ -1,5 +1,6 @@
 import {MAX_DOCUMENTS, createSample, pdfSample, rerollDocuments, resizeDocuments, searches, seeded, writes}
   from "./sample.js";
+import {meetingFacts} from "./meeting.js";
 
 const $ = id => document.getElementById(id);
 const locked = document.documentElement.dataset.auth === "true";
@@ -295,7 +296,7 @@ function resultCard(hit) {
   const c = hit.client, d = hit.document;
   const title = c ? fullName(c) : d.title;
   const blurb = c ? c.email : d.owner_name;
-  const open = event => fromResults(event, () => c ? openClient(c.id) : openDocument(d.id,undefined,hit.source));
+  const open = event => fromResults(event, () => c ? openClient(c.id) : openDocument(d.id,{source:hit.source}));
   const card = el("article","hit",row(title,blurb,c ? "user" : "file",open));
   if (d) card.append(el("p","abstract",d.summary));
   if (hit.source) card.append(button("Page "+hit.source.page,open,"link citation","file"));
@@ -309,7 +310,7 @@ function comparisonColumn(mode, title, hits, other) {
     const d = hit.document;
     const position = other.findIndex(item => item.document.id === d.id);
     const difference = position < 0 ? title+" only" : "In both";
-    const open = () => { closeModal(); authorized(()=>openDocument(d.id,undefined,hit.source)); };
+    const open = () => { closeModal(); authorized(()=>openDocument(d.id,{source:hit.source})); };
     const item = button("",open,"source");
     item.append(el("small",position < 0 ? "unique" : "","#"+(i+1)+" · "+difference),
       el("strong","",d.title),el("small","",d.owner_name),
@@ -439,7 +440,7 @@ function profileEntry(doc) {
     const source = [doc.content,doc.title].find(text => matcher.test(text));
     if (source) evidence.set(matcher, markedText(source,matcher,true));
   }
-  return {id:doc.id,title:doc.title,created_at:doc.created_at,evidence};
+  return {id:doc.id,title:doc.title,created_at:doc.created_at,evidence,facts:meetingFacts(doc)};
 }
 function checklist(documents, more) {
   const list = el("div","checklist",el("p","caption",documentsLabel(documents.length)+" checked"+
@@ -456,7 +457,7 @@ function checklist(documents, more) {
     }
     const group = el("details","",el("summary","category",label,count));
     for (const d of matches) {
-      const link = button("",()=>authorized(()=>openDocument(d.id,matcher)),"source");
+      const link = button("",()=>authorized(()=>openDocument(d.id,{matcher})),"source");
       link.append(el("strong","",d.title),d.evidence.get(matcher));
       group.append(link);
     }
@@ -464,21 +465,61 @@ function checklist(documents, more) {
   }
   return list;
 }
+function meetingPrep(documents, more, showProfile) {
+  const prep = el("section","prep");
+  prep.setAttribute("aria-label","Meeting prep");
+  prep.append(el("p","caption",documentsLabel(documents.length)+" checked"+
+    (more ? " · Partial review" : " · All pages loaded")));
+  const gaps = purposes.filter(({matcher})=>!documents.some(d=>d.evidence.has(matcher)));
+  const followUp = el("div","follow-up",el("h4","","Evidence to follow up"));
+  if (more) {
+    followUp.append(el("p","","Load more documents before checking for gaps."));
+  } else {
+    if (gaps.length) followUp.append(el("ul","",...gaps.map(({label})=>el("li","",label))));
+    followUp.append(el("p","",gaps.length
+      ? "No matching phrases found for these categories. Check the originals before requesting evidence."
+      : "All five categories have possible matches. Verify the originals in Evidence."));
+  }
+  prep.append(followUp, el("h4","","Documents on file"));
+  if (!documents.length) prep.append(el("p","copy","No documents yet."));
+  if (documents.length) prep.append(el("p","caption",
+    "Select a date or amount to check its context. Up to three of each per document."));
+  for (const doc of documents) {
+    function open(fact) {
+      return event => {
+        const link = event.currentTarget, top = window.scrollY;
+        const back = () => {
+          showProfile();
+          link.focus({preventScroll:true});
+          window.scrollTo(0,top);
+        };
+        authorized(()=>openDocument(doc.id,{fact,back}));
+      };
+    }
+    const entry = el("article","prep-doc",button(doc.title,open(),"link","file"));
+    for (const kind of ["Date","Amount"]) {
+      const facts = doc.facts.filter(f=>f.kind === kind);
+      if (facts.length) entry.append(el("div","facts",el("small","",kind),
+        ...facts.map(f=>button(f.value,open(f),"fact"))));
+    }
+    prep.append(entry);
+  }
+  return prep;
+}
 async function openClient(id) {
   const path = "/clients/" + encodeURIComponent(id);
   const {value:c} = await request(path);
   const documents = [];
-  let cursor, reviewing = false;
+  let cursor, view = "Documents";
   const list = el("div","inventory");
-  const files = button("Documents",()=>switchView(false));
-  const evidence = button("Evidence",()=>switchView(true));
+  const tabs = ["Documents","Evidence","Meeting prep"].map(label=>button(label,()=>switchView(label)));
   const more = button("Load more",()=>authorized(load),"link");
-  function switchView(showEvidence) {
-    reviewing = showEvidence;
-    evidence.setAttribute("aria-pressed",String(reviewing));
-    files.setAttribute("aria-pressed",String(!reviewing));
+  function switchView(selected) {
+    view = selected;
+    for (const tab of tabs) tab.setAttribute("aria-pressed",String(tab.textContent === view));
     list.replaceChildren();
-    if (reviewing) list.append(checklist(documents,Boolean(cursor)));
+    if (view === "Evidence") list.append(checklist(documents,Boolean(cursor)));
+    else if (view === "Meeting prep") list.append(meetingPrep(documents,Boolean(cursor),showProfile));
     else {
       for (const d of documents) list.append(row(d.title,date(d.created_at),"file",()=>authorized(()=>openDocument(d.id))));
       if (!documents.length) list.append(el("p","copy","No documents yet."));
@@ -489,19 +530,28 @@ async function openClient(id) {
     const page = await request(path + "/documents?limit=4" + (cursor ? "&cursor="+encodeURIComponent(cursor) : ""));
     documents.push(...page.value.map(profileEntry));
     cursor = page.cursor;
-    switchView(reviewing);
+    switchView(view);
   }
   await load();
-  panel("Client",identity(c),
-    button("Search this client’s documents",()=>searchClient(c),"link","search"));
-  if (c.description) detail.append(el("p","copy",c.description));
-  detail.append(el("div","heading profile-actions",el("div","switches",files,evidence),
-    button("Add document",()=>newDocument(c),"link","plus")),list,more,
-    button("Delete client",()=>remove(c,true),"remove","delete"));
+  function showProfile() {
+    panel("Client",identity(c));
+    if (c.description) detail.append(el("p","copy",c.description));
+    detail.append(el("div","heading profile-actions",
+      button("Search this client’s documents",()=>searchClient(c),"link","search"),
+      button("Add document",()=>newDocument(c),"link","plus")),
+      el("div","switches profile-tabs",...tabs),list,more,
+      button("Delete client",()=>remove(c,true),"remove","delete"));
+  }
+  showProfile();
 }
-async function openDocument(id, matcher, source) {
+async function openDocument(id, {matcher,source,fact,back} = {}) {
   const {value:d} = await request("/documents/" + encodeURIComponent(id));
-  const content = el("p","copy content",markedText(d.content,matcher));
+  function marked(field) {
+    const text = d[field];
+    if (fact?.field !== field || !text.startsWith(fact.value,fact.index)) return markedText(text,matcher);
+    return el("span","",text.slice(0,fact.index),el("mark","",fact.value),text.slice(fact.index+fact.value.length));
+  }
+  const content = el("p","copy content",marked("content"));
   let label = "Content";
   if (source) {
     // API offsets count Unicode code points. String.slice would count UTF-16 units.
@@ -512,10 +562,12 @@ async function openDocument(id, matcher, source) {
       label += " · Page "+page;
     }
   }
-  panel("Document", el("h3","",markedText(d.title,matcher)),el("small","",date(d.created_at)),
+  panel("Document", back ? button("Back to meeting prep",back,"link","back") : "",
+    el("h3","",marked("title")),el("small","",date(d.created_at)),
     el("h4","","Summary"),el("p","copy",d.summary),el("h4","",label),content,
     button("View client",()=>authorized(()=>openClient(d.client_id)),"link","back"),
     button("Delete document",()=>remove(d,false),"remove","delete"));
+  if (back) detail.scrollIntoView({block:"start"});
   const match = content.querySelector("mark");
   if (match) content.scrollTop = match.getBoundingClientRect().top - content.getBoundingClientRect().top - 55;
 }
