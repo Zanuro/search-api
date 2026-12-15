@@ -22,7 +22,7 @@ API 0.2 changes the previously unlimited document list. Both list routes return
 arrays and default to 20 items. Use `limit=1…50` for documents under a client and
 `limit=1…100` for search. Responses may end earlier at a 3 MB JSON budget.
 Read `X-Next-Cursor` and pass its value as `cursor` on the same route with the
-same owner or the same query, type and mode. Omit the cursor on the first request. Stop when
+same owner or the same query, type, client ID and mode. Omit the cursor on the first request. Stop when
 the header is absent. A 422 on the cursor means restart from page one.
 
 ```bash
@@ -132,7 +132,7 @@ the `ApiKey` scheme and can return `401` or `429`. Keyless local servers omit th
 | `DELETE` | `/documents/{document_id}` | `204` empty body | `401`, `404`, `429`, `503`, `500` |
 | `DELETE` | `/clients/{client_id}` | `204` empty body | `401`, `404`, `429`, `503`, `500` |
 | `GET` | `/health` | `200` `{"status":"ok","database":"ok"}` | `503`, `500` |
-| `GET` | `/search?q=&type=&limit=&mode=` | `200` Hit[] (best first, `[]` when none) | `401`, `422`, `429`, `503`, `500` |
+| `GET` | `/search?q=&type=&client_id=&limit=&mode=` | `200` Hit[] (best first, `[]` when none) | `401`, `422`, `429`, `503`, `500` |
 
 An unknown path is a `404` problem; a wrong method a `405` problem with an `Allow` header.
 
@@ -351,11 +351,20 @@ curl -i localhost:8000/health
 |---|---|
 | `q` | **required**; trimmed, whitespace collapsed, then 1–200 characters (else `422`, `field: "q"`) |
 | `type` | optional: `client` or `document` — only that kind of hit (else `422`, `field: "type"`) |
+| `client_id` | Optional client UUID. Returns only that client’s documents. Omit `type` or set it to `document`. Invalid UUIDs and `type=client` with this filter return `422`. |
 | `mode` | Optional. `hybrid` (default) includes semantic search. `keyword` skips the embedding model and keeps purpose expansion. Other values return `422`. |
 | `limit` | optional: 1–100, default 20 — most hits returned (else `422`, `field: "limit"`) |
-| `cursor` | Optional. Pass the previous page’s `X-Next-Cursor` with the same `q`, `type` and `mode`. |
+| `cursor` | Optional. Pass the previous page’s `X-Next-Cursor` with the same `q`, `type`, `client_id` and `mode`. |
 
-For documents, try `Maria Garcia proof of address`, `Jane pension` or
+When two clients have the same name, check their emails and use the selected
+client’s ID. An unknown ID returns `[]`. Both modes filter before ranking and
+treat the entire query as document text, including any names.
+
+```sh
+curl -G localhost:8000/search --data-urlencode "q=proof of address" -d "client_id=$CLIENT_ID"
+```
+
+Without a client ID, try `Maria Garcia proof of address`, `Jane pension` or
 `proof of address for María García`. The longest exact first, last or full name
 (up to four words at either end) narrows document matches to all owners sharing
 that name. Name-only and client-only searches keep their usual behavior.

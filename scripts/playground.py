@@ -395,6 +395,33 @@ def review_evidence(page: Page) -> None:
     expect(panel).to_contain_text("View client")
 
 
+def client_scope(page: Page) -> None:
+    page.get_by_role("button", name="View client", exact=True).click()
+    page.get_by_role("button", name="Search this client’s documents").click()
+    expect(page.locator("#scope")).to_contain_text("maria.garcia@")
+    expect(page.locator("#type")).to_be_disabled()
+    query = page.locator("#query")
+    expect(query).to_be_focused()
+    query.fill("proof of address")
+    query.press("Enter")
+    results = page.locator("#results")
+    expect(results.locator("article")).to_have_count(2)
+    expect(results).not_to_contain_text("Electricity bill March 2024")
+    page.get_by_role("button", name="Compare documents").click()
+    expect(page.locator("#comparison")).to_contain_text("Water and gas invoice")
+    expect(page.locator("#comparison")).not_to_contain_text("Electricity bill March 2024")
+    page.locator("#cancel").click()
+    query.fill("")
+    expect(page.locator("#scope")).to_be_visible()
+    query.fill("address proof")
+    query.press("Enter")
+    expect(results.locator("article")).to_have_count(2)
+    page.get_by_role("button", name="All clients", exact=True).click()
+    expect(page.locator("#scope")).to_be_hidden()
+    expect(page.locator("#type")).to_be_enabled()
+    expect(results).to_contain_text("Electricity bill March 2024")
+
+
 def snippet_safety(page: Page) -> None:
     # Simulate a literal tag in document content, including a semantic-only snippet.
     def document(route: Route) -> None:
@@ -705,6 +732,7 @@ if __name__ == "__main__":
         mobile_return(page)
         search_by_owner(page)
         review_evidence(page)
+        client_scope(page)
         snippet_safety(page)
         generator_module(page)
         findable(page)

@@ -57,7 +57,7 @@ function row(title, subtitle, symbol, fn, end = icon("arrow")) {
 const fullName = c => c.first_name + " " + c.last_name;
 const date = d => new Date(d).toLocaleDateString("en-GB", {dateStyle:"medium"});
 let key = "", busy = null, last;
-let activeSearch, displayedQuery;
+let activeSearch, displayedQuery, scopedClient;
 function notice(message = "", error = false) {
   const box = $(modal.open ? "error" : "notice");
   box.hidden = !message;
@@ -114,7 +114,7 @@ async function run(work) {
     if (busy === operation) {
       busy = null;
       $("save").disabled = false;
-      $("type").disabled = false;
+      $("type").disabled = Boolean(scopedClient);
       document.body.removeAttribute("aria-busy");
       delete $("search").dataset.searching;
       syncAccess();
@@ -187,8 +187,35 @@ const EXAMPLES = [
   {q:"employee shares vesting", description:"Search by meaning across documents", symbol:"sparkle"},
   {q:"bakery owner", description:"Find a client by their occupation", symbol:"text"}
 ];
+const globalPlaceholder = $("query").placeholder;
+function setScope(client) {
+  scopedClient = client;
+  $("type").value = client ? "document" : "";
+  $("type").disabled = Boolean(client);
+  $("query").placeholder = client ? "Search this client’s documents" : globalPlaceholder;
+  $("scope").hidden = !client;
+  $("scope").replaceChildren();
+  if (client) {
+    $("scope").append(icon("user"),el("span","grow",el("strong","",fullName(client)),
+      el("small","",client.email)),button("All clients", () => {
+        if (busy) return;
+        setScope(null);
+        examples();
+        if ($("query").value.trim()) submitQuery();
+        $("query").focus();
+      },"link","close"));
+  }
+}
+function searchClient(client) {
+  if (busy) return;
+  setScope(client);
+  $("query").value = "";
+  examples();
+  $("query").focus();
+  $("scope").scrollIntoView({block:"nearest"});
+}
 function examplesButton() {
-  return button("Examples", () => {
+  return button(scopedClient ? "Clear search" : "Examples", () => {
     $("query").value = "";
     examples();
     $("query").focus();
@@ -216,6 +243,7 @@ function suggest(title, list, back) {
 function searchRequest(params) {
   activeSearch = busy;
   $("search").dataset.searching = "true";
+  if (scopedClient) params.set("client_id", scopedClient.id);
   return request("/search?" + params,"GET",undefined,{signal:activeSearch.signal});
 }
 function examples() {
@@ -223,7 +251,11 @@ function examples() {
     activeSearch.abort();
     notice();
   }
-  suggest("Example searches", EXAMPLES);
+  if (scopedClient) {
+    displayedQuery = null;
+    renderResults(heading("Search client documents"),
+      el("p","caption","Try a document title, a year or a purpose such as proof of address."));
+  } else suggest("Example searches", EXAMPLES);
 }
 function navigation(container, pages, cursor, load) {
   if (!pages.length && !cursor) return;
@@ -287,12 +319,14 @@ function comparisonColumn(mode, title, hits, other) {
 }
 async function compareDocuments(q) {
   const params = new URLSearchParams({q,type:"document",limit:"5"});
-  const hybrid = await searchRequest(params+"&mode=hybrid");
+  params.set("mode","hybrid");
+  const hybrid = await searchRequest(params);
   if (hybrid.degraded) {
     notice("Semantic search is unavailable. Try comparing again later.",true);
     return;
   }
-  const keywords = await searchRequest(params+"&mode=keyword");
+  params.set("mode","keyword");
+  const keywords = await searchRequest(params);
   const grid = el("div","",
     comparisonColumn("keyword","Keyword",keywords.value,hybrid.value),
     comparisonColumn("hybrid","Hybrid",hybrid.value,keywords.value));
@@ -349,7 +383,7 @@ function submitQuery() {
     try { await search(q,type); }
     catch (error) {
       // A failed new query must not leave the previous query's hits on screen.
-      if (!signal.aborted && displayedQuery) suggest("Example searches", EXAMPLES);
+      if (!signal.aborted && displayedQuery) { activeSearch = null; examples(); }
       throw error;
     }
   });
@@ -456,7 +490,8 @@ async function openClient(id) {
     switchView(reviewing);
   }
   await load();
-  panel("Client",identity(c));
+  panel("Client",identity(c),
+    button("Search this client’s documents",()=>searchClient(c),"link","search"));
   if (c.description) detail.append(el("p","copy",c.description));
   detail.append(el("div","heading profile-actions",el("div","switches",files,evidence),
     button("Add document",()=>newDocument(c),"link","plus")),list,more,
@@ -615,6 +650,7 @@ async function saveSample(sample, progress) {
   const found = files ? documents.map(d => ({
     q: d.reference, description: d.title + (d.pages > 1 ? " · Last page" : ""), symbol: "file"
   })) : searches(sample).map(f => ({...f, symbol: f.purpose ? "file" : "mail"}));
+  setScope(null);
   suggest("Try this sample", found, true);
   $("query").value = found[0].q;
   $("type").value = "";
@@ -631,6 +667,7 @@ function remove(record, client) {
     title,async () => {
       await request((client ? "/clients/" : "/documents/")+encodeURIComponent(record.id),"DELETE");
       closeModal();
+      if (client && record.id === scopedClient?.id) setScope(null);
       examples();
       generator();
       $("query").value = "";
@@ -652,6 +689,7 @@ $("new").onclick = () => authorized(() => {
   ],"Create client", async data => {
     const {value:c} = await request("/clients","POST", data);
     closeModal();
+    if (scopedClient) { setScope(null); examples(); }
     $("query").value = c.email;
     syncDraft();
     $("type").value = "";

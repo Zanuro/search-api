@@ -49,6 +49,11 @@ or `.env` file is needed. You can repeat the command safely.
 3. Choose **Examples** → **address proof**. Expand **Why this matched** on the
    electricity bill, then open it to compare the summary with the original text.
 
+To narrow a search to one person, open their profile, check the email and choose
+**Search this client’s documents**. Try `proof of address` for John Doe.
+Select **All clients** to repeat the search across the firm. In the API, pass
+the profile’s UUID as `client_id` on [GET /search](docs/api.md#get-search--search-clients-and-documents).
+
 Prefer HTTP? In [local Swagger](http://localhost:8000/docs), expand **GET /search** →
 **Try it out**, choose either example under `q` and select **Execute**.
 Or [run the curl examples](#examples).

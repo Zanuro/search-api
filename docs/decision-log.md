@@ -1941,3 +1941,13 @@ mobile, keep the list mounted and return focus and scroll position to the
 selected row. Refetching could change the order and lose expanded evidence.
 Revisit if the API adds totals or the playground introduces separate routes
 for record details.
+
+### D-114 Filter document search by the selected client’s UUID
+
+Accepted 2026-12-15 for TASK-080. A name can refer to multiple clients.
+Reuse the existing owner filter before keyword and vector candidate limits.
+Filtering a global result page in the browser could hide a relevant document
+outside that page. With an explicit UUID, names in the query are document
+text. Bind the cursor to the UUID even when the visible results coincide.
+An unknown UUID gives an empty result without an extra lookup. This filter
+provides no access control. Revisit when adding per-advisor permissions.

@@ -496,3 +496,6 @@ TASK-051 — Expanded the fictional sample generator
 
 ## 2026-12-15 — TASK-079 — Show the architecture and reconcile project records
 - Added the README diagram, checked the API against the live schema and corrected the guides, task states and dependency checkboxes.
+
+## 2026-12-15 — TASK-080 — Search one client’s documents
+- Added a UUID filter to both retrieval modes, paging and playground comparisons. Verified duplicate names with distinct owners.
