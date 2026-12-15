@@ -46,6 +46,10 @@ h2 {font-size:18px;letter-spacing:-.4px;font-weight:620}
 h3 {font-size:21px;letter-spacing:-.45px;margin:18px 0 6px;overflow-wrap:anywhere}
 h4 {font-size:14px;margin:18px 0 5px}
 #search {margin:26px 0 24px;padding:9px 10px 9px 21px;gap:16px;background:white;border-radius:15px;border:1px solid #e3e3e3;box-shadow:0 4px 14px #1414130a,0 2px 4px #1414130a}
+#scope {margin-top:20px;padding:10px 16px;border-radius:12px;background:var(--light);flex-wrap:wrap}
+#scope:not([hidden])+#search {margin-top:8px}
+#scope .grow {flex-basis:160px}
+#scope button {flex-shrink:0}
 #search:focus-within {box-shadow:0 0 0 3px #346c8320;border-color:#346c83}
 #search>svg {width:23px;height:23px;color:#5e5e58}
 #search input {min-width:0;flex:1;padding:8px 0;border:none;outline:0;font-size:16px}

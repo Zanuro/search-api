@@ -654,3 +654,44 @@ async def test_only_a_model_failure_degrades_search_database_errors_keep_their_s
     assert response.status_code == status  # D-058
     assert response.headers["content-type"] == "application/problem+json"
     assert "X-Search-Degraded" not in response.headers
+
+
+async def test_client_id_search_returns_only_the_selected_namesakes_documents(api, seeded):
+    other = (await api.post("/clients", json={**JOHN, "email": "other@example.org"})).json()
+    for owner in (seeded["john"], other):
+        await add_document(api, owner, {"title": "John", "content": "Utility bill"})
+
+    hits = (await api.get("/search", params={"q": "John", "client_id": other["id"]})).json()
+    assert [h["type"] for h in hits] == ["document"]
+    assert hits[0]["document"]["client_id"] == other["id"]
+
+
+async def test_scoped_cursor_cannot_be_replayed_globally_even_with_identical_hits(api, seeded):
+    john = seeded["john"]
+    for title in ("April", "May"):
+        await add_document(api, john, {"title": title, "content": "Utility bill"})
+    params = {"q": "address proof", "limit": 1, "type": "document", "mode": "keyword"}
+    page = await api.get("/search", params={**params, "client_id": john["id"]})
+    params["cursor"] = page.headers["X-Next-Cursor"]
+    second = await api.get("/search", params={**params, "client_id": john["id"]})
+    assert second.json()[0]["document"]["id"] != page.json()[0]["document"]["id"]
+    assert (await api.get("/search", params=params)).status_code == 422
+
+
+@pytest.mark.parametrize("value", ["not-a-uuid", "00000000-0000-0000-0000-000000000001"])
+async def test_client_id_is_a_uuid_and_incompatible_with_client_hits(api, value):
+    response = await api.get("/search", params={"q": "Jane", "type": "client", "client_id": value})
+    assert response.status_code == 422
+    assert response.json()["errors"][0]["field"] == "client_id"
+
+
+@pytest.mark.parametrize("embedder", [FakeEmbedder({"vesting": 1})])
+async def test_client_id_limits_semantic_matches_without_global_fallback(api, seeded, embedder):
+    for name in ("john", "jane"):
+        await add_document(api, seeded[name], CAP_TABLE)
+    params = {"q": "vesting", "client_id": seeded["jane"]["id"]}
+    hits = (await api.get("/search", params=params)).json()
+    assert [h["document"]["client_id"] for h in hits] == [params["client_id"]]
+    assert hits[0]["matched_terms"] == []
+    for key in (seeded["sofia"]["id"], str(UUID(int=1))):
+        assert (await api.get("/search", params={**params, "client_id": key})).json() == []

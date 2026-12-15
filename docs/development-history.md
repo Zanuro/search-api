@@ -2,6 +2,14 @@
 
 Newest first. One section per completed task or PRD: what now works and how to verify it.
 
+## TASK-080
+
+**2026-12-15 · Search one client’s documents.** Check the email in a client
+profile and select **Search this client’s documents**. Both comparison columns
+and later pages keep the same UUID. Run `make test-db` for the two Alex Reed
+records and `make test-playground` for the desktop and mobile flows.
+The [golden evaluation](evals/080-client-search.md) covers global search.
+
 ## TASK-079
 
 **2026-12-15 · Review the documentation and task records.** The

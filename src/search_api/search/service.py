@@ -71,6 +71,7 @@ class SearchService:
         cursor: str | None = None,
         *,
         semantic: bool = True,
+        client_id: UUID | None = None,
     ) -> SearchPage:
         """Hits for an already validated query (`domain.search.SearchText`), best first; only
         the channel of `type` is queried when one is given. Documents are also searched for the
@@ -80,13 +81,15 @@ class SearchService:
             if cursor is not None:
                 raise InvalidCursor
             return SearchPage([])
-        hits, degraded = await self._ranked_window(query, type, semantic)
+        hits, degraded = await self._ranked_window(query, type, semantic, client_id)
         # Recompute a fixed window and restart if its membership or order changed, or if it was
         # ranked with the semantic channel on one page and without it on another (D-065).
         ids = [str(h.client.id if h.type == "client" else h.document.id) for h in hits]
         channels = "+keywords-only" if degraded else ""  # `type` holds no "+" nor "/"
         if not semantic:
             channels = "+keyword-mode"
+        if client_id is not None:
+            channels += f"+owner={client_id}"
         scope = f"search/{type}{channels}/{query}:" + ",".join(ids)
         start = WindowPosition.parse(cursor, scope).offset if cursor is not None else 0
         if start and start >= len(hits):
@@ -97,13 +100,18 @@ class SearchService:
         return SearchPage(items, next_cursor, degraded)
 
     async def _ranked_window(
-        self, query: str, type: SearchType | None, use_semantic: bool
+        self, query: str, type: SearchType | None, use_semantic: bool, client_id: UUID | None
     ) -> tuple[list[SearchHit], bool]:
         """The ranked hits, and whether the semantic channel was unavailable."""
         if type == "client":  # no document channel, so no embedding call
             clients = await self._clients.find(query, SEARCH_WINDOW)
             return list(rank_clients(query, clients, SEARCH_WINDOW)), False
-        purpose, owners = await self._scope(query)
+        if client_id is not None:
+            # Explicit scope wins. A name in the query is now part of the document text.
+            type = "document"
+            purpose, owners = query, [client_id]
+        else:
+            purpose, owners = await self._scope(query)
         expansions = expand(purpose)
         clients, documents, semantic = await self._channels(
             query, type, purpose, owners, expansions, use_semantic

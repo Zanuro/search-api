@@ -1,8 +1,10 @@
 """`GET /search`. No business logic: validate the query parameters, call the service."""
 
 from typing import Annotated, Literal
+from uuid import UUID
 
 from fastapi import APIRouter, Query, Response
+from fastapi.exceptions import RequestValidationError
 from pydantic import SecretStr
 
 from search_api.domain.search import LIMIT_DEFAULT, LIMIT_MAX, SearchHit, SearchText, SearchType
@@ -49,6 +51,10 @@ def build_search_router(service: SearchService, api_keys: tuple[SecretStr, ...])
             SearchType | None,
             Query(description="Only `client` or only `document` hits. Default: both."),
         ] = None,
+        client_id: Annotated[
+            UUID | None,
+            Query(description="Search only this client's documents. Omit type or use document."),
+        ] = None,
         limit: Annotated[
             int, Query(ge=1, le=LIMIT_MAX, description=f"Most hits returned (1-{LIMIT_MAX}).")
         ] = LIMIT_DEFAULT,
@@ -77,7 +83,19 @@ def build_search_router(service: SearchService, api_keys: tuple[SecretStr, ...])
         Client-only search skips the model.
 
         Equal scores list clients first, then the newest."""
-        page = await service.search(q, type, limit, cursor, semantic=mode == "hybrid")
+        if client_id is not None and type == "client":
+            raise RequestValidationError(
+                [
+                    {
+                        "type": "value_error",
+                        "loc": ("query", "client_id"),
+                        "msg": "Use client_id for documents only.",
+                    }
+                ]
+            )
+        page = await service.search(
+            q, type, limit, cursor, semantic=mode == "hybrid", client_id=client_id
+        )
         if page.cursor:
             response.headers["X-Next-Cursor"] = page.cursor
         response.headers["X-Search-Window"] = str(SEARCH_WINDOW)

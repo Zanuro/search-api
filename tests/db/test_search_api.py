@@ -362,3 +362,19 @@ async def test_owner_tax_filing_by_year_does_not_substitute_the_nearest_year(api
     params["q"] = "Maria Garcia 2021 tax filing"
     absent = await api.get("/search", params=params)
     assert absent.status_code == 200 and absent.json() == []
+
+
+async def test_client_id_scopes_both_modes_to_one_owner_even_with_shared_names(api):
+    for email in ("alex@example.org", "another@example.org"):
+        owner = (
+            await api.post(
+                "/clients", json={"first_name": "Alex", "last_name": "Reed", "email": email}
+            )
+        ).json()
+        path = f"/clients/{owner['id']}/documents"
+        doc = await api.post(path, json={"title": "April", "content": "Utility bill, 2025."})
+        assert doc.status_code == 201
+    for mode in ("hybrid", "keyword"):
+        params = {"client_id": owner["id"], "q": "2025 proof of address", "mode": mode}
+        hits = (await api.get("/search", params=params)).json()
+        assert [h["document"]["id"] for h in hits] == [doc.json()["id"]]
