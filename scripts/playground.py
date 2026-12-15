@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 
+from demo_clients import namesakes
 from playwright.sync_api import Page, Request, Response, Route, expect, sync_playwright
 
 
@@ -493,20 +494,7 @@ def client_scope(page: Page) -> None:
 
 
 def same_name_clients(page: Page) -> None:
-    origin = f"http://127.0.0.1:{int(os.environ['DEMO_LOCAL_PORT'])}"
-    headers = {"X-API-Key": os.environ["DEMO_LOCAL_KEY"]}
-    owners = []
-    try:
-        for location in ("Cedar", "Maple"):
-            client = {"first_name": "Alex", "last_name": "Reed", "email": f"{location}@example.org"}
-            saved = page.request.post(origin + "/clients", headers=headers, data=client)
-            assert saved.status == 201
-            owners.append(saved.json()["id"])
-            doc = {"title": location + " statement", "content": "Utility bill for services."}
-            response = page.request.post(
-                f"{origin}/clients/{owners[-1]}/documents", headers=headers, data=doc
-            )
-            assert response.status == 201
+    with namesakes(page):
         query = page.locator("#query")
         query.fill("Alex Reed")
         query.press("Enter")
@@ -525,9 +513,6 @@ def same_name_clients(page: Page) -> None:
         page.locator("#cancel").click()
         page.get_by_role("button", name="All clients", exact=True).click()
         expect(results).to_contain_text("Maple statement")
-    finally:
-        for owner in owners:
-            assert page.request.delete(f"{origin}/clients/{owner}", headers=headers).status == 204
 
 
 def snippet_safety(page: Page) -> None:

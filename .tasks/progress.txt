@@ -505,3 +505,6 @@ TASK-051 — Expanded the fictional sample generator
 
 ## 2026-12-15 — TASK-082 — Advisor meeting preparation
 - Added a client meeting view with evidence gaps and links to dates and amounts. Extended Playwright coverage and recorded three captioned demos.
+
+## 2026-12-15 — TASK-083 — Explain and demonstrate the advisor workflows
+- Added a client-specific search guide and recorded three Playwright checks covering namesakes, new evidence and PDF comparisons.

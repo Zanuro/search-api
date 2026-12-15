@@ -1986,3 +1986,15 @@ value. Fetch the source on demand and check the value before highlighting it.
 Browser string indices stay local to this view. PDF search offsets continue
 to use the API’s Unicode code point convention. Revisit if advisors need
 exhaustive extraction, validated deadlines or a shared report.
+
+### D-117 Use two fictional namesakes to demonstrate client selection
+
+Create two Alex Reed profiles with different emails and utility bills on
+the disposable demo stack. Share the setup and cleanup between the browser
+test and the recording. The same query must exclude the other client’s
+bill in both modes, then include it after the filter is cleared.
+
+The standard seed has clients with a shared surname. Adding two identical
+full names there would change the ranking examples for every reviewer.
+Keep these records local to the scenario. Revisit if the shared evaluation
+dataset needs a permanent same-name case.

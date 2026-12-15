@@ -8,6 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
+from demo_clients import namesakes
 from playwright.sync_api import Browser, Locator, Page, ViewportSize, expect, sync_playwright
 
 OUTPUT = Path("docs/demos")
@@ -210,6 +211,122 @@ def client_search(page: Page) -> None:
     note(
         page, "ALL CLIENTS", "Clearing the filter brings other clients\u2019 documents back.", 2500
     )
+
+
+def namesake_search(page: Page) -> None:
+    with namesakes(page):
+        note(page, "SAME NAME", "Two clients are called Alex Reed. Each has a utility bill.")
+        search(page, "Alex Reed")
+        results = page.locator("#results")
+        cedar = results.get_by_text("Cedar@example.org", exact=True)
+        expect(cedar).to_be_visible()
+        expect(results.get_by_text("Maple@example.org", exact=True)).to_be_visible()
+        note(page, "CHECK THE EMAIL", "Choose the Alex Reed with the Cedar email address.", 2300)
+        click(cedar)
+        click(page.get_by_role("button", name="Search this client"))
+        expect(page.locator("#scope")).to_contain_text("Cedar@example.org")
+        search(page, "proof of address")
+        expect(results).to_contain_text("Cedar statement")
+        expect(results).not_to_contain_text("Maple statement")
+        note(page, "ONE RECORD", "Only the Cedar statement matches within this client ID.", 2400)
+        click(page.get_by_role("button", name="Compare documents"))
+        for mode in ("keyword", "hybrid"):
+            column = page.locator("#comparison ." + mode)
+            expect(column).to_contain_text("Cedar statement")
+            expect(column).not_to_contain_text("Maple statement")
+        note(page, "BOTH MODES", "Keyword and hybrid search use the same client ID.", 2400)
+        click(page.locator("#cancel"))
+        click(page.get_by_role("button", name="All clients", exact=True))
+        expect(results).to_contain_text("Maple statement")
+        results.get_by_text("Maple statement", exact=True).first.evaluate(
+            "n => n.scrollIntoView({block:'center'})"
+        )
+        note(
+            page,
+            "ALL CLIENTS",
+            "The same query now includes the other Alex Reed's Maple statement.",
+            2800,
+        )
+
+
+def evidence_update(page: Page) -> None:
+    note(page, "NEW CLIENT", "Start a review before the first document arrives.")
+    click(page.locator("#new"))
+    enter(page, "First name", "Ada")
+    enter(page, "Last name", "Lake")
+    email = "ada.lake@example.org"
+    enter(page, "Email", email)
+    click(page.locator("#save"))
+    panel = page.locator("#detail")
+    meeting = panel.get_by_role("button", name="Meeting prep")
+    click(meeting)
+    prep = panel.get_by_role("region", name="Meeting prep")
+    expect(prep.locator("li")).to_have_count(5)
+    note(page, "EMPTY FILE", "All five categories need follow-up. Add a payslip.", 2400)
+    click(page.get_by_text("Add document", exact=True))
+    enter(page, "Title", "April payslip")
+    enter(page, "Content", "Monthly payslip. Net pay EUR 3,250 on 2026-04-06.")
+    click(page.locator("#save"))
+    expect(panel.locator(".content")).to_contain_text("EUR 3,250")
+    click(panel.get_by_role("button", name="View client", exact=True))
+    click(meeting)
+    expect(prep.locator("li")).to_have_count(3)
+    expect(prep.locator(".follow-up")).not_to_contain_text("Proof of income")
+    expect(prep.locator(".follow-up")).not_to_contain_text("Proof of employment")
+    note(
+        page,
+        "RECHECK",
+        "A payslip can support income and employment. Three categories remain.",
+        3200,
+    )
+    amount = prep.get_by_role("button", name="EUR 3,250", exact=True)
+    click(amount)
+    expect(panel.locator(".content mark")).to_have_text("EUR 3,250")
+    note(page, "VERIFY", "Read the source to confirm this amount is net pay.", 2500)
+    click(panel.get_by_role("button", name="Back to meeting prep"))
+    expect(amount).to_be_focused()
+    expect(panel.locator(".identity")).to_contain_text(email)
+    note(page, "CLEAN UP", "Remove Ada and her sample payslip.", 1500)
+    click(panel.locator(".remove"))
+    click(page.locator("#save"))
+    expect(page.locator("#notice")).to_contain_text("Deleted")
+    search(page, email)
+    expect(page.locator("#results")).to_contain_text("No matches")
+    note(page, "CHECK", "Searching for Ada's email now returns no matches.", 1700)
+
+
+def scoped_pdf(page: Page) -> None:
+    note(page, "PDF REVIEW", "Create three sample PDFs and open the owner's record.")
+    click(page.get_by_role("button", name="PDF samples", exact=True))
+    click(page.get_by_role("button", name="Create PDF sample"))
+    expect(page.locator(".content")).to_contain_text("HARBOUR2021", timeout=40000)
+    click(page.get_by_text("View client", exact=True))
+    expect(page.locator(".identity")).to_contain_text("Nora Reed")
+    click(page.get_by_role("button", name="Search this client"))
+    expect(page.locator("#scope")).to_contain_text("Nora Reed")
+    note(page, "NORA REED", "Search only Nora's files for the reference on a bill.", 2000)
+    search(page, "bill HARBOUR2021")
+    expect(page.locator("#results .citation").first).to_have_text("Page 21")
+    click(page.get_by_role("button", name="Compare documents"))
+    for mode in ("keyword", "hybrid"):
+        expect(page.locator("#comparison ." + mode + " .source").first).to_contain_text("Page 21")
+    note(page, "COMPARE", "Both searches point to page 21. Open the hybrid result.", 2800)
+    click(page.locator("#comparison .hybrid .source").first)
+    mark = page.locator("#detail .content mark")
+    expect(mark).to_contain_text("HARBOUR2021")
+    mark.evaluate("node => node.scrollIntoView({block:'center'})")
+    expect(mark).to_be_in_viewport()
+    note(page, "CHECK THE BILL", "Verify the reference in the highlighted passage.", 2500)
+    click(page.get_by_text("View client", exact=True))
+    click(page.get_by_role("button", name="Meeting prep"))
+    expect(page.locator(".prep-doc")).to_have_count(3)
+    bills = page.locator(".prep-doc").filter(has_text="Electricity bills")
+    expect(bills.locator(".fact")).to_have_count(6)
+    bills.evaluate("n => n.scrollIntoView({block:'center'})")
+    note(page, "MEETING PREP", "The bill collection counts as one of Nora's three documents.", 2800)
+    click(page.locator("#detail .remove"))
+    click(page.locator("#save"))
+    expect(page.locator("#notice")).to_contain_text("Deleted")
 
 
 def pdf_citations(page: Page) -> None:
@@ -584,6 +701,9 @@ def swagger(page: Page) -> None:
 
 LOCAL_SCENES = {
     "local-start": local_start,
+    "namesake-search": namesake_search,
+    "evidence-update": evidence_update,
+    "scoped-pdf": scoped_pdf,
     "client-search": client_search,
     "pdf-citations": pdf_citations,
     "meeting-prep": meeting_prep,
@@ -644,20 +764,20 @@ def record(browser: Browser, name: str, journey: Callable[[Page], None], folder:
             assert any(
                 m == "GET" and p.startswith("/documents/") and s == 200 for m, p, s in responses
             )
-        if name in {"sample-data", "error-recovery", "local-start"}:
+        if name in {"sample-data", "error-recovery", "local-start", "evidence-update"}:
             assert ("POST", "/clients", 201) in responses
             uploads = [
                 p for m, p, s in responses if m == "POST" and p.endswith("/documents") and s == 201
             ]
             assert len(uploads) == (3 if name == "sample-data" else 1)
             assert ("DELETE", uploads[0].removesuffix("/documents"), 204) in responses
-        if name in {"pdf-samples", "pdf-citations"}:
+        if name in {"pdf-samples", "pdf-citations", "scoped-pdf"}:
             assert [s for m, p, s in responses if m == "POST" and p.endswith("/upload")] == [
                 201,
                 201,
                 202,
             ]
-        if name in {"file-upload", "pdf-samples", "pdf-citations"}:
+        if name in {"file-upload", "pdf-samples", "pdf-citations", "scoped-pdf"}:
             assert any(m == "GET" and p.endswith("/status") and s == 200 for m, p, s in responses)
             assert any(
                 m == "DELETE" and p.startswith("/clients/") and s == 204 for m, p, s in responses

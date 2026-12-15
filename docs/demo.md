@@ -1,6 +1,9 @@
 # Assignment demo paths
 
-[Run locally](../README.md#quick-start) · [Watch the thirteen videos](../README.md#demos) · [API reference](api.md) · [Troubleshooting](development.md#local-troubleshooting)
+[Run locally](../README.md#quick-start) · [Watch the sixteen videos](../README.md#demos) · [API reference](api.md) · [Troubleshooting](development.md#local-troubleshooting)
+
+[Review one client’s documents](advisor-workflows.md) explains how to distinguish
+two people with the same name, follow a PDF citation and check evidence before a meeting.
 
 ## Replay the local paths
 
@@ -19,6 +22,9 @@ to return to the same row without losing expanded match details.
 | Clip | Steps and expected result |
 |---|---|
 | [Create and find a document](demos/local-start.mp4) | Choose **New client** and save Mina Holt with `mina.holt@example.org`. Add **March account notice** with the text `Utility bill for 12 Cedar Way. Balance due EUR 48 on 6 April 2026.` Select **Documents** and search `Mina Holt address proof`. Expand **Why this matched**. The body supplies the evidence. Use **View client** to remove your temporary client, then search her email under **Clients**. |
+| [Two clients named Alex Reed](demos/namesake-search.mp4) | Choose the Cedar email, search within the profile and compare results. The Maple statement appears after **All clients**. The recording creates both namesakes. |
+| [Review a new payslip](demos/evidence-update.mp4) | Check an empty client’s five follow-ups. Add an April payslip and reopen **Meeting prep**. Three categories remain. Select **EUR 3,250** to verify net pay. |
+| [Check a bill for one client](demos/scoped-pdf.mp4) | Generate the PDF sample. Search Nora’s documents for `bill HARBOUR2021`. Select the hybrid result in **Compare documents**, check page 21 and return to the client’s three files. |
 | [Prepare for a meeting](demos/meeting-prep.mp4) | Open María García, choose **Meeting prep** and select **EUR 12,400**. Check “Closing balance” in the highlighted source, then return to the same entry. |
 | [Search one client](demos/client-search.mp4) | Select **NevisWealth**, open John Doe, check his email and choose **Search this client’s documents**. Search `proof of address`. Both comparison columns stay within John’s files. Choose **All clients** to see María’s documents too. |
 | [Check a PDF citation](demos/pdf-citations.mp4) | Create the PDF sample, search for `bill HARBOUR2021` and choose **Page 21**. Verify the reference and USD 114 in the highlighted passage. Delete the temporary sample client. |
@@ -54,12 +60,14 @@ validate dates, infer currency, total balances or decide which figures are curre
 
 Run `make record-demos` from the repository root with Docker Compose supporting
 `!override`, Make, uv and FFmpeg with libx264. The command installs Chromium,
-then records eight keyless paths and five protected paths on separate disposable
+then records eleven keyless paths and five protected paths on separate disposable
 stacks. The [Playwright script](../scripts/record_demos.py) adds a pointer and captions.
 It checks the UI and HTTP responses before replacing each group of MP4 files in
 [demos/](demos/). Both stacks are removed on exit. Generated names and IDs vary.
-To record just the three advisor workflows, run
+To record the first three advisor walkthroughs, run
 `bash scripts/demo-local.sh record-local client-search pdf-citations meeting-prep`.
+To record the namesakes, payslip and client PDF checks, run
+`bash scripts/demo-local.sh record-local namesake-search evidence-update scoped-pdf`.
 To reproduce the PDF generator clip, run `bash scripts/demo-local.sh record-local pdf-samples`.
 For the manual PDF upload, run `bash scripts/demo-local.sh record-local file-upload`.
 The recording verifies a real HTTP 202, a successful status check, the last-page
